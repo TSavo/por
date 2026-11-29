@@ -86,6 +86,8 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   battleEntryPolling?: boolean;
   presentationPolling?: number;
   developerVictoryAvailable?: boolean;
+  /** Fix (#379) would heal the party from this Camp menu. */
+  fixAvailable?: boolean;
   tileInventory?: TileInventoryCell[];
   battleTileInventory?: TileInventoryCell[];
   panelFrame?: PanelFrameStamp[];
@@ -346,10 +348,11 @@ export class PlaySession {
     const unlockCombat = command === ":idspispopd" && expected === String(sequence);
     const validDeveloperVictory = command === developerVictoryCommand && expected === String(sequence) &&
       frame.developerVictoryAvailable;
+    const validFix = command === ":fix" && expected === String(sequence) && frame.fixAvailable;
     const validLabel = /^:map-label(?: [\x20-\x7e]{0,40})?$/.test(command) && Boolean(frame.exploration);
     if (command.length > 16 && !validLabel) return 400;
     const gameKey = command.startsWith("key ") ? command.slice(4) : command;
-    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !validLabel && getKey(gameKey) === undefined) ||
+    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !validFix && !validLabel && getKey(gameKey) === undefined) ||
         (frame.journal && command.toLowerCase() !== "j" && !validTrack)) return 400;
     const enableCodeWheel = codeWheel && this.options.codeWheelAvailable &&
       command === "backspace" && expected === String(sequence) &&

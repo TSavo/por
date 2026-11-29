@@ -395,6 +395,19 @@ export const code = resolve({
   eclLoad: { "1.0": { slice: 0x7, at: 0x353 }, "1.3": { slice: 0x7, at: 0x341 } },
   /** Apply damage to a combatant. */
   damageCombatant: { "1.0": { slice: 0x19, at: 0x2266 }, "1.3": { segment: 0xba, at: 0x2dc8 } },
+  /**
+   * Roll dice: (count, sides) to a total in AX, through the game's Random. Cure Light Wounds (GAME.OVR
+   * slice 22, 1.3 106b) rolls its 1d8 here.
+   */
+  rollDice: { "1.0": { slice: 0x18, at: 0xde5 }, "1.3": { slice: 0x18, at: 0xde3 } },
+  /**
+   * Heal a character: (record far pointer, amount, 0) adds `amount` to the hit points, never above the
+   * maximum, and returns 1 in AL when the character could be healed. Cure Light Wounds heals through it,
+   * and so does the rest's natural healing (slice 20, 1.3 08ab).
+   */
+  healCharacter: { "1.0": { slice: 0x18, at: 0x175d }, "1.3": { slice: 0x18, at: 0x175d } },
+  /** Draw the party list ("Name AC HP"), the character at the far pointer argument highlighted. The rest redraws it so after natural healing (slice 20, 1.3 08ff). */
+  drawPartyList: { "1.0": { slice: 0x19, at: 0x762 }, "1.3": { segment: 0xba, at: 0x1307 } },
   /** Turbo Pascal's FillChar, Val, long division, and Crt's screen write. */
   fillChar: { "1.0": { segment: 0x5bb, at: 0x7265 }, "1.3": { segment: 0xaf8, at: 0xc628 } },
   val: { "1.0": { segment: 0x5bb, at: 0x6a35 }, "1.3": { segment: 0xaf8, at: 0xc331 } },

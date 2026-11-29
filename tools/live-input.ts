@@ -23,6 +23,7 @@ import { observeNativePictureArt } from "./native-picture-art.js";
 import type { PictureRecord } from "../src/runtime/game-data.js";
 import { loadEncounterArt, type EncounterPlacement } from "./encounter-art.js";
 import { canWinDeveloperCombat, developerVictoryCommand, winDeveloperCombat } from "./developer-combat.js";
+import { finishFix, fixAvailable, fixCommand, fixPending, prepareFix } from "./fix-command.js";
 import type { Automap, ExploredPosition } from "./automap.js";
 import { authoredScriptPosition, code, data, eclGlobalOffset, isAt, isBattleEntryPoll, returnsTo, segment as unit } from "../src/runtime/bindings.js";
 import { standaloneTrace } from "./standalone-trace.js";
@@ -161,6 +162,9 @@ function readCommand(): string | undefined {
   return engineHost().readCommand();
 }
 
+const fixCampMenuText = "CAMP:SAVEVIEWMAGICRESTALTEREXIT";
+const fixRestMenuText = "RESTDAYSHOURSMINSINCDECEXIT";
+
 function menuText(glyphs: ReturnType<typeof visibleGameText>) {
   return glyphs.filter(([cell]) => cell >= 960).sort(([a], [b]) => a - b)
     .map(([, character]) => String.fromCharCode(character)).join("").toUpperCase();
@@ -240,6 +244,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   // Where the game itself has the party standing, when that is a square of a 16 by 16 map.
   let livePosition: { x: number; y: number } | undefined;
   let developerVictoryAvailable = false;
+  /** Fix (#379): offered on the Camp menu; `fixRestMenu` is set once its rest asked how long. */
+  let fixOffered = false;
+  let fixRestMenu = false;
   let activeEcl: number;
   let nativeOverland: TravelState | undefined;
   let drawingOverlandTerrain: number[] = [];
@@ -1063,6 +1070,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         automaticCombat: automaticCombat || undefined,
         presentationPolling: presentationPolling || undefined,
         developerVictoryAvailable: !leads && developerVictoryAvailable || undefined,
+        fixAvailable: !leads && fixOffered || undefined,
         journal: leads && { objective: currentObjective(leads, trackedId), leads,
           trackedId: trackedJournalObjective(leads, trackedId) },
       };
@@ -1276,6 +1284,22 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     prompts++;
     promptKind = kind === "read" ? "read" : "poll";
     awaitsKey = kind === "read" || (kind === "poll" && returnsTo(cpu, 0, code.menuPollResumes) && !menuTimeLimit(cpu));
+    {
+      const menu = awaitsKey ? menuText(visibleGameText()) : "";
+      if (fixPending() && awaitsKey) {
+        // The cures are handed out and the spell lists put back once the rest is over: wherever the
+        // game is once it has left the Rest menu (the spell menu, or an encounter that interrupted
+        // it), or back on the Camp menu, or in a battle.
+        if (menu === fixRestMenuText) fixRestMenu = true;
+        else if (fixRestMenu || menu === fixCampMenuText ||
+            cpu.read8(unit.data, data.gameState) === 5) {
+          const result = finishFix(cpu);
+          fixRestMenu = false;
+          if (result) console.error(`POR_FIX ${result.cures} cures, ${result.rested ? `healed ${result.healed}` : "rest interrupted"}`);
+        }
+      }
+      fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
+    }
     battleEntryPolling = browser && nonblockingPoll && !awaitsKey && isBattleEntryPoll(cpu);
     showFrame(undefined, undefined, false, automaticCombat);
     while (true) {
@@ -1315,8 +1339,15 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         }
       }
       const developerVictory = command === developerVictoryCommand && developerVictoryAvailable;
+      // Fix chooses the cures, then opens the spell menu, whose Rest sets the time they take (#379).
+      const fix = command === fixCommand && fixOffered && prepareFix(cpu) > 0;
+      if (command === fixCommand && !fix) {
+        showFrame(undefined, undefined, false, automaticCombat);
+        continue;
+      }
+      if (fix) { fixOffered = false; fixRestMenu = false; }
       const enableCodeWheel = command === ":enable-code-wheel";
-      const gameCommand = enableCodeWheel ? "backspace" : developerVictory ? "alt-q"
+      const gameCommand = enableCodeWheel ? "backspace" : developerVictory ? "alt-q" : fix ? "m"
         : command.startsWith("key ") ? command.slice(4) : command || "enter";
       const key = getKey(gameCommand);
       if (key === undefined) {

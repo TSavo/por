@@ -317,6 +317,8 @@ export async function startGame({ pregen = true, saves, env = {}, seconds = 240,
     frame: undefined,
     /** Set to take the characters back from Quick in the fights that follow: see `settle`. */
     byHand: false,
+    /** What the runner reported on stderr so far, apart from the key trace. */
+    reported() { return errors; },
     /** The save directory in use. */
     saves: directory,
     /** Every string the game has printed through its script text routine, in order. */

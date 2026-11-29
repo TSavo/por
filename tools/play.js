@@ -536,6 +536,49 @@ async function maximizeCharacter() {
 }
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
+const fixPartyButton = document.querySelector("#fix-party");
+let partyFix;
+
+/** Fix (#379), Enhanced only: offered on the Camp menu while the runner says it would heal someone. */
+function campFixOffered(view = state) {
+  return enhanced && !view.stopped && !view.journal && Boolean(view.fixAvailable) &&
+    /Camp: Save View Magic Rest Alter Exit$/.test(gameMenuText(view).trimEnd());
+}
+
+function renderFixParty(view) {
+  fixPartyButton.hidden = !campFixOffered(view) && !partyFix;
+  if (fixPartyButton.hidden) return;
+  // After Exit, with one text cell between, in the native menu and shortcut colors.
+  const last = view.text.reduce((end, glyph) => glyph[0] >= 960 && glyph[1] > 32 && glyph[0] > end[0] ? glyph : end, [959]);
+  fixPartyButton.style.left = `${(last[0] - 960 + 2) * 2.5}%`;
+  if (last[2] !== undefined) fixPartyButton.style.color = `rgb(${state.textColors[last[2]].join(",")})`;
+  fixPartyButton.style.setProperty("--shortcut-color", `rgb(${state.textColors[15].join(",")})`);
+}
+
+/**
+ * One Fix: the runner chooses the cures and opens the spell menu (":fix"); its Rest sets the time they
+ * take and rests it, as a player would press it. The runner hands out the cures when the rest is over.
+ */
+async function fixParty() {
+  if (partyFix || !campFixOffered()) return;
+  partyFix = true;
+  fixPartyButton.disabled = true;
+  screen.focus({ preventScroll: true });
+  try {
+    const menu = () => gameMenuText().trimEnd();
+    if (!await sendToGameInTurn(":fix") || !/Cast Memorize Scribe Display Rest Exit$/.test(menu())) return;
+    if (!await sendToGameInTurn("r") || !/Rest\s+daYs Hours Mins\s+Inc Dec\s+Exit$/.test(menu())) return;
+    if (!await sendToGameInTurn("r")) return;
+    // Back on the spell menu the rest ran its course: Exit to the Camp menu, which shows the party healed.
+    if (/Cast Memorize Scribe Display Rest Exit$/.test(menu())) await sendToGameInTurn("e");
+  } finally {
+    partyFix = undefined;
+    fixPartyButton.disabled = false;
+    renderFixParty(state);
+  }
+}
+fixPartyButton.addEventListener("click", () => void fixParty());
+
 async function saveGame() {
   if (document.querySelector("dialog[open]")) return;
   if (!state.journal && /(?:Area )?Cast View Encamp Search Look\s*$/i.test(gameMenuText())) {
@@ -2361,6 +2404,7 @@ async function showScreen(retryEnhanced = true) {
     }), ...gameRunes(view));
   }
   renderMaxCharacter(view);
+  renderFixParty(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;
   if (choices.length || choiceMenu.childElementCount) choiceMenu.replaceChildren(...choiceButtons(choices));
@@ -3245,6 +3289,10 @@ window.addEventListener("keydown", (event) => {
   event.preventDefault();
   if (key.toLowerCase() === "x" && modifyingCharacter()) {
     void maximizeCharacter();
+    return;
+  }
+  if (key.toLowerCase() === "f" && campFixOffered()) {
+    void fixParty();
     return;
   }
   if (enhanced && (key === "up" || key === "down") && (arrowSelects() || menuChoices(state).length)) {

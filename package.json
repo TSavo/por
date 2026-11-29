@@ -41,6 +41,7 @@
     "verify:icon-materials": "python tools/verify-icon-materials.py",
     "verify:combat-report-queue": "node --import tsx tools/verify-combat-report-queue.mjs",
     "verify:developer-combat": "node tools/verify-developer-combat.mjs",
+    "verify:fix-command": "node tools/verify-fix-command.mjs",
     "verify:runes-readable": "node tools/verify-runes-readable.mjs",
     "verify:rune-glyphs": "tsx tools/verify-rune-glyphs.mjs",
     "verify:port-parity": "node tools/verify-port-parity.mjs",
