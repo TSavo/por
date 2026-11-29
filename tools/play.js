@@ -143,6 +143,8 @@ let state = { sequence: -1 };
 let posting = false;
 let quickPollAfter = 0;
 let enhanced = false;
+/** The presentation the runner has not been told of yet (#380). */
+let presentationToTell;
 let streetUnavailable = false;
 let streetLoading;
 let streetViewport;
@@ -1107,6 +1109,8 @@ function settlePresentation() {
 function togglePresentation() {
   if (enhanced && state.classicAvailable === false) return;
   enhanced = !enhanced;
+  // The runner offers Enhanced's added classes at Pick Class (#380): tell it which presentation shows.
+  presentationToTell = enhanced ? "enhanced" : "classic";
   if (!enhanced) characterMaximization?.abort();
   if (!enhanced) activeTravel = undefined;
   if (!enhanced) endPublisherSplash();
@@ -3048,6 +3052,10 @@ async function poll() {
     if (!enhanced && state.titlePolling) scheduleTitlePoll();
     // A long rest goes on by itself on the Rest menu (#379).
     if (state.restPolling && state.ready && !state.journal) void send(":travel-poll");
+    else if (presentationToTell && state.ready && !posting && !state.journal && !state.presentationPolling) {
+      const told = presentationToTell;
+      void send(`:presentation ${told}`).then((ok) => { if (ok && presentationToTell === told) presentationToTell = undefined; });
+    }
     void advanceLoadRequest();
     followTravel();
     if (renderingSequence === undefined) renderTravelMap();

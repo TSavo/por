@@ -1,0 +1,133 @@
+import type { Cpu } from "../src/cpu/machine.js";
+import { code, codeSegment, data, segment as unit, type Where } from "../src/runtime/bindings.js";
+import { loadedSlices } from "../src/runtime/overlay.js";
+
+/**
+ * Classes POR's data names but does not offer: the paladin (#380) now, the ranger (#381) next. Their
+ * rules come from Curse of the Azure Bonds (Simeon Pilgrim's coab: Classes/Gbl.cs, engine/ovr018.cs,
+ * ovr026.cs), put into POR's own tables and rules:
+ *
+ * - The tables (minimums, experience, saves) are the character's rules, so they are in place in both
+ *   presentations: a paladin made in Enhanced stays one after F10. Only the offer at creation, the race's
+ *   class list, follows the presentation (`offerEnhancedClasses`).
+ * - Where the rules give fighters something by reading the fighter level (+0x98), a class that fights
+ *   as a fighter counts with its own level (`fighterLevelChecks`).
+ * - 3/2 attacks: the recompute (slice 23 0000) gives them to fighters above level 6; a fighting class
+ *   gets them from its own level 7.
+ */
+
+/** A class this module adds, with the CotAB rules POR's tables lack. */
+export interface AddedClass {
+  id: number;
+  name: string;
+  /** The races offered it: race number (7 is human). */
+  races: number[];
+  /** STR, INT, WIS, DEX, CON, CHA. */
+  minimums: number[];
+  /** Experience to reach levels 2 and up; the level after the last is closed. */
+  experience: number[];
+  /** Saving throws as the fighter's, less this. */
+  savesBetterThanFighter: number;
+  /** The level from which it attacks 3 times in 2 rounds. */
+  extraAttacksFrom: number;
+}
+
+const fighter = 2;
+/** Record offsets, the same in both builds. */
+const record = { levels: 0x96, attacks: 0xa1 };
+
+export const paladin: AddedClass = {
+  id: 3, name: "Paladin", races: [7],
+  // PHB and CotAB (class_stats_min): STR 12, INT 9, WIS 13, CON 9, CHA 17. POR's row had STR 13, WIS 12.
+  minimums: [12, 9, 13, 0, 9, 17],
+  // CotAB exp_table; POR closes fighters after level 8, and paladins with them (#380).
+  experience: [2751, 5501, 12001, 24001, 45001, 95001, 175001],
+  savesBetterThanFighter: 2,
+  extraAttacksFrom: 7,
+};
+
+export const addedClasses: AddedClass[] = [paladin];
+
+const raceRow = (race: number) => data.raceClasses + race * 12;
+let originalRaceRows: Map<number, number[]> | undefined;
+
+/** Put the added classes' rules into the game's tables, and count them as fighters where the rules ask. */
+export function installClassRules(cpu: Cpu, classes = addedClasses): void {
+  const ds = unit.data;
+  for (const added of classes) {
+    added.minimums.forEach((value, index) => cpu.write8(ds, data.classMinimums + added.id * 6 + index, value));
+    const xp = (level: number) => data.classExperience + added.id * 56 + level * 4;
+    for (let level = 0; level < 14; level++) {
+      const value = level < 2 ? 0 : level - 2 < added.experience.length ? added.experience[level - 2]! : level - 2 === added.experience.length ? -1 : 0;
+      cpu.write16(ds, xp(level), value & 0xffff);
+      cpu.write16(ds, xp(level) + 2, (value >>> 16) & 0xffff);
+    }
+    for (let index = 0; index < 45; index++) {
+      const save = cpu.read8(ds, data.classSaves + fighter * 45 + index);
+      cpu.write8(ds, data.classSaves + added.id * 45 + index, Math.max(1, save - added.savesBetterThanFighter));
+    }
+  }
+  countAsFighter(cpu, classes);
+  extraAttacks(classes);
+}
+
+/**
+ * At each read of the fighter level listed in `fighterLevelChecks`, answer with the highest level the
+ * character has in the fighter or a class that fights as one.
+ */
+function countAsFighter(cpu: Cpu, classes: AddedClass[]): void {
+  const sites = code.fighterLevelChecks as Where[];
+  const byAt = new Map<number, Where[]>();
+  for (const site of sites) byAt.set(site.at, [...byAt.get(site.at) ?? [], site]);
+  const previous = cpu.onMemoryRead;
+  cpu.onMemoryRead = (address) => {
+    const here = byAt.get(cpu.ip);
+    if (here && here.some(site => cpu.cs === codeSegment(site))) {
+      const base = address - (record.levels + fighter);
+      let level = cpu.mem[address] ?? 0;
+      for (const added of classes) level = Math.max(level, cpu.mem[base + record.levels + added.id] ?? 0);
+      return level;
+    }
+    return previous?.(address);
+  };
+}
+
+/** After the recompute, a fighting class gets 3/2 attacks from its own level. */
+function extraAttacks(classes: AddedClass[]): void {
+  const where = code.recomputeCharacter as { slice: number; at: number };
+  const slice = loadedSlices.find(({ index }) => index === where.slice);
+  const recompute = slice?.procs.get(where.at);
+  if (!slice || !recompute || (recompute as { classRules?: boolean }).classRules) return;
+  const wrapped = (m: Cpu) => {
+    const offset = m.read16(m.ss, m.sp + 4), segment = m.read16(m.ss, m.sp + 6);
+    recompute(m);
+    for (const added of classes) {
+      const level = m.read8(segment, (offset + record.levels + added.id) & 0xffff);
+      if (level >= added.extraAttacksFrom && m.read8(segment, (offset + record.attacks) & 0xffff) < 3) {
+        m.write8(segment, (offset + record.attacks) & 0xffff, 3);
+      }
+    }
+  };
+  (wrapped as { classRules?: boolean }).classRules = true;
+  slice.procs.set(where.at, wrapped);
+}
+
+/**
+ * Offer the added classes at Pick Class (Enhanced), or put the race lists back as the game has them
+ * (Classic).
+ */
+export function offerEnhancedClasses(cpu: Cpu, offer: boolean, classes = addedClasses): void {
+  const ds = unit.data;
+  originalRaceRows ??= new Map();
+  for (const race of new Set(classes.flatMap(added => added.races))) {
+    const at = raceRow(race);
+    if (!originalRaceRows.has(race)) originalRaceRows.set(race, Array.from({ length: 12 }, (_, index) => cpu.read8(ds, at + index)));
+    const original = originalRaceRows.get(race)!;
+    const ids = original.slice(1, 1 + original[0]!);
+    if (offer) for (const added of classes) if (added.races.includes(race) && !ids.includes(added.id)) ids.push(added.id);
+    ids.sort((a, b) => a - b);
+    if (ids.length > 11) throw new Error(`Race ${race} would have more classes than its row holds`);
+    const row = [ids.length, ...ids, ...Array(11 - ids.length).fill(0)];
+    row.forEach((value, index) => cpu.write8(ds, at + index, value));
+  }
+}

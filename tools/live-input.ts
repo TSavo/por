@@ -23,6 +23,7 @@ import { observeNativePictureArt } from "./native-picture-art.js";
 import type { PictureRecord } from "../src/runtime/game-data.js";
 import { loadEncounterArt, type EncounterPlacement } from "./encounter-art.js";
 import { canWinDeveloperCombat, developerVictoryCommand, winDeveloperCombat } from "./developer-combat.js";
+import { offerEnhancedClasses } from "./class-rules.js";
 import { finishFix, fixAvailable, fixCommand, fixPending, prepareFix } from "./fix-command.js";
 import type { Automap, ExploredPosition } from "./automap.js";
 import { authoredScriptPosition, code, data, eclGlobalOffset, isAt, isBattleEntryPoll, returnsTo, segment as unit } from "../src/runtime/bindings.js";
@@ -1322,6 +1323,12 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         if (battlePoll) cpu.stepBudget = Math.max(cpu.stepBudget, cpu.steps + liveIdleBudget);
         nextPrompt = cpu.steps + 1_000_000;
         return;
+      }
+      // The page says which presentation it shows: Enhanced offers the classes Classic does not (#380).
+      if (command === ":presentation enhanced" || command === ":presentation classic") {
+        offerEnhancedClasses(cpu, command === ":presentation enhanced");
+        showFrame(undefined, undefined, false, automaticCombat);
+        continue;
       }
       if (command === ":idspispopd") {
         developerCombat = true;

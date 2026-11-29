@@ -4,6 +4,7 @@
  * place the translation still stops.
  */
 // First: the artwork keys the server hands over in a file (#146), before any module reads them.
+import { installClassRules } from "./class-rules.js";
 import "./enhanced-art-env.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { Cpu } from "../src/cpu/machine.js";
@@ -334,6 +335,8 @@ function fresh(requestKey?: (cpu: Cpu, keys: BiosKey[], blocking: boolean) => vo
     // (POR_CLOCK=fixed) keep one hundredth a reading there too: the title ends after 500 passes, each
     // drawing one Random(4), so every recorded replay's dice after the title stay as recorded.
     env.POR_CLOCK === "real" ? (m) => isTitleClockRead(m) ? titleReadsPerHundredth : 1 : undefined);
+  // Classes the data names but the game does not offer (#380): their rules, in both presentations.
+  installClassRules(cpu);
   cpu.ss = boot.ss;
   cpu.sp = boot.sp || 0xfffe;
   cpu.ds = 0x2000;
