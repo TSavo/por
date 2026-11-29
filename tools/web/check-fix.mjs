@@ -72,20 +72,19 @@ const hp = async (page, name) => +new RegExp(`${name}\\s+-?\\d+\\s+(\\d+)`).exec
 
 
 if (process.env.POR_FIX_PAGE_PROBE) {
-  await session("probe: a plain one-hour Camp rest", async (chrome, page) => {
+  await session("an eight-hour Camp rest runs to its end on the page", async (chrome, page) => {
     await page.press("e", campMenu);
     await page.press("r");
     await page.press("h");
-    await page.press("i");
-    log(`  before: ${(await page.text()).replace(/\s+/g, " ").slice(-90)}`);
+    for (let hours = 0; hours < 8; hours++) await page.press("i");
+    assert.match(await page.text(), /Rest Time: 00:08:00/, "the rest is set to eight hours");
     await chrome.key("r");
-    for (let checks = 0; checks < 12; checks++) {
-      await new Promise((done) => setTimeout(done, 5000));
-      log(`  +${(checks + 1) * 5}s ready=${await chrome.evaluate("state.ready")} ${(await page.text()).replace(/\s+/g, " ").slice(-90)}`);
-    }
+    await chrome.until("the rest to end on the Camp menu", `/Camp: Save View Magic Rest Alter Exit\\s*$/.test(gameMenuText()) &&
+      /18:25/.test(gameTextCells(state).join(""))`, 600);
   });
   process.exit(0);
 }
+
 await session("F in Classic does nothing, F in Enhanced heals, the button follows who is hurt", async (chrome, page) => {
   assert.equal(await chrome.evaluate("enhanced"), true, "the game starts in Enhanced");
   assert.equal(await chrome.evaluate("state.classicAvailable"), true, "POR_GAMEDATA gives Classic");
