@@ -336,7 +336,8 @@ function fresh(requestKey?: (cpu: Cpu, keys: BiosKey[], blocking: boolean) => vo
     // drawing one Random(4), so every recorded replay's dice after the title stay as recorded.
     env.POR_CLOCK === "real" ? (m) => isTitleClockRead(m) ? titleReadsPerHundredth : 1 : undefined);
   // Classes the data names but the game does not offer (#380): their rules, in both presentations.
-  installClassRules(cpu);
+  // POR_CLASS_RULES=off leaves them out, to show a Classic replay runs the same without them.
+  if (env.POR_CLASS_RULES !== "off") installClassRules(cpu);
   cpu.ss = boot.ss;
   cpu.sp = boot.sp || 0xfffe;
   cpu.ds = 0x2000;
