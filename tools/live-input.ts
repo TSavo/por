@@ -247,6 +247,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   /** Fix (#379): offered on the Camp menu; `fixRestMenu` is set once its rest asked how long. */
   let fixOffered = false;
   let fixRestMenu = false;
+  /** The Rest menu's time at the last prompt, and whether it changed since: the rest is running. */
+  let lastRestTime: string | undefined;
+  let restRunning = false;
   let activeEcl: number;
   let nativeOverland: TravelState | undefined;
   let drawingOverlandTerrain: number[] = [];
@@ -1046,6 +1049,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         // The title's loop only looks at the keyboard: Classic asks it to go on (":travel-poll") so its
         // lightning flashes and it ends by its own clock as on DOS (#152).
         titlePolling: nonblockingPoll && scene === "scene:title" || undefined,
+        // A rest longer than one burst of the runner goes on while the Rest menu only polls the
+        // keyboard: the page asks it to go on (":travel-poll") as the harness does (#379).
+        restPolling: nonblockingPoll && restRunning || undefined,
         travelPolling: nonblockingPoll && !menu && travelFrame && (
           picture === undefined && (
             (overlandScript || travelRoadScripts.has(activeEcl)) && !dialogue ||
@@ -1299,6 +1305,11 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         }
       }
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
+      const restTime = menuText(visibleGameText()) === fixRestMenuText
+        ? /REST ?TIME: ?(\d\d:\d\d:\d\d)/.exec(visibleGameText().sort(([a], [b]) => a - b)
+          .map(([, character]) => String.fromCharCode(character)).join("").toUpperCase())?.[1] : undefined;
+      restRunning = restTime !== undefined && lastRestTime !== undefined && restTime !== lastRestTime;
+      lastRestTime = restTime;
     }
     battleEntryPolling = browser && nonblockingPoll && !awaitsKey && isBattleEntryPoll(cpu);
     showFrame(undefined, undefined, false, automaticCombat);

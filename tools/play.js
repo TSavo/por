@@ -569,6 +569,9 @@ async function fixParty() {
     if (!await sendToGameInTurn(":fix") || !/Cast Memorize Scribe Display Rest Exit$/.test(menu())) return;
     if (!await sendToGameInTurn("r") || !/Rest\s+daYs Hours Mins\s+Inc Dec\s+Exit$/.test(menu())) return;
     if (!await sendToGameInTurn("r")) return;
+    // The rest plays out on the Rest menu, minute by minute; wait until the game has left it.
+    const resting = /Rest\s+daYs Hours Mins\s+Inc Dec\s+Exit$/;
+    while (!state.stopped && (resting.test(menu()) || !state.ready)) await waitForGamePoll();
     // Back on the spell menu the rest ran its course: Exit to the Camp menu, which shows the party healed.
     if (/Cast Memorize Scribe Display Rest Exit$/.test(menu())) await sendToGameInTurn("e");
   } finally {
@@ -3043,6 +3046,8 @@ async function poll() {
       void send(":poll");
     }
     if (!enhanced && state.titlePolling) scheduleTitlePoll();
+    // A long rest goes on by itself on the Rest menu (#379).
+    if (state.restPolling && state.ready && !state.journal) void send(":travel-poll");
     void advanceLoadRequest();
     followTravel();
     if (renderingSequence === undefined) renderTravelMap();

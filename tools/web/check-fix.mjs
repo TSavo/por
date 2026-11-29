@@ -36,7 +36,7 @@ async function session(name, body) {
   const saves = join(work, "saves");
   mkdirSync(saves);
   for (const file of readdirSync(fixture).filter((file) => file.endsWith(".json"))) cpSync(new URL(file, fixture), join(saves, file));
-  const env = { ...process.env, POR_PLAY_PORT: String(await freePort()), POR_CLOCK: "fixed", POR_SAVE_DIR: saves };
+  const env = { ...process.env, POR_TRACE_KEYS: "1", POR_PLAY_PORT: String(await freePort()), POR_CLOCK: "fixed", POR_SAVE_DIR: saves };
   const server = spawn(process.execPath, ["--import", "tsx", "tools/browser-play.ts"], { env, stdio: ["ignore", "pipe", "pipe"] });
   let output = "";
   const url = await new Promise((found, failed) => {
@@ -54,7 +54,11 @@ async function session(name, body) {
     for (let presses = 0; !/Load Saved Game/.test(text) && presses < 12; presses++) text = await page.press("enter");
     await page.press("l", /Load Which Game:/);
     await page.press("h", exploring);
-    await body(chrome, page);
+    try { await body(chrome, page); } catch (error) {
+      log(`  page: menu=${JSON.stringify(await chrome.evaluate("gameMenuText().trim()").catch(() => "?"))} partyFix=${await chrome.evaluate("String(partyFix)").catch(() => "?")} fixAvailable=${await chrome.evaluate("String(state.fixAvailable)").catch(() => "?")} ready=${await chrome.evaluate("String(state.ready)").catch(() => "?")}`);
+      log(`  runner: ${output.split("\n").filter((line) => /POR_FIX|POR_KEY|rror/.test(line)).slice(-25).join("\n  runner: ")}`);
+      throw error;
+    }
     log(`ok   ${name}`);
   } finally {
     await chrome.close();
@@ -66,6 +70,22 @@ async function session(name, body) {
 const shown = (chrome) => chrome.evaluate(`!document.querySelector("#fix-party").hidden && document.querySelector("#fix-party").offsetWidth > 0`);
 const hp = async (page, name) => +new RegExp(`${name}\\s+-?\\d+\\s+(\\d+)`).exec(await page.text())?.[1];
 
+
+if (process.env.POR_FIX_PAGE_PROBE) {
+  await session("probe: a plain one-hour Camp rest", async (chrome, page) => {
+    await page.press("e", campMenu);
+    await page.press("r");
+    await page.press("h");
+    await page.press("i");
+    log(`  before: ${(await page.text()).replace(/\s+/g, " ").slice(-90)}`);
+    await chrome.key("r");
+    for (let checks = 0; checks < 12; checks++) {
+      await new Promise((done) => setTimeout(done, 5000));
+      log(`  +${(checks + 1) * 5}s ready=${await chrome.evaluate("state.ready")} ${(await page.text()).replace(/\s+/g, " ").slice(-90)}`);
+    }
+  });
+  process.exit(0);
+}
 await session("F in Classic does nothing, F in Enhanced heals, the button follows who is hurt", async (chrome, page) => {
   assert.equal(await chrome.evaluate("enhanced"), true, "the game starts in Enhanced");
   assert.equal(await chrome.evaluate("state.classicAvailable"), true, "POR_GAMEDATA gives Classic");
@@ -93,7 +113,7 @@ await session("F in Classic does nothing, F in Enhanced heals, the button follow
   await chrome.until("the Fix button", `!document.querySelector("#fix-party").hidden`, 10);
   await chrome.key("f");
   await chrome.until("the healed party on the Camp menu", `/Camp: Save View Magic Rest Alter Exit\\s*$/.test(gameMenuText()) && !partyFix &&
-    /ELSPETH\\s+-?\\d+\\s+26/.test(gameTextCells(state).join(""))`, 180);
+    /ELSPETH\\s+-?\\d+\\s+26/.test(gameTextCells(state).join(""))`, 900);
   assert.deepEqual([await hp(page, "ELSPETH"), await hp(page, "CURATE")], [26, 26], "F heals the party");
   assert.equal(await shown(chrome), false, "with nobody hurt there is no Fix button");
   if (shots) await chrome.screenshot(join(shots, "fix-enhanced-healed.png"));
@@ -104,7 +124,7 @@ await session("clicking Fix heals", async (chrome, page) => {
   await chrome.until("the Fix button", `!document.querySelector("#fix-party").hidden`, 10);
   await chrome.evaluate(`document.querySelector("#fix-party").click()`);
   await chrome.until("the healed party on the Camp menu", `/Camp: Save View Magic Rest Alter Exit\\s*$/.test(gameMenuText()) && !partyFix &&
-    /CURATE\\s+-?\\d+\\s+26/.test(gameTextCells(state).join(""))`, 180);
+    /CURATE\\s+-?\\d+\\s+26/.test(gameTextCells(state).join(""))`, 900);
   assert.deepEqual([await hp(page, "ELSPETH"), await hp(page, "CURATE")], [26, 26], "the button heals the party");
 });
 log("all passed");
