@@ -33,17 +33,22 @@ const record = {
   maximumHitPoints: 0x32,
   /** First-level cleric places, Wisdom bonus included (slice 23 0000 and 01af). */
   clericFirstLevel: 0xb2,
+  /** The first of the character's items, a far pointer; each item's next is at `item.next`. */
+  items: 0xc8,
   next: 0x104,
   /** 0 is Okay; 4 dying, 5 unconscious, 6 dead (the damage routine, START.EXE 2dc8). */
   status: 0x10c,
   hitPoints: 0x11b,
 };
+/** Item record: the next item, and a scroll's three spells (with 0x80, chosen to scribe), slice 20 09e7. */
+const item = { next: 0x2a, scrollSpells: 0x3c };
 const spellCount = 21;
 const cureLightWounds = 3;
 const chosen = 0x80;
 
 interface Character { segment: number; offset: number }
-interface Saved extends Character { spells: number[]; clock: number; cures: number[] }
+interface Scroll extends Character { spells: number[] }
+interface Saved extends Character { spells: number[]; clock: number; cures: number[]; scrolls: Scroll[] }
 
 let pending: Saved[] | undefined;
 
@@ -60,6 +65,20 @@ function partyMembers(cpu: Cpu): Character[] {
     link = offset + record.next;
   }
   return members;
+}
+
+function itemsOf(cpu: Cpu, member: Character): Character[] {
+  const items: Character[] = [];
+  let at: Character = { segment: member.segment, offset: member.offset + record.items };
+  for (let count = 0; ; count++) {
+    const offset = cpu.read16(at.segment, at.offset & 0xffff);
+    const segment = cpu.read16(at.segment, (at.offset + 2) & 0xffff);
+    if (!segment && !offset) break;
+    if (count === 64) throw new Error("Original item list exceeds its capacity");
+    items.push({ segment, offset });
+    at = { segment, offset: offset + item.next };
+  }
+  return items;
 }
 
 const byte = (cpu: Cpu, member: Character, field: number) => cpu.read8(member.segment, (member.offset + field) & 0xffff);
@@ -97,7 +116,16 @@ export function prepareFix(cpu: Cpu): number {
         if (kept[index] === 0) { kept[index] = cureLightWounds | chosen; cures.push(index); }
       }
     }
-    saved.push({ ...member, spells, clock: byte(cpu, member, record.memorizeClock), cures });
+    // The spell menu's Rest also scribes the scroll spells chosen for it (slice 20 09e7); those wait too.
+    const scrolls: Scroll[] = [];
+    for (const scroll of itemsOf(cpu, member)) {
+      if (!(callOriginal(cpu, code.isScroll, [scroll.segment, scroll.offset]) & 0xff)) continue;
+      const spells = [0, 1, 2].map(index => byte(cpu, scroll, item.scrollSpells + index));
+      if (!spells.some(spell => spell > chosen)) continue;
+      scrolls.push({ ...scroll, spells });
+      spells.forEach((spell, index) => cpu.write8(scroll.segment, (scroll.offset + item.scrollSpells + index) & 0xffff, spell > chosen ? spell & ~chosen : spell));
+    }
+    saved.push({ ...member, spells, clock: byte(cpu, member, record.memorizeClock), cures, scrolls });
     kept.forEach((spell, index) => cpu.write8(member.segment, at(index), spell));
     total += cures.length;
   }
@@ -167,9 +195,18 @@ export function finishFix(cpu: Cpu): FixResult | undefined {
   }
   // Show the hit points, as the rest does after its own healing.
   if (healed) callOriginal(cpu, code.drawPartyList, [cpu.read16(unit.data, data.actor + 2), cpu.read16(unit.data, data.actor)]);
+  // Put back only into characters and scrolls still in the party.
+  const members = partyMembers(cpu);
+  const same = (a: Character, b: Character) => a.segment === b.segment && a.offset === b.offset;
   for (const member of saved) {
+    if (!members.some(other => same(other, member))) continue;
     member.spells.forEach((spell, index) => cpu.write8(member.segment, (member.offset + record.spells + index) & 0xffff, spell));
     cpu.write8(member.segment, (member.offset + record.memorizeClock) & 0xffff, member.clock);
+    const items = itemsOf(cpu, member);
+    for (const scroll of member.scrolls) {
+      if (!items.some(other => same(other, scroll))) continue;
+      scroll.spells.forEach((spell, index) => cpu.write8(scroll.segment, (scroll.offset + item.scrollSpells + index) & 0xffff, spell));
+    }
   }
   return { cures, healed, rested };
 }

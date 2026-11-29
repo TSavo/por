@@ -1,0 +1,110 @@
+// node tools/web/check-fix.mjs [--shots DIR]   (npm run verify:fix-page)
+//
+// Fix (#379) on the page, in headless Chrome with the runner: the party of
+// qa/fixtures/walk-grishnak-inn/after (slot H) is hurt (ELSPETH 17 of 26, the CURATE 22 of 26) and has
+// clerics. Requires, from the 1.3 files in POR_GAMEDATA (so Classic is available):
+//   - Enhanced: no Fix button while exploring; on the Camp menu the button stands after Exit;
+//   - Classic (F10): no button, and F leaves the party as it was;
+//   - Enhanced again: F heals, and with nobody hurt the button is gone;
+//   - a second game: clicking the button heals.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { exploring } from "../acceptance/harness.mjs";
+import { gamePage, openChrome } from "./chrome-check.mjs";
+
+const args = process.argv.slice(2);
+const shots = args.includes("--shots") ? resolve(args[args.indexOf("--shots") + 1]) : undefined;
+if (shots) mkdirSync(shots, { recursive: true });
+const fixture = new URL("../../qa/fixtures/walk-grishnak-inn/after/", import.meta.url);
+const campMenu = /Camp: Save View Magic Rest Alter Exit\s*$/;
+const log = (line) => console.log(line);
+
+async function freePort() {
+  const probe = createServer();
+  await new Promise((done) => probe.listen(0, "127.0.0.1", done));
+  const { port } = probe.address();
+  await new Promise((done) => probe.close(done));
+  return port;
+}
+
+async function session(name, body) {
+  const work = mkdtempSync(join(tmpdir(), "por-check-fix-"));
+  const saves = join(work, "saves");
+  mkdirSync(saves);
+  for (const file of readdirSync(fixture).filter((file) => file.endsWith(".json"))) cpSync(new URL(file, fixture), join(saves, file));
+  const env = { ...process.env, POR_PLAY_PORT: String(await freePort()), POR_CLOCK: "fixed", POR_SAVE_DIR: saves };
+  const server = spawn(process.execPath, ["--import", "tsx", "tools/browser-play.ts"], { env, stdio: ["ignore", "pipe", "pipe"] });
+  let output = "";
+  const url = await new Promise((found, failed) => {
+    const read = (chunk) => { output += chunk; const match = /(http:\/\/127\.0\.0\.1:\d+\/?\S*)/.exec(output); if (match) found(match[1]); };
+    server.stdout.on("data", read);
+    server.stderr.on("data", (chunk) => { output += chunk; });
+    server.on("exit", (code) => failed(new Error(`the server exited (${code}):\n${output}`)));
+  });
+  const chrome = await openChrome(url, { log: (line) => /exception/i.test(line) && log(`  page ${line}`) });
+  try {
+    await chrome.until("the game's first frame", "typeof state === 'object' && state.sequence > 0 && state.ready", 240);
+    const page = gamePage(chrome);
+    await page.settle(240);
+    let text = await page.text();
+    for (let presses = 0; !/Load Saved Game/.test(text) && presses < 12; presses++) text = await page.press("enter");
+    await page.press("l", /Load Which Game:/);
+    await page.press("h", exploring);
+    await body(chrome, page);
+    log(`ok   ${name}`);
+  } finally {
+    await chrome.close();
+    server.kill();
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+const shown = (chrome) => chrome.evaluate(`!document.querySelector("#fix-party").hidden && document.querySelector("#fix-party").offsetWidth > 0`);
+const hp = async (page, name) => +new RegExp(`${name}\\s+-?\\d+\\s+(\\d+)`).exec(await page.text())?.[1];
+
+await session("F in Classic does nothing, F in Enhanced heals, the button follows who is hurt", async (chrome, page) => {
+  assert.equal(await chrome.evaluate("enhanced"), true, "the game starts in Enhanced");
+  assert.equal(await chrome.evaluate("state.classicAvailable"), true, "POR_GAMEDATA gives Classic");
+  assert.equal(await shown(chrome), false, "no Fix button while exploring");
+  await page.press("e", campMenu);
+  await chrome.until("the Fix button", `!document.querySelector("#fix-party").hidden`, 10);
+  assert.equal(await shown(chrome), true, "Enhanced Camp shows Fix while someone is hurt");
+  const left = await chrome.evaluate(`parseFloat(document.querySelector("#fix-party").style.left)`);
+  assert.ok(left > 80, `the button stands after Exit (left ${left}%)`);
+  if (shots) await chrome.screenshot(join(shots, "fix-enhanced-camp.png"));
+  const before = [await hp(page, "ELSPETH"), await hp(page, "CURATE")];
+  assert.deepEqual(before, [17, 22], "the fixture's party is hurt");
+
+  await chrome.key("f10");
+  await chrome.until("Classic", "enhanced === false", 60);
+  assert.equal(await shown(chrome), false, "Classic Camp shows no Fix button");
+  await chrome.key("f");
+  await page.settle();
+  assert.ok(campMenu.test(await page.text()), "F in Classic leaves the Camp menu up");
+  assert.deepEqual([await hp(page, "ELSPETH"), await hp(page, "CURATE")], before, "F in Classic heals nobody");
+  if (shots) await chrome.screenshot(join(shots, "fix-classic-camp.png"));
+
+  await chrome.key("f10");
+  await chrome.until("Enhanced", "enhanced === true && state.ready", 60);
+  await chrome.until("the Fix button", `!document.querySelector("#fix-party").hidden`, 10);
+  await chrome.key("f");
+  await chrome.until("the healed party on the Camp menu", `/Camp: Save View Magic Rest Alter Exit\\s*$/.test(gameMenuText()) && !partyFix &&
+    /ELSPETH\\s+-?\\d+\\s+26/.test(gameTextCells(state).join(""))`, 180);
+  assert.deepEqual([await hp(page, "ELSPETH"), await hp(page, "CURATE")], [26, 26], "F heals the party");
+  assert.equal(await shown(chrome), false, "with nobody hurt there is no Fix button");
+  if (shots) await chrome.screenshot(join(shots, "fix-enhanced-healed.png"));
+});
+
+await session("clicking Fix heals", async (chrome, page) => {
+  await page.press("e", campMenu);
+  await chrome.until("the Fix button", `!document.querySelector("#fix-party").hidden`, 10);
+  await chrome.evaluate(`document.querySelector("#fix-party").click()`);
+  await chrome.until("the healed party on the Camp menu", `/Camp: Save View Magic Rest Alter Exit\\s*$/.test(gameMenuText()) && !partyFix &&
+    /CURATE\\s+-?\\d+\\s+26/.test(gameTextCells(state).join(""))`, 180);
+  assert.deepEqual([await hp(page, "ELSPETH"), await hp(page, "CURATE")], [26, 26], "the button heals the party");
+});
+log("all passed");
