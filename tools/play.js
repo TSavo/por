@@ -536,6 +536,41 @@ async function maximizeCharacter() {
 }
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
+const paladinPanel = document.querySelector("#paladin-powers");
+/** "heal" or "cure" while the player picks whom (#380); the last thing the game said. */
+let paladinChoosing;
+let paladinSaid = "";
+
+/** A paladin's Heal (lay on hands) and Cure (cure disease), Enhanced only, on the character sheet (#380). */
+function renderPaladinPowers(view) {
+  const powers = enhanced && !view.stopped && !view.journal ? view.paladinPowers : undefined;
+  if (view.paladinMessage) paladinSaid = view.paladinMessage;
+  paladinPanel.hidden = !powers;
+  if (!powers) { paladinChoosing = undefined; paladinSaid = ""; paladinPanel.replaceChildren(); return; }
+  const button = (label, action, disabled = false) => {
+    const element = document.createElement("button");
+    element.type = "button";
+    element.textContent = label;
+    element.disabled = disabled;
+    element.addEventListener("click", action);
+    return element;
+  };
+  const children = [];
+  if (paladinChoosing) {
+    children.push(...powers.party.map((name, index) => button(name, () => {
+      const command = paladinChoosing === "heal" ? `:lay-on-hands ${index}` : `:cure-disease ${index}`;
+      paladinChoosing = undefined;
+      void sendToGameInTurn(command);
+    })), button("Cancel", () => { paladinChoosing = undefined; renderPaladinPowers(state); }));
+  } else {
+    children.push(button("Heal", () => { paladinChoosing = "heal"; renderPaladinPowers(state); }, !powers.heal),
+      button(`Cure (${powers.curesLeft})`, () => { paladinChoosing = "cure"; renderPaladinPowers(state); }, !powers.cure));
+  }
+  const said = document.createElement("p");
+  said.textContent = paladinChoosing === "heal" ? "Heal whom?" : paladinChoosing === "cure" ? "Cure whom?" : paladinSaid;
+  paladinPanel.replaceChildren(...children, said);
+}
+
 const fixPartyButton = document.querySelector("#fix-party");
 let partyFix;
 
@@ -2408,6 +2443,7 @@ async function showScreen(retryEnhanced = true) {
   }
   renderMaxCharacter(view);
   renderFixParty(view);
+  renderPaladinPowers(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;
   if (choices.length || choiceMenu.childElementCount) choiceMenu.replaceChildren(...choiceButtons(choices));

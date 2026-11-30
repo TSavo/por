@@ -107,3 +107,63 @@ if (process.env.POR_PALADIN_TRAINING !== "off") {
     trainee.close();
   }
 }
+
+// Heal and Cure (qa/fixtures/paladin-at-gate, slot H): on ELSPETH's sheet (View) the runner offers
+// Heal and Cure; Heal gives CAELUM (8 of 9) his point ("feels better") and is then gone for the day;
+// Cure on someone well says "is not diseased". Both timers are effects on the paladin, so a save in
+// slot I and a load of it keep the day's Heal used; the DOS export of slot I still writes its files,
+// and the original program's own code (POR_CLASS_RULES=off) loads it.
+if (process.env.POR_PALADIN_POWERS !== "off") {
+  const { cpSync, mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { execFileSync } = await import("node:child_process");
+  const { loadParty, saveGame } = await import("./acceptance/party.mjs");
+  const { makeCamp } = await import("./acceptance/party-care.mjs");
+  const fixture = new URL("../qa/fixtures/paladin-at-gate/", import.meta.url).pathname;
+  const kept = mkdtempSync(join(tmpdir(), "por-paladin-powers-"));
+  const viewElspeth = async (game) => {
+    await game.viewSheet("ELSPETH");
+    if (!game.frame.paladinPowers) game.fail(`ELSPETH's sheet offers no Heal or Cure: ${game.menu()}`);
+    return game.frame.paladinPowers;
+  };
+  try {
+    const game = await loadParty({ env, seconds: 900 }, fixture, "H");
+    try {
+      const powers = await viewElspeth(game);
+      const caelum = powers.party.indexOf("CAELUM");
+      if (!powers.heal || !powers.cure || caelum < 0) game.fail(`The paladin's powers are ${JSON.stringify(powers)}.`);
+      await game.send(`:lay-on-hands ${caelum}`);
+      const said = game.frame.paladinMessage;
+      if (said !== "CAELUM feels better.") game.fail(`Heal on CAELUM said ${JSON.stringify(said)}.`);
+      if (game.frame.paladinPowers?.heal) game.fail("Heal is still offered after the day's Heal.");
+      await game.send(`:cure-disease ${caelum}`);
+      if (game.frame.paladinMessage !== "CAELUM is not diseased.") game.fail(`Cure on a well CAELUM said ${JSON.stringify(game.frame.paladinMessage)}.`);
+      console.log(`Heal: "${said}"; Heal then gone for the day; Cure on a well member: "CAELUM is not diseased.".`);
+      await game.press("e", undefined, "", { mayChangeNothing: true });
+      await makeCamp(game);
+      await saveGame(game, "I");
+      cpSync(game.saves, kept, { recursive: true });
+    } finally {
+      game.close();
+    }
+    const again = await loadParty({ env, seconds: 900 }, kept, "I");
+    try {
+      const powers = await viewElspeth(again);
+      if (powers.heal) again.fail("After a save and a load the day's Heal is offered again.");
+      console.log("After saving in slot I and loading it, the day's Heal stays used.");
+    } finally {
+      again.close();
+    }
+    const exported = execFileSync(process.execPath, ["--import", "tsx", "tools/export-dos-save.ts", kept, "I"], { encoding: "utf8" });
+    console.log(`DOS export of slot I: ${exported.trim().split("\n").at(-1)}`);
+    const original = await loadParty({ env: { ...env, POR_CLASS_RULES: "off" }, seconds: 900 }, kept, "I");
+    try {
+      console.log(`The original program's code loads slot I: ${original.menu()}`);
+    } finally {
+      original.close();
+    }
+  } finally {
+    rmSync(kept, { recursive: true, force: true });
+  }
+}
