@@ -1,6 +1,7 @@
 import type { Cpu } from "../src/cpu/machine.js";
 import { code, codeSegment, data, segment as unit, type Where } from "../src/runtime/bindings.js";
 import { loadedSlices } from "../src/runtime/overlay.js";
+import { callOriginal, partyMembers } from "./original-call.js";
 
 /**
  * Classes POR's data names but does not offer: the paladin (#380) now, the ranger (#381) next. Their
@@ -30,6 +31,10 @@ export interface AddedClass {
   savesBetterThanFighter: number;
   /** The level from which it attacks 3 times in 2 rounds. */
   extraAttacksFrom: number;
+  /** Effects (type numbers) the class always has, with no end: CotAB gives a paladin these at creation. */
+  permanentAffects: number[];
+  /** Effects (type numbers) that never take hold on the class: a paladin's diseases. */
+  immuneTo: number[];
 }
 
 const fighter = 2;
@@ -44,6 +49,10 @@ export const paladin: AddedClass = {
   experience: [2751, 5501, 12001, 24001, 45001, 95001, 175001],
   savesBetterThanFighter: 2,
   extraAttacksFrom: 7,
+  // Protection from Evil: the effect the cleric's and magic-user's spells name (spell table byte 10).
+  permanentAffects: [8],
+  // PHB: "immune to all forms of disease"; CotAB's types cause_disease_1 and _2 (Classes/Affect.cs).
+  immuneTo: [0x22, 0x2c],
 };
 
 export const addedClasses: AddedClass[] = [paladin];
@@ -130,4 +139,47 @@ export function offerEnhancedClasses(cpu: Cpu, offer: boolean, classes = addedCl
     const row = [ids.length, ...ids, ...Array(11 - ids.length).fill(0)];
     row.forEach((value, index) => cpu.write8(ds, at + index, value));
   }
+}
+
+/** Record: the effect list (far pointer); an effect node's type and next. */
+const affects = { list: 0x7f, type: 0, next: 5 };
+
+/** The effect types on a character's list. */
+export function affectTypes(cpu: Cpu, member: { segment: number; offset: number }): number[] {
+  const types: number[] = [];
+  let segment = member.segment, at = (member.offset + affects.list) & 0xffff;
+  for (let count = 0; count < 64; count++) {
+    const offset = cpu.read16(segment, at), next = cpu.read16(segment, (at + 2) & 0xffff);
+    if (!offset && !next) break;
+    segment = next;
+    types.push(cpu.read8(segment, offset + affects.type));
+    at = (offset + affects.next) & 0xffff;
+  }
+  return types;
+}
+
+/**
+ * Give each member of an added class the effects the class always has, with no end (time 0, as CotAB
+ * gives its paladins Protection from Evil), and take off the ones it is immune to, through the game's
+ * own effect routines. Returns how many were added or taken off.
+ */
+export function keepClassAffects(cpu: Cpu, classes = addedClasses): number {
+  let added = 0;
+  for (const member of partyMembers(cpu)) {
+    for (const kind of classes) {
+      if (!cpu.read8(member.segment, (member.offset + record.levels + kind.id) & 0xffff)) continue;
+      const has = affectTypes(cpu, member);
+      for (const type of kind.immuneTo) {
+        if (!has.includes(type)) continue;
+        callOriginal(cpu, code.removeAffect, [member.segment, member.offset, type, 0, 0]);
+        added++;
+      }
+      for (const type of kind.permanentAffects) {
+        if (has.includes(type)) continue;
+        callOriginal(cpu, code.addAffect, [member.segment, member.offset, type, 0, 0, 0]);
+        added++;
+      }
+    }
+  }
+  return added;
 }

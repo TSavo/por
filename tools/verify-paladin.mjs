@@ -65,3 +65,45 @@ try {
 } finally {
   game.close();
 }
+
+// Training (qa/fixtures/paladin-at-gate, slot H) at the clerics' hall (the paladin's trainer bits are
+// fighter or cleric): ELSPETH, a level 7 paladin with 175,001 experience, trains to 8; AELAR, a level 8
+// paladin with 999,999, does not train: CotAB's table, closed after level 8 as POR closes the fighter.
+if (process.env.POR_PALADIN_TRAINING !== "off") {
+  const { loadParty } = await import("./acceptance/party.mjs");
+  const { train } = await import("./acceptance/party-care.mjs");
+  const fixture = new URL("../qa/fixtures/paladin-at-gate/", import.meta.url).pathname;
+  const trainee = await loadParty({ env: { ...env, POR_TRACE_CLASS_RULES: "1" }, seconds: 1200 }, fixture, "H");
+  try {
+    // Protection from Evil, with no end, on each paladin from the first prompt after the load.
+    const affects = () => trainee.reported().split("\n").filter((line) => line.startsWith("POR_PALADIN_AFFECTS ")).at(-1)?.slice(20) ?? "";
+    if (!affects() || !affects().split(";").every((one) => one.split(",").includes("8"))) trainee.fail(`The loaded paladin's effects are "${affects()}", without Protection from Evil (8).`);
+    console.log(`The loaded paladin has Protection from Evil (effects ${affects()}).`);
+    const level = async () => {
+      await trainee.viewSheet("ELSPETH");
+      const sheet = fullSheet(trainee.frame);
+      await trainee.press("e", undefined, "", { mayChangeNothing: true });
+      return sheet;
+    };
+    const before = await level();
+    if (String(before.classes) !== "Paladin" || String(before.level) !== "7") trainee.fail(`ELSPETH is ${before.classes} ${before.level}, not a level 7 Paladin.`);
+    // From the gate past the Temple of Sune's door, as the Slums walk goes (tools/acceptance/slums.mjs).
+    await trainee.walk("EN");
+    await trainee.press("y", /Heal View Pool Appraise Exit\s*$/, "YES opens the temple menu.");
+    await trainee.press("e", /Area Cast View Encamp Search Look\s*$/, "Exit leaves the temple.");
+    await trainee.walk("SENNEEEENN");
+    await trainee.walk("W");
+    trainee.expect(/'WE TRAIN ONLY CLERICS HERE\. DO YOU WANT TO TRAIN\?' Yes No\s*$/, "The trainer at (5,0) trains clerics and asks.");
+    await trainee.press("y", /Train Character/, "YES opens the trainer's party menu.");
+    const eighth = await train(trainee, "ELSPETH");
+    const ninth = await train(trainee, "AELAR");
+    if (!eighth.trained || !/level 8 Paladin/.test(eighth.text)) trainee.fail(`ELSPETH did not train to level 8: ${JSON.stringify(eighth)}.`);
+    if (ninth.trained) trainee.fail(`A level 8 paladin trained further: ${ninth.text}`);
+    await trainee.press("b", undefined, "", { mayChangeNothing: true });
+    const after = await level();
+    if (String(after.level) !== "8") trainee.fail(`After training ELSPETH is level ${after.level}, not 8.`);
+    console.log(`The paladin trained from 7 to 8 at the clerics' hall; a level 8 paladin with 999,999 experience: ${ninth.refused}.`);
+  } finally {
+    trainee.close();
+  }
+}

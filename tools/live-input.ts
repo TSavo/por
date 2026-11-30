@@ -23,7 +23,9 @@ import { observeNativePictureArt } from "./native-picture-art.js";
 import type { PictureRecord } from "../src/runtime/game-data.js";
 import { loadEncounterArt, type EncounterPlacement } from "./encounter-art.js";
 import { canWinDeveloperCombat, developerVictoryCommand, winDeveloperCombat } from "./developer-combat.js";
-import { offerEnhancedClasses } from "./class-rules.js";
+import { affectTypes, keepClassAffects, offerEnhancedClasses, paladin } from "./class-rules.js";
+import { partyMembers } from "./original-call.js";
+import { cureDisease, layOnHands, paladinPowers, type PaladinPowers } from "./paladin-powers.js";
 import { finishFix, fixAvailable, fixCommand, fixPending, prepareFix } from "./fix-command.js";
 import type { Automap, ExploredPosition } from "./automap.js";
 import { authoredScriptPosition, code, data, eclGlobalOffset, isAt, isBattleEntryPoll, returnsTo, segment as unit } from "../src/runtime/bindings.js";
@@ -157,10 +159,17 @@ export function getKey(command: string): number | undefined {
   }
 }
 
+/** The presentation the page last named ("enhanced" or "classic"), before a key or alone (#380). */
+let toldPresentation: string | undefined;
+
 function readCommand(): string | undefined {
   // POR_TRACE_STANDALONE: the runner is killed while it waits here, so the trace is written before each wait.
   standaloneTrace?.flush();
-  return engineHost().readCommand();
+  const line = engineHost().readCommand();
+  const told = line === undefined ? null : /^:presentation (enhanced|classic)(?:\|(.*))?$/.exec(line);
+  if (!told) return line;
+  toldPresentation = told[1];
+  return told[2] ?? ":presentation";
 }
 
 const fixCampMenuText = "CAMP:SAVEVIEWMAGICRESTALTEREXIT";
@@ -247,6 +256,11 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let developerVictoryAvailable = false;
   /** Fix (#379): offered on the Camp menu; `fixRestMenu` is set once its rest asked how long. */
   let fixOffered = false;
+  let offeredFor: string | undefined;
+  let lastClassTrace: string | undefined;
+  /** A paladin's Heal and Cure on the View menu (#380), and what the last one did. */
+  let powers: PaladinPowers | undefined;
+  let powersMessage: string | undefined;
   let fixRestMenu = false;
   /** The Rest menu's time at the last prompt, and whether it changed since: the rest is running. */
   let lastRestTime: string | undefined;
@@ -1078,6 +1092,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         presentationPolling: presentationPolling || undefined,
         developerVictoryAvailable: !leads && developerVictoryAvailable || undefined,
         fixAvailable: !leads && fixOffered || undefined,
+        paladinPowers: !leads && powers || undefined,
+        paladinMessage: powersMessage,
         journal: leads && { objective: currentObjective(leads, trackedId), leads,
           trackedId: trackedJournalObjective(leads, trackedId) },
       };
@@ -1306,6 +1322,17 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         }
       }
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
+      powers = awaitsKey && menu.startsWith("VIEW:") ? paladinPowers(cpu) : undefined;
+      // Added classes keep their lasting effects (#380): a paladin's Protection from Evil.
+      if (awaitsKey && cpu.read8(unit.data, data.gameState) !== 5) {
+        if (keepClassAffects(cpu)) console.error("POR_CLASS_AFFECTS added");
+        if (process.env.POR_TRACE_CLASS_RULES === "1") {
+          const traced = partyMembers(cpu).filter(member => cpu.read8(member.segment, (member.offset + 0x96 + paladin.id) & 0xffff))
+            .map(member => affectTypes(cpu, member).join(",")).join(";");
+          if (traced !== lastClassTrace) console.error(`POR_PALADIN_AFFECTS ${traced}`);
+          lastClassTrace = traced;
+        }
+      }
       const restTime = menuText(visibleGameText()) === fixRestMenuText
         ? /REST ?TIME: ?(\d\d:\d\d:\d\d)/.exec(visibleGameText().sort(([a], [b]) => a - b)
           .map(([, character]) => String.fromCharCode(character)).join("").toUpperCase())?.[1] : undefined;
@@ -1324,9 +1351,22 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         nextPrompt = cpu.steps + 1_000_000;
         return;
       }
-      // The page says which presentation it shows: Enhanced offers the classes Classic does not (#380).
-      if (command === ":presentation enhanced" || command === ":presentation classic") {
-        offerEnhancedClasses(cpu, command === ":presentation enhanced");
+      // The page says which presentation it shows, alone or before a key: Enhanced offers the classes
+      // Classic does not (#380).
+      if (toldPresentation !== offeredFor) {
+        offerEnhancedClasses(cpu, toldPresentation === "enhanced");
+        offeredFor = toldPresentation;
+      }
+      const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
+      if (power) {
+        powersMessage = powers ? (power[1] === "lay-on-hands" ? layOnHands : cureDisease)(cpu, +power[2]) : undefined;
+        if (powersMessage) console.error(`POR_PALADIN ${powersMessage}`);
+        powers = paladinPowers(cpu);
+        showFrame(undefined, undefined, false, automaticCombat);
+        powersMessage = undefined;
+        continue;
+      }
+      if (command === ":presentation") {
         showFrame(undefined, undefined, false, automaticCombat);
         continue;
       }

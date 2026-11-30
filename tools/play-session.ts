@@ -89,6 +89,9 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   developerVictoryAvailable?: boolean;
   /** Fix (#379) would heal the party from this Camp menu. */
   fixAvailable?: boolean;
+  /** A paladin's Heal and Cure on the View menu (#380). */
+  paladinPowers?: { heal: boolean; cure: boolean; curesLeft: number; party: string[] };
+  paladinMessage?: string;
   tileInventory?: TileInventoryCell[];
   battleTileInventory?: TileInventoryCell[];
   panelFrame?: PanelFrameStamp[];
@@ -115,7 +118,7 @@ export interface PlaySessionOptions {
   log?(line: string): void;
 }
 
-export interface KeyRequest { expected?: string; page?: string; codeWheel?: boolean }
+export interface KeyRequest { expected?: string; page?: string; codeWheel?: boolean; presentation?: "enhanced" | "classic" }
 
 export class PlaySession {
   frame: FrameState = {};
@@ -332,7 +335,10 @@ export class PlaySession {
   }
 
   /** /key: one key or command from the page, as an HTTP status (204 given, 400 refused, 409 not now). */
-  key(command: string, { expected, page, codeWheel }: KeyRequest = {}): 204 | 400 | 409 {
+  /** The presentation the runner was last told of (#380). */
+  private toldPresentation: string | undefined;
+
+  key(command: string, { expected, page, codeWheel, presentation }: KeyRequest = {}): 204 | 400 | 409 {
     const frame = this.frame;
     const sequence = this.sequence;
     if (this.activePage && page !== undefined && page !== this.activePage) return 409;
@@ -350,18 +356,23 @@ export class PlaySession {
     const validDeveloperVictory = command === developerVictoryCommand && expected === String(sequence) &&
       frame.developerVictoryAvailable;
     const validFix = command === ":fix" && expected === String(sequence) && frame.fixAvailable;
-    const validPresentation = command === ":presentation enhanced" || command === ":presentation classic";
+    const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
+    const validPower = Boolean(power && expected === String(sequence) && frame.paladinPowers &&
+      (power[1] === "lay-on-hands" ? frame.paladinPowers.heal : frame.paladinPowers.cure) && +power[2] < frame.paladinPowers.party.length);
     const validLabel = /^:map-label(?: [\x20-\x7e]{0,40})?$/.test(command) && Boolean(frame.exploration);
-    if (command.length > 16 && !validLabel && !validPresentation) return 400;
+    if (command.length > 16 && !validLabel) return 400;
     const gameKey = command.startsWith("key ") ? command.slice(4) : command;
-    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !validFix && !validPresentation && !validLabel && getKey(gameKey) === undefined) ||
+    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !validFix && !validPower && !validLabel && getKey(gameKey) === undefined) ||
         (frame.journal && command.toLowerCase() !== "j" && !validTrack)) return 400;
     const enableCodeWheel = codeWheel && this.options.codeWheelAvailable &&
       command === "backspace" && expected === String(sequence) &&
       (frame.scene === "scene:title" || frame.scene === "scene:publisher");
     this.ready = false;
     this.notice = undefined;
-    this.options.write((enableCodeWheel ? ":enable-code-wheel" : track ? `track ${track[1]}` : command) + "\n");
+    // The page's presentation rides on its keys: the runner offers Enhanced's added classes (#380).
+    const tell = presentation && presentation !== this.toldPresentation ? `:presentation ${presentation}|` : "";
+    if (presentation) this.toldPresentation = presentation;
+    this.options.write(tell + (enableCodeWheel ? ":enable-code-wheel" : track ? `track ${track[1]}` : command) + "\n");
     return 204;
   }
 

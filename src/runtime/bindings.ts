@@ -427,6 +427,16 @@ export const code = resolve({
     "1.3": [{ slice: 0x10, at: 0x14e7 }, { slice: 0x10, at: 0x25d2 }, { slice: 0x4, at: 0x716 }, { slice: 0xc, at: 0x354 },
       { slice: 0x16, at: 0x1f98 }, { slice: 0x16, at: 0x1fcc }, { segment: 0xba, at: 0x1ba6 }, { segment: 0xba, at: 0x1bbb }],
   } as PerVersion<Where[]>,
+  /**
+   * Add an effect to a character: (far pointer, type, time, data, apply-flag), a 9-byte node at the
+   * head of the record's list (+0x7f): type, time, data, flag, next. Spells add theirs here.
+   */
+  addAffect: { "1.0": { slice: 0x18, at: 0xe54 }, "1.3": { slice: 0x18, at: 0xe52 } },
+  /**
+   * Remove effects from a character: (far pointer, type, effect far pointer or nil). With nil it takes
+   * off every effect of that type, through each one's own end (CotAB remove_affect); cures use it.
+   */
+  removeAffect: { "1.0": { slice: 0x18, at: 0x28 }, "1.3": { slice: 0x18, at: 0x26 } },
   /** Recompute a character (far pointer): levels, THAC0, attacks (+0xa1), spell places; saves through 0255. */
   recomputeCharacter: { "1.0": { slice: 0x17, at: 0x0 }, "1.3": { slice: 0x17, at: 0x0 } },
   /** Draw the party list ("Name AC HP"), the character at the far pointer argument highlighted. The rest redraws it so after natural healing (slice 20, 1.3 08ff). */

@@ -335,6 +335,7 @@ const server = createServer(async (req, res) => {
       expected: typeof expected === "string" ? expected : undefined,
       page: typeof keyPage === "string" ? keyPage : undefined,
       codeWheel: req.headers["x-por-code-wheel"] === "enhanced",
+      presentation: req.headers["x-por-presentation"] === "enhanced" ? "enhanced" : req.headers["x-por-presentation"] === "classic" ? "classic" : undefined,
     })).end();
   } else {
     res.writeHead(404).end();
