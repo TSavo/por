@@ -23,9 +23,9 @@ import { observeNativePictureArt } from "./native-picture-art.js";
 import type { PictureRecord } from "../src/runtime/game-data.js";
 import { loadEncounterArt, type EncounterPlacement } from "./encounter-art.js";
 import { canWinDeveloperCombat, developerVictoryCommand, winDeveloperCombat } from "./developer-combat.js";
-import { affectTypes, keepClassAffects, offerEnhancedClasses, paladin } from "./class-rules.js";
+import { affectTypes, alignmentRefusal, keepClassAffects, offerEnhancedClasses, paladin } from "./class-rules.js";
 import { partyMembers } from "./original-call.js";
-import { cureDisease, layOnHands, paladinPowers, type PaladinPowers } from "./paladin-powers.js";
+import { cureDisease, layOnHands, memberName, paladinPowers, type PaladinPowers } from "./paladin-powers.js";
 import { finishFix, fixAvailable, fixCommand, fixPending, prepareFix } from "./fix-command.js";
 import type { Automap, ExploredPosition } from "./automap.js";
 import { authoredScriptPosition, code, data, eclGlobalOffset, isAt, isBattleEntryPoll, returnsTo, segment as unit } from "../src/runtime/bindings.js";
@@ -258,6 +258,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let fixOffered = false;
   let offeredFor: string | undefined;
   let lastClassTrace: string | undefined;
+  let lastRulesTrace: string | undefined;
   /** A paladin's Heal and Cure on the View menu (#380), and what the last one did. */
   let powers: PaladinPowers | undefined;
   let powersMessage: string | undefined;
@@ -1330,6 +1331,14 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
           const traced = partyMembers(cpu).filter(member => cpu.read8(member.segment, (member.offset + 0x96 + paladin.id) & 0xffff))
             .map(member => affectTypes(cpu, member).join(",")).join(";");
           if (traced !== lastClassTrace) console.error(`POR_PALADIN_AFFECTS ${traced}`);
+          // The recompute's results for each paladin: level, attacks (+0xa1), the five saves (+0x6d).
+          const rules = partyMembers(cpu).filter(member => cpu.read8(member.segment, (member.offset + 0x96 + paladin.id) & 0xffff))
+            .map(member => {
+              const at = (field: number) => cpu.read8(member.segment, (member.offset + field) & 0xffff);
+              return `${memberName(cpu, member)}=${at(0x96 + paladin.id)}:${at(0xa1)}:${[0, 1, 2, 3, 4].map(index => at(0x6d + index)).join(",")}`;
+            }).join(";");
+          if (rules !== lastRulesTrace) console.error(`POR_PALADIN_RULES ${rules}`);
+          lastRulesTrace = rules;
           lastClassTrace = traced;
         }
       }
@@ -1356,6 +1365,26 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       if (toldPresentation !== offeredFor) {
         offerEnhancedClasses(cpu, toldPresentation === "enhanced");
         offeredFor = toldPresentation;
+      }
+      // CotAB's party rule for paladins (#380): Add refuses a paladin among evil, and evil beside a paladin.
+      if ((command === "a" || command === "enter") && menuText(visibleGameText()) === "ADDACHARACTER:ADDEXIT") {
+        const glyphs = visibleGameText();
+        const rows = new Map<number, string[]>();
+        for (const [cell, character, colour] of glyphs) {
+          if (cell >= 960 || colour !== 15) continue;
+          const row = rows.get(Math.floor(cell / 40)) ?? Array(40).fill(" ");
+          row[cell % 40] = String.fromCharCode(character);
+          rows.set(Math.floor(cell / 40), row);
+        }
+        const chosen = [...rows.values()].map(row => row.join("").replace(/^\*/, "").trim()).filter(Boolean);
+        const refusal = chosen.length === 1 ? alignmentRefusal(cpu, chosen[0]!) : undefined;
+        if (refusal) {
+          console.error(`POR_PARTY_RULE ${refusal}`);
+          powersMessage = refusal;
+          showFrame(undefined, undefined, false, automaticCombat);
+          powersMessage = undefined;
+          continue;
+        }
       }
       const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
       if (power) {

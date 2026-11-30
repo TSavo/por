@@ -183,3 +183,35 @@ export function keepClassAffects(cpu: Cpu, classes = addedClasses): number {
   }
   return added;
 }
+
+/** The character files the game can add from (the roster and the save slots), set by the runner. */
+let characterFiles: () => readonly { name: string; data: Uint8Array }[] = () => [];
+export function useCharacterFiles(files: () => readonly { name: string; data: Uint8Array }[]): void {
+  characterFiles = files;
+}
+
+/** Record: name (Pascal string), alignment (0 LG … 8 CE; 2, 5 and 8 are evil). */
+const evil = new Set([2, 5, 8]);
+const alignment = 0xa0;
+const recordName = (bytes: (index: number) => number) =>
+  Array.from({ length: bytes(0) }, (_, index) => String.fromCharCode(bytes(1 + index))).join("").trim();
+
+/**
+ * CotAB's party rule for paladins (ovr018.cs): a paladin will not join a party with an evil member, and
+ * an evil character will not join a party with a paladin. `candidate` is the name Add would take.
+ * Returns CotAB's refusal, or undefined when the rule allows it (or the file is not found).
+ */
+export function alignmentRefusal(cpu: Cpu, candidate: string, classes = addedClasses): string | undefined {
+  const file = characterFiles().find(({ name, data }) => /\.(SAV|CHA)$/i.test(name) && data.length > 0x11b &&
+    recordName((index) => data[index] ?? 0) === candidate);
+  if (!file) return undefined;
+  const paladinLevel = (read: (offset: number) => number) => classes.some(added => added.id === paladin.id && read(record.levels + added.id) > 0);
+  const joining = { paladin: paladinLevel((offset) => file.data[offset] ?? 0), evil: evil.has(file.data[alignment] ?? 0) };
+  for (const member of partyMembers(cpu)) {
+    const read = (offset: number) => cpu.read8(member.segment, (member.offset + offset) & 0xffff);
+    if (recordName(read) === candidate) continue;
+    if (joining.paladin && evil.has(read(alignment))) return "Paladins do not join with evil scum.";
+    if (joining.evil && paladinLevel(read)) return `${recordName(read)} will tolerate no evil!`;
+  }
+  return undefined;
+}

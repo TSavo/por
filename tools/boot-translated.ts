@@ -4,7 +4,7 @@
  * place the translation still stops.
  */
 // First: the artwork keys the server hands over in a file (#146), before any module reads them.
-import { installClassRules } from "./class-rules.js";
+import { installClassRules, useCharacterFiles } from "./class-rules.js";
 import "./enhanced-art-env.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { Cpu } from "../src/cpu/machine.js";
@@ -443,6 +443,8 @@ let slotClosed = rosterClosed;
 let finishBrowserSave: (() => void) | undefined;
 let loadingSlot = false;
 const mountedFiles = saves ? [...saves.mountRoster(files), ...saves.files] : files;
+// Add's party rule for paladins reads the character files the game would load (#380).
+useCharacterFiles(() => mountedFiles);
 // POR_TRACE_VISITS=<file>: the area the party is in and the commissions the journal knows, one line
 // each time either changes, for npm run qa:visits (#130). Observes only.
 const visitTrace = input && env.POR_TRACE_VISITS;

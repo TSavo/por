@@ -19,7 +19,8 @@ import { gamePage, openChrome } from "./chrome-check.mjs";
 const args = process.argv.slice(2);
 const shots = args.includes("--shots") ? resolve(args[args.indexOf("--shots") + 1]) : undefined;
 if (shots) mkdirSync(shots, { recursive: true });
-const fixture = new URL("../../qa/fixtures/walk-grishnak-inn/after/", import.meta.url);
+let fixture = new URL("../../qa/fixtures/walk-grishnak-inn/after/", import.meta.url);
+let fixtureOverride;
 const campMenu = /Camp: Save View Magic Rest Alter Exit\s*$/;
 const log = (line) => console.log(line);
 
@@ -35,6 +36,7 @@ async function session(name, body) {
   const work = mkdtempSync(join(tmpdir(), "por-check-fix-"));
   const saves = join(work, "saves");
   mkdirSync(saves);
+  if (fixtureOverride) fixture = fixtureOverride;
   for (const file of readdirSync(fixture).filter((file) => file.endsWith(".json"))) cpSync(new URL(file, fixture), join(saves, file));
   const env = { ...process.env, POR_TRACE_KEYS: "1", POR_PLAY_PORT: String(await freePort()), POR_CLOCK: "fixed", POR_SAVE_DIR: saves };
   const server = spawn(process.execPath, ["--import", "tsx", "tools/browser-play.ts"], { env, stdio: ["ignore", "pipe", "pipe"] });
@@ -70,6 +72,34 @@ async function session(name, body) {
 const shown = (chrome) => chrome.evaluate(`!document.querySelector("#fix-party").hidden && document.querySelector("#fix-party").offsetWidth > 0`);
 const hp = async (page, name) => +new RegExp(`${name}\\s+-?\\d+\\s+(\\d+)`).exec(await page.text())?.[1];
 
+
+if (process.env.POR_PALADIN_PAGE) {
+  // The paladin's Heal on the character sheet (#380), qa/fixtures/paladin-at-gate slot H.
+  fixtureOverride = new URL("../../qa/fixtures/paladin-at-gate/", import.meta.url);
+  await session("a paladin's sheet offers Heal in Enhanced and nothing in Classic; Heal heals", async (chrome, page) => {
+    const panel = () => chrome.evaluate(`!document.querySelector("#paladin-powers").hidden`);
+    for (let views = 0; views < 8; views++) {
+      await page.press("v", /View:/);
+      if (/ELSPETH/.test((await page.text()).slice(0, 200))) break;
+      await page.press("e");
+      await page.press("end");
+    }
+    await chrome.until("the paladin's buttons", `!document.querySelector("#paladin-powers").hidden`, 20);
+    if (shots) await chrome.screenshot(join(shots, "paladin-sheet.png"));
+    await chrome.key("f10");
+    await chrome.until("Classic", "enhanced === false", 60);
+    await page.settle();
+    assert.equal(await panel(), false, "Classic shows no Heal or Cure");
+    await chrome.key("f10");
+    await chrome.until("Enhanced", "enhanced === true && state.ready", 60);
+    await chrome.until("the paladin's buttons", `!document.querySelector("#paladin-powers").hidden`, 20);
+    await chrome.evaluate(`[...document.querySelectorAll("#paladin-powers button")].find(b => b.textContent === "Heal").click()`);
+    await chrome.evaluate(`[...document.querySelectorAll("#paladin-powers button")].find(b => b.textContent === "CAELUM").click()`);
+    await chrome.until("the Heal's answer", `/CAELUM feels better/.test(document.querySelector("#paladin-powers").textContent)`, 30);
+    assert.equal(await chrome.evaluate(`[...document.querySelectorAll("#paladin-powers button")].find(b => b.textContent === "Heal").disabled`), true, "Heal is spent for the day");
+  });
+  process.exit(0);
+}
 
 if (process.env.POR_FIX_PAGE_PROBE) {
   await session("an eight-hour Camp rest runs to its end on the page", async (chrome, page) => {
