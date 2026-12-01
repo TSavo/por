@@ -1,0 +1,21 @@
+# Changelog
+
+## Unreleased
+
+### Enhanced improvements
+
+- Remembered spell plans and replenishment at Rest ([#385](https://github.com/TSavo/por/issues/385)).
+- Spell and item information with combat targeting previews ([#386](https://github.com/TSavo/por/issues/386)).
+- A journal bestiary based on party knowledge and purchased lore ([#387](https://github.com/TSavo/por/issues/387)).
+- Melee and missile weapon designations with a Fire command ([#388](https://github.com/TSavo/por/issues/388)).
+
+## Feature idea credits
+
+The Enhanced improvements tracked in [#385](https://github.com/TSavo/por/issues/385)–[#388](https://github.com/TSavo/por/issues/388) draw on the following projects and contributors.
+
+- Remembered spell plans and automatic replenishment were inspired by retro-ware's por-go and jjanow's OpenGoldBox. OpenGoldBox also documents its stored spell sets as an idea from Gold Box Companion. [por-go](https://github.com/retro-ware/por-go), [OpenGoldBox camp care](https://github.com/jjanow/OpenGoldBox/blob/main/src/GoldBox.Client/Play/CampCare.cs), [Gold Box Companion](https://gbc.zorbus.net/)
+- Spell preparation summaries, full spell and item information, area target counts, and Lightning Bolt and Javelin previews were inspired by Talonius and the Brazen Crows Pool of Radiance project. [Brazen Crows](https://github.com/talonius/bc-pool-of-radiance)
+- A bestiary that grows from encounters, with additional lore purchased from the fortune teller, was inspired by Talonius and Brazen Crows. [Brazen Crows](https://github.com/talonius/bc-pool-of-radiance)
+- Designating melee and missile weapons with a direct Fire command was inspired by jjanow's OpenGoldBox. [OpenGoldBox weapon handling](https://github.com/jjanow/OpenGoldBox/blob/main/src/GoldBox.Client/Play/WeaponSetQol.cs)
+
+These credits describe the sources of the feature ideas. Implementation status and verification are tracked in the linked issues.

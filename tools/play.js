@@ -537,6 +537,212 @@ async function maximizeCharacter() {
 }
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
+const spellPreparationPanel = document.querySelector("#spell-preparation");
+function collapseSpellPlan() {
+  spellPreparationPanel.open = false;
+  spellPreparationPanel.querySelector("summary").focus({ preventScroll: true });
+}
+function updateSpellPlanOverflow() {
+  const content = document.querySelector("#spell-plan-content");
+  document.querySelector("#spell-plan-more").hidden = !spellPreparationPanel.open ||
+    content.scrollTop + content.clientHeight >= content.scrollHeight - 1;
+}
+document.querySelector("#spell-plan-close").addEventListener("click", collapseSpellPlan);
+spellPreparationPanel.addEventListener("toggle", updateSpellPlanOverflow);
+document.querySelector("#spell-plan-content").addEventListener("scroll", updateSpellPlanOverflow);
+new ResizeObserver(updateSpellPlanOverflow).observe(document.querySelector("#spell-plan-content"));
+spellPreparationPanel.addEventListener("keydown", event => {
+  if (!spellPreparationPanel.open && event.key !== "Enter" && event.key !== " ") return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    collapseSpellPlan();
+    return;
+  }
+  if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+  if (event.key !== "F10") event.stopPropagation();
+});
+spellPreparationPanel.addEventListener("keyup", event => {
+  if (!spellPreparationPanel.open && event.key !== "Enter" && event.key !== " ") return;
+  if (event.key !== "F10") event.stopPropagation();
+});
+let lastPreparation;
+function renderSpellPreparation(view) {
+  const preparation = enhanced && !state.journal && !view.journal ? view.spellPreparation : undefined;
+  spellPreparationPanel.hidden = !preparation;
+  if (preparation === lastPreparation) return;
+  lastPreparation = preparation;
+  const content = document.querySelector("#spell-plan-content");
+  const focusedCommand = content.contains(document.activeElement) ? document.activeElement.dataset.command : undefined;
+  content.replaceChildren();
+  if (!preparation) return;
+  spellPreparationPanel.querySelector("summary").textContent = preparation.character + "'s spell plan";
+  const action = (label, command) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.dataset.command = command;
+    button.addEventListener("click", () => void sendToGameInTurn(command, () =>
+      enhanced && !state.journal && state.spellPreparation?.character === preparation.character));
+    return button;
+  };
+  content.append(action("Remember current spells", ":plan remember"), action("Restore usual spells", ":plan restore"));
+  const table = document.createElement("table");
+  const heading = table.insertRow();
+  for (const label of ["Spell", "Ready", "Queued", "Usual", "Change usual"]) {
+    const cell = document.createElement("th"); cell.textContent = label; heading.append(cell);
+  }
+  for (const [pool, slots] of Object.entries(preparation.slots)) {
+    const group = table.insertRow().insertCell();
+    group.colSpan = 5;
+    const [kind, level] = pool.split(":");
+    group.textContent = (kind === "0" ? "Cleric" : "Magic-user") + " level " + level +
+      " — " + Math.max(0, slots.capacity - slots.occupied) + " slots remaining";
+    for (const spell of preparation.spells.filter(spell => spell.pool === pool)) {
+      const row = table.insertRow();
+      row.dataset.spellId = String(spell.id);
+      for (const value of [spell.name, spell.ready, spell.queued, spell.usual]) row.insertCell().textContent = String(value);
+      const controls = row.insertCell();
+      const remove = action("−", ":plan remove " + spell.id), add = action("+", ":plan add " + spell.id);
+      remove.setAttribute("aria-label", "Prepare fewer " + spell.name);
+      add.setAttribute("aria-label", "Prepare more " + spell.name);
+      remove.disabled = spell.usual === 0;
+      const plannedInPool = preparation.spells.filter(other => other.pool === pool).reduce((count, other) => count + other.usual, 0);
+      const plannedTotal = preparation.spells.reduce((count, other) => count + other.usual, 0);
+      add.disabled = plannedInPool >= slots.capacity || plannedTotal >= 21;
+      controls.append(remove,add);
+    }
+  }
+  content.append(table);
+  if (focusedCommand) {
+    const enabled = [...content.querySelectorAll("button:not(:disabled)")];
+    const opposite = /^:plan (add|remove) (\d+)$/.exec(focusedCommand);
+    const otherCommand = opposite && ":plan " + (opposite[1] === "add" ? "remove" : "add") + " " + opposite[2];
+    const target = enabled.find(button => button.dataset.command === focusedCommand)
+      ?? enabled.find(button => button.dataset.command === otherCommand)
+      ?? enabled[0];
+    target?.focus({ preventScroll: true });
+  }
+}
+const weaponPanel = document.querySelector("#weapon-controls");
+function renderWeaponControls(view) {
+  const controls = enhanced && !state.journal && !view.journal && !view.stopped ? view.weaponControls : undefined;
+  weaponPanel.hidden = !controls;
+  weaponPanel.replaceChildren();
+  if (!controls) return;
+  weaponPanel.dataset.combat = String(controls.combat);
+  for (const mode of ["melee", "missile"]) {
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", mode === "melee" ? "Melee weapon" : "Missile weapon");
+    select.add(new Option(mode === "melee" ? "Choose melee weapon" : "Choose missile weapon", ""));
+    controls.choices.forEach((item,index) => {
+      if (item.mode === mode) select.add(new Option(item.name,String(index),false,item.selected));
+    });
+    select.addEventListener("change", () => { if (select.value !== "") void sendToGameInTurn(":weapon " + select.value); });
+    const label = document.createElement("label");
+    label.textContent = mode === "melee" ? "Melee" : "Missile";
+    label.append(select);
+    weaponPanel.append(label);
+  }
+  if (controls.combat) for (const [label,command,enabled] of [["Fire",":fire",controls.missile],["Melee",":melee",controls.melee]]) {
+    const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=!enabled;
+    button.addEventListener("click",()=>void sendToGameInTurn(command));weaponPanel.append(button);
+  }
+}
+weaponPanel.addEventListener("keydown",event=>{ if (event.key !== "F10") event.stopPropagation(); });
+const spellInformationPanel = document.querySelector("#spell-information");
+const spellSummary = document.querySelector("#spell-summary");
+const spellInfoToggle = document.querySelector("#spell-info-toggle");
+const spellInfoPage = document.querySelector("#spell-info-page");
+const spellInfoContent = document.querySelector("#spell-info-content");
+const spellInfoClose = document.querySelector("#spell-info-close");
+function closeSpellInfo() {
+  spellInfoPage.hidden = true;
+  screen.focus({ preventScroll: true });
+}
+function openSpellInfo() {
+  if (spellInformationPanel.hidden || spellInfoToggle.hidden) return;
+  spellInfoPage.hidden = false;
+  spellInfoClose.focus({ preventScroll: true });
+}
+spellInfoToggle.addEventListener("click", openSpellInfo);
+spellInfoClose.addEventListener("click", closeSpellInfo);
+spellInformationPanel.addEventListener("keydown", event => {
+  if (event.key === "F10") return;
+  event.stopPropagation();
+  if (event.key === "Escape") { event.preventDefault(); closeSpellInfo(); }
+});
+window.addEventListener("keydown", event => {
+  if (!enhanced || spellInformationPanel.hidden) return;
+  if (!spellInfoPage.hidden) {
+    if (event.key === "F10") { closeSpellInfo(); return; }
+    event.stopImmediatePropagation();
+    if (event.key === "Tab") { event.preventDefault(); spellInfoClose.focus(); return; }
+    if (event.key === "Escape") { event.preventDefault(); closeSpellInfo(); }
+    else if (event.key !== "Tab" && event.target !== spellInfoClose) event.preventDefault();
+    return;
+  }
+  if (event.key.toLowerCase() === "i" && !spellInfoToggle.hidden) {
+    event.preventDefault(); event.stopImmediatePropagation(); openSpellInfo();
+  }
+}, true);
+let spellInformationId;
+const spellPreviewCanvas = document.querySelector("#spell-preview-cells");
+function renderSpellInformation(view) {
+  const preview = enhanced && !state.journal && !view.journal && view.spellPreview;
+  const info = enhanced && !state.journal && !view.journal && view.spellInformation;
+  spellInformationPanel.classList.toggle("combat-spell-info", Boolean(preview || info?.combat));
+  spellPreviewCanvas.hidden = !preview;
+  if (preview) {
+    const context = spellPreviewCanvas.getContext("2d");
+    context.clearRect(0,0,176,176);
+    const [ox,oy] = preview.viewportOrigin;
+    for (const [x,y] of preview.cells) {
+      const left=(x-ox)*24, top=(y-oy)*24;
+      context.fillStyle="rgba(255,190,45,.20)";
+      context.strokeStyle="rgba(255,215,90,.90)";
+      context.fillRect(left,top,24,24);
+      context.strokeRect(left+.5,top+.5,23,23);
+    }
+  }
+  if (preview) {
+    spellInformationPanel.hidden = false;
+    spellInformationId = undefined;
+    const summary = document.createElement("p");
+    const allies = preview.targets.filter(target => target.ally).length;
+    summary.textContent = `${preview.spell.name} · ${allies} allies and ${preview.targets.length-allies} enemies in area`;
+    const targets = document.createElement("p");
+    targets.textContent = `Before saves and immunities: ${preview.targets.map(target => target.name).join(", ") || "No creatures"}`;
+    spellInfoPage.hidden = true;
+    spellInfoToggle.hidden = true;
+    spellSummary.textContent = [summary.textContent,targets.textContent].join(" · ");
+    return;
+  }
+  spellInformationPanel.hidden = !info;
+  if (!info) { spellInformationId = undefined; spellInfoPage.hidden = true; return; }
+  const key = JSON.stringify(info);
+  if (spellInformationId === key) return;
+  spellInformationId = key;
+  const { spell, casterLevel, range } = info;
+  const summary = document.createElement("p");
+  summary.textContent = `${info.itemName ? `${info.itemName} · ` : ""}${spell.name} · Level ${spell.level} · Range ${range} squares · ${["Camp", "Combat", "Camp or combat"][spell.when]}`;
+  const content = document.createDocumentFragment();
+  for (const entry of info.itemSpells ?? [spell]) {
+    const duration = entry.durationFixed + entry.durationPerLevel * casterLevel;
+    const exceptions = { 40: "1d6 × 10 minutes", 57: "5d4 minutes", 61: "5d4 minutes", 59: "1d4 × 10 + 40 minutes", 63: "2d10 × 10 minutes in combat; (1d10 + 10) × 10 minutes in camp", 67: "24 hours" };
+    const durationText = exceptions[entry.id] ?? (duration ? `${duration} minutes` : "instantaneous");
+    const mode = entry.area & 15;
+    const area = entry.id === 34 ? "2 × 2 squares" : entry.id === 47 || entry.id === 64 ? "radius 2 squares" : entry.id === 51 ? "lightning path, 8 squares beyond the aim" : entry.id === 60 ? "lightning path, 3 squares beyond the aim" : mode >= 8 && mode <= 14 ? `radius ${entry.area & 7} squares` : mode === 0 ? "caster" : mode === 15 ? "chosen creature or square" : `up to ${(entry.area & 3) + 1} chosen creatures`;
+    const facts = document.createElement("p");
+    const saves = ["paralysis", "petrification", "wands", "breath", "spells"];
+    facts.textContent = `${entry.name}. ${entry.description} Caster level ${casterLevel}.${info.fromItem && info.rangeCasterLevel !== casterLevel ? ` Item range uses level ${info.rangeCasterLevel}.` : ""} Area ${area}. Duration ${durationText}. Casting time ${entry.castingTime}. ${entry.savingThrow ? `Saving throw against ${saves[entry.saveColumn] ?? "spells"}.` : "No saving throw."}`;
+    content.append(facts);
+  }
+  spellInfoToggle.hidden = false;
+  spellSummary.textContent = summary.textContent;
+  spellInfoContent.replaceChildren(content);
+}
+
 const paladinPanel = document.querySelector("#paladin-powers");
 const paladinHeal = document.querySelector("#paladin-heal");
 const paladinCure = document.querySelector("#paladin-cure");
@@ -549,7 +755,7 @@ let paladinSaid = "";
 
 /** A paladin's Heal and Cure, Enhanced only, on the character sheet (#380). */
 function renderPaladinPowers(view) {
-  const powers = enhanced && !view.stopped && !view.journal ? view.paladinPowers : undefined;
+  const powers = enhanced && !state.journal && !view.stopped && !view.journal ? view.paladinPowers : undefined;
   if (!powers) {
     if (paladinPanel.contains(document.activeElement)) screen.focus({ preventScroll: true });
     paladinChoosing = undefined;
@@ -1214,10 +1420,11 @@ function togglePresentation() {
   document.documentElement.dataset.presentation = enhanced ? "enhanced" : "classic";
   presentation.setAttribute("aria-pressed", String(enhanced));
   // Refresh an open native picker immediately, before its next Enter or click.
-  if (state.classPickerOpen) void sendToGameInTurn(":presentation", () => state.classPickerOpen);
+  if (state.classPickerOpen || state.spellInspectionAvailable) void sendToGameInTurn(":presentation", () => state.classPickerOpen || state.spellInspectionAvailable);
   mapToggle.hidden = !enhanced;
   renderTravelMap();
   journalToggle.hidden = !enhanced;
+  document.querySelector("#bestiary").hidden = !enhanced;
   if (!enhanced && !automap.hidden) toggleAutomap();
   if (!enhanced) stopVoice(true, "switched to Classic");
   if (!enhanced && enhancedScorePlaying) stopEffect();
@@ -2512,6 +2719,9 @@ async function showScreen(retryEnhanced = true) {
   renderMaxCharacter(view);
   renderFixParty(view);
   document.querySelector("#party-refusal").textContent = view.partyRefusal ?? "";
+  renderSpellPreparation(view);
+  renderWeaponControls(view);
+  renderSpellInformation(view);
   renderPaladinPowers(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;
@@ -2535,7 +2745,52 @@ async function showScreen(retryEnhanced = true) {
   holdAnimationFrame(view);
 }
 
+function renderBestiary() {
+  document.querySelector("#bestiary").hidden = !enhanced;
+  const list = document.querySelector("#bestiary-entries");
+  const book = state.bestiary;
+  document.querySelector("#bestiary-status").textContent = state.partyRefusal ?? "";
+  const entries = book?.entries ?? [];
+  document.querySelector("#bestiary-empty").hidden = entries.length > 0;
+  list.replaceChildren(...entries.map(entry => {
+    const item = document.createElement("li");
+    const heading = document.createElement("strong");
+    heading.textContent = entry.name;
+    const facts = document.createElement("p");
+    facts.textContent = entry.observations.join(" ") || "Encountered by the party.";
+    item.append(heading, facts);
+    if (entry.lore) {
+      const lore = document.createElement("p");
+      lore.textContent = "Purchased lore — attacks " + (entry.lore.attacks.join(", ") || "none recorded") + ".";
+      item.append(lore);
+    } else if (book.loreAvailable) {
+      const buy = document.createElement("button");
+      buy.type = "button";
+      buy.textContent = "Ask about " + entry.name + " — " + book.price + " gold";
+      buy.addEventListener("click", () => {
+        const confirm = document.createElement("button");
+        confirm.type = "button";
+        confirm.textContent = "Pay " + book.price + " gold";
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.textContent = "Cancel";
+        confirm.addEventListener("click", () => {
+          confirm.disabled = true;
+          cancel.disabled = true;
+          void sendToGameInTurn(":bestiary-buy " + entry.id);
+        });
+        cancel.addEventListener("click", renderBestiary);
+        buy.replaceWith(confirm, cancel);
+        cancel.focus();
+      });
+      item.append(buy);
+    }
+    return item;
+  }));
+}
+
 function renderJournal() {
+  renderBestiary();
   const focused = document.activeElement;
   const wasOpen = !journal.hidden;
   const open = Boolean(state.journal);

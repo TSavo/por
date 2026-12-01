@@ -9,6 +9,7 @@ import { fromPortRoot } from "../port-root.js";
 /** The page's own files by URL: the game page's scripts, the code wheel's page, and the boot check. */
 export function pageFiles(): Map<string, string> {
   return new Map([
+    ["/enhanced-controls.css", fromPortRoot("tools", "enhanced-controls.css")],
     ["/play.js", fromPortRoot("tools", "play.js")],
     ["/held-portrait-loops.mjs", fromPortRoot("tools", "held-portrait-loops.mjs")],
     ["/renderer.js", fromPortRoot("tools", "renderer.js")],

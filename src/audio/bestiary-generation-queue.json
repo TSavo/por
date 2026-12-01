@@ -1,0 +1,30 @@
+{
+  "model": "eleven_v4",
+  "items": [
+    {
+      "output": "audio/voices/bestiary-purchased.mp3",
+      "text": "The fortune teller shares the creature's lore.",
+      "direction": "warm, assured"
+    },
+    {
+      "output": "audio/voices/bestiary-known.mp3",
+      "text": "You already know this lore.",
+      "direction": "calm, measured"
+    },
+    {
+      "output": "audio/voices/bestiary-funds.mp3",
+      "text": "The party needs 20 gold pieces.",
+      "direction": "matter-of-fact, clear"
+    },
+    {
+      "output": "audio/voices/bestiary-unseen.mp3",
+      "text": "Encounter this creature before asking about it.",
+      "direction": "calm, measured"
+    },
+    {
+      "output": "audio/voices/bestiary-location.mp3",
+      "text": "Lore can be purchased while speaking to the fortune teller.",
+      "direction": "calm, measured"
+    }
+  ]
+}

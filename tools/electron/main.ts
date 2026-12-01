@@ -80,7 +80,7 @@ function registerProtocol(loose: LooseFiles): void {
     if ("status" in answer) return new Response(null, { status: answer.status, headers: isolation });
     const headers: Record<string, string> = { ...isolation, "content-type": answer.type };
     if (path === "/" || path === "/play.html") {
-      headers["content-security-policy"] = "default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'";
+      headers["content-security-policy"] = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'";
       // Size the native game window on its first paint, including before scripts load.
       const html = readFileSync(answer.file, "utf8").replace('<html lang="en">', '<html lang="en" class="electron-app">');
       return new Response(request.method === "HEAD" ? null : html, { headers });

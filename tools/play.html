@@ -24,6 +24,14 @@
     #screen { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #000; }
     .code-wheel-open #play { max-width: 32rem; margin-inline: auto; }
     #play { position: relative; border: 1px solid #546577; container-type: inline-size; }
+    #spell-preparation { position: absolute; z-index: 3; bottom: 6%; right: 1%; max-height: 80%; max-width: 98%; overflow: auto; padding: .5rem; background: #141414; font-size: .85rem; }
+    #spell-preparation table { border-collapse: collapse; }
+    #spell-preparation td, #spell-preparation th { padding: .2rem .35rem; text-align: left; }
+    #spell-preparation button { padding: .15rem .4rem; }
+    #weapon-controls:not([hidden]) { position:absolute; z-index:2; bottom:8%; right:.5rem; display:flex; flex-wrap:wrap; gap:.25rem; max-width:70%; }
+    #spell-preview-cells { position:absolute; left:2.5%; top:4%; width:55%; height:88%; pointer-events:none; z-index:2; }
+    #spell-information { padding: .6rem; background: #141414; }
+    #spell-information p { margin: .35rem 0; }
     #paladin-powers:not([hidden]) {
       position: absolute; z-index: 1; right: .5rem; bottom: 6%; display: flex; flex-wrap: wrap; gap: .3rem;
       max-width: 60%; justify-content: flex-end; font-size: clamp(.7rem, 2.2cqi, .9rem);
@@ -321,6 +329,7 @@
     html.electron-app.code-wheel-open #play { width: min(32rem, 100vw); height: auto; margin-inline: auto; }
     html.electron-app #original-files label, html.electron-app #original-files-use { display: none; }
   </style>
+  <link rel="stylesheet" href="/enhanced-controls.css">
   <script src="/play.js" defer></script>
 </head>
 <body>
@@ -362,6 +371,13 @@
       </fieldset>
     </section>
     <div id="play">
+      <section id="spell-information" class="enhanced-controls" aria-label="Spell information" hidden>
+        <p id="spell-summary"></p><button id="spell-info-toggle" type="button" aria-keyshortcuts="I">Info</button>
+        <section id="spell-info-page" class="enhanced-controls" role="dialog" aria-label="Spell information" hidden>
+          <div id="spell-info-content"></div><button id="spell-info-close" type="button">Close</button>
+        </section>
+      </section>
+      <canvas id="spell-preview-cells" width="176" height="176" aria-hidden="true" hidden></canvas>
       <img id="screen" width="320" height="200" alt="" tabindex="-1">
       <p id="screen-loading">Loading…</p>
       <img id="publisher-splash" alt="Strategic Simulations, Inc. presents" hidden>
@@ -375,6 +391,13 @@
       <button id="max-character" type="button" aria-keyshortcuts="X" aria-label="Max attributes and HP" hidden><span>M</span><span>a</span><span>X</span></button>
       <p id="max-character-status" role="status"></p>
       <p id="party-refusal" role="status"></p>
+      <details class="enhanced-controls" id="spell-preparation" hidden>
+        <summary>Spell plan</summary>
+        <button id="spell-plan-close" type="button" aria-keyshortcuts="Escape">Return</button>
+        <div id="spell-plan-content"></div>
+        <span id="spell-plan-more" aria-hidden="true" hidden>More ↓</span>
+      </details>
+      <div class="enhanced-controls" id="weapon-controls" role="group" aria-label="Weapon selection" hidden></div>
       <div id="paladin-powers" role="group" aria-label="Paladin" tabindex="-1" hidden>
         <button id="paladin-heal" type="button">Heal</button>
         <button id="paladin-cure" type="button">Cure</button>
@@ -417,6 +440,12 @@
         <button id="auto-track" type="button" hidden>Resume automatic tracking</button>
         <div id="objective"></div>
         <ul id="leads"></ul>
+        <section class="enhanced-controls" id="bestiary" aria-label="Bestiary">
+          <h3>Bestiary</h3>
+          <p id="bestiary-empty">No creatures encountered yet.</p>
+          <p id="bestiary-status" role="status"></p>
+          <ul id="bestiary-entries"></ul>
+        </section>
       </section>
     </div>
     <section id="travel-map" aria-label="Illustrated Moonsea travel map" hidden>

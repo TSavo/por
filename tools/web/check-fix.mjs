@@ -9,7 +9,7 @@
 //   - a second game: clicking the button heals.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -74,6 +74,155 @@ async function session(name, body) {
 const shown = (chrome) => chrome.evaluate(`!document.querySelector("#fix-party").hidden && document.querySelector("#fix-party").offsetWidth > 0`);
 const hp = async (page, name) => +new RegExp(`${name}\\s+-?\\d+\\s+(\\d+)`).exec(await page.text())?.[1];
 
+
+if (process.env.POR_SPELL_PLAN_HIDE_PAGE) {
+  await session("an expanded spell plan stays invisible outside Magic, in Journal and in Classic", async (chrome, page) => {
+    await page.press("e", /Camp: Save View Magic Rest Alter Exit/);
+    for (let views = 0; views < 8; views++) {
+      await page.press("v", /View:/);
+      if (/ELSPETH/.test((await page.text()).slice(0, 100))) break;
+      await page.press("e");
+      await page.press("end");
+    }
+    await page.press("e");
+    await page.press("m", /Cast Memorize Scribe Display Rest Exit/);
+    await chrome.until("native styled plan", '!spellPreparationPanel.hidden && getComputedStyle(spellPreparationPanel).fontFamily.includes("Game Web Font")');
+    await chrome.evaluate("spellPreparationPanel.open=true; screen.focus()");
+    await page.press("e", /Camp: Save View Magic Rest Alter Exit/);
+    assert.deepEqual(await chrome.evaluate("({open:spellPreparationPanel.open,hidden:spellPreparationPanel.hidden,display:getComputedStyle(spellPreparationPanel).display})"),
+      {open:true,hidden:true,display:"none"}, "leaving Magic hides an open disclosure");
+    await page.press("m", /Cast Memorize Scribe Display Rest Exit/);
+    await chrome.until("expanded plan returns", "spellPreparationPanel.open && !spellPreparationPanel.hidden && getComputedStyle(spellPreparationPanel).display !== 'none'");
+    await chrome.evaluate("journalToggle.click()");
+    await chrome.until("Journal replaces plan", "!!state.journal && spellPreparationPanel.hidden");
+    assert.equal(await chrome.evaluate("getComputedStyle(spellPreparationPanel).display"), "none");
+    assert.equal(await chrome.evaluate("spellPreparationPanel.open"), true);
+    await chrome.evaluate("document.querySelector('#close-journal').click()");
+    await chrome.until("plan returns from Journal", "!state.journal && !spellPreparationPanel.hidden");
+    await chrome.key("f10");
+    await chrome.until("Classic hides expanded plan", "!enhanced && spellPreparationPanel.hidden");
+    assert.equal(await chrome.evaluate("getComputedStyle(spellPreparationPanel).display"), "none");
+    assert.equal(await chrome.evaluate("spellPreparationPanel.open"), true);
+  });
+  process.exit(0);
+}
+
+if (process.env.POR_SPELL_PLAN_PAGE) {
+  await session("usual spell controls preserve preparation and follow F10", async (chrome, page) => {
+    await page.press("e", /Camp: Save View Magic Rest Alter Exit/);
+    for (let views = 0; views < 8; views++) {
+      await page.press("v", /View:/);
+      if (/ELSPETH/.test((await page.text()).slice(0, 100))) break;
+      await page.press("e");
+      await page.press("end");
+    }
+    await page.press("e");
+    await page.press("m", /Cast Memorize Scribe Display Rest Exit/);
+    await chrome.until("spell plan panel", '!document.querySelector("#spell-preparation").hidden');
+    if (shots) {
+      await chrome.until("native control stylesheet", 'getComputedStyle(spellPreparationPanel).fontFamily.includes("Game Web Font")');
+      await chrome.screenshot(join(shots, "spell-plan-collapsed.png"));
+    }
+    await chrome.evaluate('document.querySelector("#spell-preparation").open = true');
+    if (shots) {
+      assert.equal(await chrome.evaluate("document.documentElement.dataset.presentation"), "enhanced");
+      const geometry = await chrome.evaluate("(() => { const game = document.querySelector('#play').getBoundingClientRect(); const panel = spellPreparationPanel.getBoundingClientRect(); return {left:(panel.left-game.left)/game.width,top:(panel.top-game.top)/game.height,bottom:(panel.bottom-game.top)/game.height}; })()");
+      assert.ok(geometry.left >= .42 && geometry.top >= .039 && geometry.top < .06 && geometry.bottom <= .645,
+        "expanded plan stays inside the native upper right pane: " + JSON.stringify(geometry));
+      await chrome.until("preparation overflow cue matches scrollable rows", "(() => { const area=document.querySelector('#spell-plan-content'); const overflow=area.scrollHeight > area.clientHeight + 1; return document.querySelector('#spell-plan-more').hidden === !overflow; })()");
+      const lowerRows = await chrome.evaluate("(() => { const area=document.querySelector('#spell-plan-content'); area.scrollTop=area.scrollHeight; return area.scrollTop; })()");
+      if (lowerRows > 0) {
+        await chrome.until("More cue clears at the last spell", "document.querySelector('#spell-plan-more').hidden");
+        await chrome.evaluate("document.querySelector('#spell-plan-content').scrollTop=0");
+        await chrome.until("More cue shows earlier rows", "!document.querySelector('#spell-plan-more').hidden");
+      }
+      const preparation = await chrome.evaluate("state.spellPreparation");
+      const rendered = await chrome.evaluate("[...document.querySelectorAll('#spell-plan-content tr[data-spell-id]')].map(row=>({id:Number(row.dataset.spellId),ready:Number(row.cells[1].textContent),queued:Number(row.cells[2].textContent),usual:Number(row.cells[3].textContent)}))");
+      assert.deepEqual(rendered.toSorted((a,b)=>a.id-b.id), preparation.spells.map(({id,ready,queued,usual})=>({id,ready,queued,usual})).toSorted((a,b)=>a.id-b.id));
+      for (const [pool, slots] of Object.entries(preparation.slots)) {
+        assert.equal(preparation.spells.filter(spell=>spell.pool===pool).reduce((n,spell)=>n+spell.ready+spell.queued,0),slots.occupied);
+      }
+      writeFileSync(join(shots, "spell-plan-state.json"), JSON.stringify({preparation,rendered,geometry},null,2));
+      await chrome.screenshot(join(shots, "spell-plan-expanded.png"));
+    }
+    const inspectionFrame = await chrome.evaluate("state.sequence");
+    await chrome.evaluate("document.querySelector('#spell-plan-close').click()");
+    assert.equal(await chrome.evaluate("spellPreparationPanel.open"), false);
+    assert.equal(await chrome.evaluate("document.activeElement === spellPreparationPanel.querySelector('summary')"), true);
+    await chrome.evaluate("spellPreparationPanel.querySelector('summary').click(); document.querySelector('#spell-plan-close').focus()");
+    await chrome.key("escape");
+    assert.equal(await chrome.evaluate("spellPreparationPanel.open"), false);
+    assert.equal(await chrome.evaluate("document.activeElement === spellPreparationPanel.querySelector('summary')"), true);
+    assert.equal(await chrome.evaluate("state.sequence"), inspectionFrame, "Return and Escape collapse only the host plan view");
+    for (const [key, code, text, keyCode, opened] of [["Enter", "Enter", "\r", 13, true], [" ", "Space", " ", 32, false]]) {
+      await chrome.command("Input.dispatchKeyEvent", {type:"keyDown",key,code,text,windowsVirtualKeyCode:keyCode});
+      await chrome.command("Input.dispatchKeyEvent", {type:"keyUp",key,code,windowsVirtualKeyCode:keyCode});
+      await chrome.until("summary activation stays in the plan", "spellPreparationPanel.open === " + opened);
+      assert.equal(await chrome.evaluate("state.sequence"),inspectionFrame,"summary activation sends no native key");
+    }
+    await page.press("m");
+    assert.equal(await chrome.evaluate("Boolean(state.spellPreparation)"), false, "native Memorize works with collapsed plan focus");
+    await page.press("e", /Cast Memorize Scribe Display Rest Exit/);
+    await chrome.evaluate("spellPreparationPanel.querySelector('summary').click()");
+    const before = await page.text();
+    await chrome.evaluate('[...document.querySelectorAll("#spell-plan-content button")].find(b=>b.textContent==="Remember current spells").click()');
+    await page.settle();
+    assert.equal(await page.text(), before, "remembering a plan leaves the native menu and record display unchanged");
+    const plan = await chrome.evaluate("state.spellPreparation");
+    assert.ok(plan.spells.some(spell=>spell.usual>0), "the remembered plan has copies");
+    await chrome.evaluate('[...document.querySelectorAll("#spell-plan-content button")].find(b=>b.textContent==="Remember current spells").focus()');
+    await chrome.key("f10");
+    await chrome.until("Classic hides spell plan", '!enhanced && document.querySelector("#spell-preparation").hidden');
+    await chrome.key("f10");
+    await chrome.until("Enhanced restores spell plan", 'enhanced && !document.querySelector("#spell-preparation").hidden');
+    assert.deepEqual(await chrome.evaluate("state.spellPreparation"), plan);
+    await chrome.evaluate('[...document.querySelectorAll("#spell-plan-content button")].find(b=>b.textContent==="Restore usual spells").click()');
+    await page.settle();
+    assert.deepEqual(await chrome.evaluate("state.spellPreparation"), plan, "restoring prepared copies is idempotent");
+    const subject = plan.spells.find(spell => spell.usual > 0);
+    assert.ok(subject, "the fixture has a planned spell");
+    const usual = async id => chrome.evaluate(`state.spellPreparation.spells.find(spell => spell.id === ${id}).usual`);
+    const adjust = async (operation, id) => {
+      await chrome.evaluate(`document.querySelector('#spell-plan-content button[data-command=":plan ${operation} ${id}"]').click()`);
+      await page.settle();
+    };
+    // Empty the target pool so the final decrement and increment each disable
+    // the button activated by keyboard, forcing a deliberate focus handoff.
+    for (const spell of plan.spells.filter(spell => spell.pool === subject.pool)) {
+      while (await usual(spell.id) > 0) await adjust("remove", spell.id);
+    }
+    await adjust("add", subject.id);
+    const activate = async () => {
+      await chrome.command("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+      await chrome.command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+      await page.settle();
+    };
+    await chrome.evaluate(`document.querySelector('#spell-plan-content button[data-command=":plan remove ${subject.id}"]').focus()`);
+    await activate();
+    assert.equal(await usual(subject.id), 0);
+    assert.equal(await chrome.evaluate("document.activeElement.dataset.command"), ":plan add " + subject.id,
+      "removing the final copy keeps focus on the enabled control in the same row");
+    const heldSequence = await chrome.evaluate("state.sequence");
+    for (const [key, code, text, keyCode] of [["Enter", "Enter", "\r", 13], [" ", "Space", " ", 32]]) {
+      await chrome.command("Input.dispatchKeyEvent", { type: "keyDown", key, code, text, windowsVirtualKeyCode: keyCode, autoRepeat: true });
+      await chrome.command("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: keyCode });
+      await page.settle();
+      assert.equal(await usual(subject.id), 0, "held activation cannot add back the removed copy");
+      assert.equal(await chrome.evaluate("state.sequence"), heldSequence, "repeated activation sends no command");
+    }
+
+    const capacity = plan.slots[subject.pool].capacity;
+    while (await usual(subject.id) < capacity - 1) await adjust("add", subject.id);
+    await chrome.evaluate(`document.querySelector('#spell-plan-content button[data-command=":plan add ${subject.id}"]').focus()`);
+    await activate();
+    assert.equal(await usual(subject.id), capacity);
+    assert.equal(await chrome.evaluate("document.activeElement.dataset.command"), ":plan remove " + subject.id,
+      "filling the pool moves focus to the enabled row control");
+    assert.equal(await page.text(), before, "editing usual counts never sends a native game key");
+
+  });
+  process.exit(0);
+}
 
 if (process.env.POR_RANGER_PAGE) {
   const { makeRangerTrainingFixture } = await import("../acceptance/ranger-fixture.mjs");

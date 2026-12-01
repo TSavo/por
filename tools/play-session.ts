@@ -1,3 +1,5 @@
+import type { SpellPreparationView } from "./spell-plans.js";
+import type { BestiaryView } from "./bestiary.js";
 /**
  * The game page's side of a running game (#228): what the runner's lines mean for the page, and which
  * keys and commands the page may give. The Node server (tools/browser-play.ts) runs it beside its
@@ -7,6 +9,8 @@
  * It reads the game's data through the resource layer (#224): the active root's files for the
  * packaged terrain, the overland routes and New Phlan's street, and the narration manifests.
  */
+import type { SpellPreviewView } from "./spell-preview.js";
+import type { SpellInformationView } from "./spell-info.js";
 import { createHash } from "node:crypto";
 import { isOpenObjective, type JournalLead, type JournalObjective } from "../src/runtime/adventure-log.js";
 import { exactTextNarrations as exactTextUnits, NarrationCatalog, normalizeSpeech, type RuntimeNarrationManifest } from "../src/runtime/narration.js";
@@ -92,8 +96,14 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   fixAvailable?: boolean;
   /** A paladin's Heal and Cure on the View menu (#380). */
   paladinPowers?: { heal: boolean; cure: boolean; curesLeft: number; party: string[] };
+  weaponControls?: import("./weapon-sets.js").WeaponControls;
+  spellInspectionAvailable?: boolean;
+  spellPreview?: SpellPreviewView;
+  spellInformation?: SpellInformationView;
   paladinMessage?: string;
+  spellPreparation?: SpellPreparationView;
   partyRefusal?: string;
+  bestiary?: BestiaryView;
   tileInventory?: TileInventoryCell[];
   battleTileInventory?: TileInventoryCell[];
   panelFrame?: PanelFrameStamp[];
@@ -357,16 +367,22 @@ export class PlaySession {
     const unlockCombat = command === ":idspispopd" && expected === String(sequence);
     const validDeveloperVictory = command === developerVictoryCommand && expected === String(sequence) &&
       frame.developerVictoryAvailable;
-    const refreshPicker = command === ":presentation" && presentation && frame.classPickerOpen && expected === String(sequence);
+    const validPlan = /^:plan (remember|restore|(?:add|remove) [1-9]\d?)$/.test(command) &&
+      expected === String(sequence) && Boolean(frame.spellPreparation) && presentation === "enhanced";
+    const validWeapon = expected === String(sequence) && frame.weaponControls && (/^:weapon \d{1,2}$/.test(command) || command === ":fire" && frame.weaponControls.missile && frame.weaponControls.combat || command === ":melee" && frame.weaponControls.melee && frame.weaponControls.combat);
+    const refreshPicker = command === ":presentation" && presentation && (frame.classPickerOpen || frame.spellInspectionAvailable) && expected === String(sequence);
     const validFix = command === ":fix" && expected === String(sequence) && frame.fixAvailable;
     const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
     const validPower = Boolean(power && expected === String(sequence) && frame.paladinPowers &&
       (power[1] === "lay-on-hands" ? frame.paladinPowers.heal : frame.paladinPowers.cure) && +power[2] < frame.paladinPowers.party.length);
+    const lore = /^:bestiary-buy (.{1,15})$/.exec(command);
+    const validLore = Boolean(lore && expected === String(sequence) && frame.bestiary?.loreAvailable &&
+      frame.bestiary.entries.some(entry => entry.id === lore[1] && !entry.lore));
     const validLabel = /^:map-label(?: [\x20-\x7e]{0,40})?$/.test(command) && Boolean(frame.exploration);
-    if (command.length > 16 && !validLabel) return 400;
+    if (command.length > 16 && !validLabel && !validPlan && !validLore) return 400;
     const gameKey = command.startsWith("key ") ? command.slice(4) : command;
-    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validPower && !validLabel && getKey(gameKey) === undefined) ||
-        (frame.journal && command.toLowerCase() !== "j" && !validTrack)) return 400;
+    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validWeapon && !validPlan && !validPower && !validLabel && !validLore && getKey(gameKey) === undefined) ||
+        (frame.journal && command.toLowerCase() !== "j" && !validTrack && !validLore)) return 400;
     const enableCodeWheel = codeWheel && this.options.codeWheelAvailable &&
       command === "backspace" && expected === String(sequence) &&
       (frame.scene === "scene:title" || frame.scene === "scene:publisher");

@@ -1,0 +1,2 @@
+[   0s] check 1 passed in dist/stage/linux/pool-of-radiance-0.1.0-beta.4/resources: verified package paths, links and 41 committed Classic recordings
+[   0s] check 2 passed in dist/stage/linux/pool-of-radiance-0.1.0-beta.4/resources: game/ is the committed 16 files, blob for blob

@@ -52,6 +52,23 @@ export const segment = resolve({
 
 /** Offsets in the data segment. A pointer is an offset word followed by a segment word. */
 export const data = resolve({
+  usingSpellItem: { "1.0": 0x6cb3, "1.3": 0x6dbf },
+  activeSpellList: { "1.0": 0x46c8, "1.3": 0x4766 },
+  activeSpellIds: { "1.0": 0x46cc, "1.3": 0x476a },
+  spellAimX: { "1.0": 0x6cad, "1.3": 0x6db9 },
+  spellAimY: { "1.0": 0x6cae, "1.3": 0x6dba },
+  terrainCost: { "1.0": 0x26de, "1.3": 0x2744 },
+  itemSlotKinds: { "1.0": 0x54e0, "1.3": 0x5582 },
+  /** Native combat area-query inputs and result lists; index zero is unused. */
+  combatArena: { "1.0": 0x6674, "1.3": 0x6716 },
+  areaTargetCount: { "1.0": 0x6678, "1.3": 0x671a },
+  areaTargetRows: { "1.0": 0x6676, "1.3": 0x6718 },
+  combatCreatures: { "1.0": 0x6517, "1.3": 0x65b9 },
+  combatLocations: { "1.0": 0x5e85, "1.3": 0x5f27 },
+  /** Sixteen-byte spell rows indexed by spell ID (row zero is unused). */
+  spellTable: { "1.0": 0x3194, "1.3": 0x31fa },
+  /** Pascal string[40] spell names indexed by ID. */
+  spellNames: { "1.0": 0x2883, "1.3": 0x28e9 },
   /** Pointer to the ECL global variables, which hold the party's position and the quest flags. */
   eclGlobals: { "1.0": 0x4933, "1.3": 0x49d2 },
   /** Pointer to the ECL string variables. */
@@ -93,6 +110,8 @@ export const data = resolve({
   /** Pending effect during the native pre-application immunity check. Zero means immune. */
   incomingAffect: { "1.0": 0x6775, "1.3": 0x6817 },
   /** Pointer to the combatant whose turn it is. */
+  /** Sixteen-byte item kind rows: category, hands, weapon dice, range and class mask. */
+  itemKinds: { "1.0": 0x54e0, "1.3": 0x5582 },
   actor: { "1.0": 0x5cf0, "1.3": 0x5d92 },
   /** Damage of the current hit, including modifiers before the combat report. */
   weaponDamage: { "1.0": 0x6776, "1.3": 0x6818 },
@@ -164,6 +183,8 @@ export function eclGlobalOffset(address: number): number {
 
 /** Far entry points the host recognises when the game calls them. */
 export const far = resolve({
+  buildCombatIconFacings: { "1.0": { segment: 0x10a, at: 0x98 }, "1.3": { segment: 0xba, at: 0x19de } },
+  animateCombatIcon: { "1.0": { segment: 0x10a, at: 0x9d }, "1.3": { segment: 0xba, at: 0x1a29 } },
   /** Print a string in the text window. */
   print: { "1.0": [0x198, 0x39], "1.3": [0x709, 0x768] },
   /** Print a string in a given colour. */
@@ -432,8 +453,26 @@ export const code = resolve({
    * and so does the rest's natural healing (slice 20, 1.3 08ab).
    */
   healCharacter: { "1.0": { slice: 0x18, at: 0x175d }, "1.3": { slice: 0x18, at: 0x175d } },
+  spellAreaLine: { "1.0": { slice: 31, at: 0x419 }, "1.3": { slice: 30, at: 0x422 } },
+  pathStepReturn: { "1.0": { slice: 31, at: 0x416 }, "1.3": { slice: 30, at: 0x41f } },
+  calculateSpellRange: { "1.0": { slice: 22, at: 0x71d }, "1.3": { slice: 22, at: 0x729 } },
+  spellSelector: { "1.0": { slice: 22, at: 0x8a, end: 0x28d }, "1.3": { slice: 22, at: 0x8a, end: 0x28d } },
+  spellMenu: { "1.0": { slice: 19, at: 0x297b, end: 0x2af5 }, "1.3": { slice: 19, at: 0x299c, end: 0x2b0d } },
+  inventorySelector: { "1.0": { slice: 19, at: 0xefb, end: 0x14ca }, "1.3": { slice: 19, at: 0xef8, end: 0x14d0 } },
+  castingSpell: { "1.0": { slice: 22, at: 0xc14, end: 0xf06 }, "1.3": { slice: 22, at: 0xc20, end: 0xf20 } },
+  aimingSpell: { "1.0": { slice: 13, at: 0x352c, end: 0x37b8 }, "1.3": { slice: 13, at: 0x3558, end: 0x37e4 } },
+  manualSpellAim: { "1.0": { slice: 13, at: 0x2dd3, end: 0x32c3 }, "1.3": { slice: 13, at: 0x2dfa, end: 0x32e6 } },
+  lightningPath: { "1.0": { slice: 22, at: 0x2919 }, "1.3": { slice: 22, at: 0x295b } },
+  lightningCell: { "1.0": { slice: 22, at: 0x287c }, "1.3": { slice: 22, at: 0x28bc } },
+  lightningDamageTargetRead: { "1.0": { slice: 22, at: 0x28bf }, "1.3": { slice: 22, at: 0x28ff } },
+  /** Pathing.BuildTargetList, used by spell targeting and Fireball resolution. */
+  spellAreaTargets: { "1.0": { slice: 31, at: 0x912 }, "1.3": { slice: 30, at: 0x909 } },
   /** View's native character stat block, including current HP. */
   redrawSheetStats: { "1.0": { slice: 19, at: 0x607 }, "1.3": { slice: 19, at: 0x608 } },
+  /** Native inventory Ready toggle; selected character is data.actor. */
+  readyItem: { "1.0": { slice: 19, at: 0x14ca }, "1.3": { slice: 19, at: 0x14d0 } },
+  /** Rebuild ready slots and equipment-derived statistics after an inventory change. */
+  rebuildEquipment: { "1.0": { slice: 25, at: 0xbbe }, "1.3": { segment: 0xba, at: 0x1758 } },
   /** True in AL when the item at the far pointer argument is a scroll (its type's class is 11 to 13). */
   isScroll: { "1.0": { slice: 0x16, at: 0x31f6 }, "1.3": { slice: 0x16, at: 0x323d } },
   /** Pick Class reads a race's count, each label, then the selected ID. CX holds the one-based item index. */

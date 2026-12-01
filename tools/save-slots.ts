@@ -4,6 +4,12 @@ import { readTextNow, type ResidentResources } from "../src/resources/provider.j
 import type { AutomapData } from "./automap.js";
 import { NodeDiskResources } from "./resources/node-disk.js";
 
+export interface SaveEnhancements {
+  spellPlans?: unknown;
+  bestiary?: unknown;
+  weapons?: unknown;
+}
+
 interface Slot {
   version: 1;
   name: string;
@@ -13,6 +19,7 @@ interface Slot {
   party?: Record<string, string>;
   /** The tiles the party had discovered when it saved. */
   automap?: AutomapData;
+  enhancements?: SaveEnhancements;
 }
 
 export function saveSlotLetter(name: string): string | undefined {
@@ -55,10 +62,12 @@ export function openSaveSlots(directory: string | ResidentResources) {
     files.push({ name: savePath(slot.name), data: Buffer.from(slot.data, "base64") });
   }
   const roster = new Map<string, string | null>();
+  let rosterEnhancements: SaveEnhancements | undefined;
   const savedRoster = readRecord(store, "roster");
   if (savedRoster !== undefined) {
     const data = JSON.parse(savedRoster);
     if (data.version !== 1 || !data.files || typeof data.files !== "object") throw new Error("Invalid saved character roster");
+    rosterEnhancements = data.enhancements;
     for (const [name, bytes] of Object.entries(data.files)) {
       if (!rosterName.test(name) || (bytes !== null && typeof bytes !== "string")) throw new Error("Invalid saved roster file");
       roster.set(name, bytes);
@@ -66,6 +75,11 @@ export function openSaveSlots(directory: string | ResidentResources) {
   }
   return {
     files,
+    rosterEnhancements: () => rosterEnhancements,
+    saveRosterEnhancements(enhancements: SaveEnhancements) {
+      rosterEnhancements = structuredClone(enhancements);
+      writeRecord(store, "roster", {version:1, files:Object.fromEntries(roster), enhancements:rosterEnhancements});
+    },
     mountRoster(base: DosFile[]): DosFile[] {
       const mounted = new Map(base.map((file) => [canonicalName(file.name), file]));
       for (const [name, data] of roster) {
@@ -79,7 +93,7 @@ export function openSaveSlots(directory: string | ResidentResources) {
       const data = bytes === undefined ? null : Buffer.from(bytes).toString("base64");
       if (roster.get(name) === data) return;
       const next = new Map(roster).set(name, data);
-      writeRecord(store, "roster", { version: 1, files: Object.fromEntries(next) });
+      writeRecord(store, "roster", { version: 1, files: Object.fromEntries(next), ...(rosterEnhancements ? {enhancements:rosterEnhancements} : {}) });
       roster.set(name, data);
     },
     get(name: string) {
@@ -91,7 +105,7 @@ export function openSaveSlots(directory: string | ResidentResources) {
       return Object.entries(slot.party).map(([filename, data]) => ({ name: savePath(filename), data: Buffer.from(data, "base64") }));
     },
     save(name: string, data: Uint8Array, leads: JournalLead[], tracked: string | undefined, party: DosFile[],
-      automap?: AutomapData) {
+      automap?: AutomapData, enhancements?: SaveEnhancements) {
       const letter = saveSlotLetter(name);
       if (!letter) throw new Error(`Invalid Pool of Radiance save filename ${name}`);
       const slot: Slot = {
@@ -100,6 +114,7 @@ export function openSaveSlots(directory: string | ResidentResources) {
         party: Object.fromEntries(party.filter((file) => isPartyFile(file.name, letter))
           .map((file) => [file.name, Buffer.from(file.data).toString("base64")])),
         ...(automap ? { automap } : {}),
+        ...(enhancements ? { enhancements: structuredClone(enhancements) } : {}),
       };
       writeRecord(store, letter, slot);
       slots.set(letter, slot);

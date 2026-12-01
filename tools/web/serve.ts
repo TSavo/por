@@ -42,6 +42,7 @@ const sounds = soundManifest(resources);
 const runes = codeWheelRunes(resources);
 
 const types: Record<string, string> = {
+  ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8", ".png": "image/png", ".wav": "audio/wav", ".mp3": "audio/mpeg",
   ".woff2": "font/woff2",
@@ -70,7 +71,7 @@ const server = createServer((req, res) => {
   const send = (bytes: Uint8Array | string, type: string) => res.writeHead(200, { "content-type": type }).end(bytes);
   try {
     if (path === "/" || path === "/play.html") {
-      res.setHeader("content-security-policy", "default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'");
+      res.setHeader("content-security-policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'");
       send(playPage(resources), types[".html"]!);
       return;
     }

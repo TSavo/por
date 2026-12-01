@@ -1,0 +1,42 @@
+{
+  "binary": "/dev/shm/por-electron-qol/dist/stage/linux/pool-of-radiance-0.1.0-beta.4/pool-of-radiance",
+  "profile": "/dev/shm/por-electron-qol-profile-KILgca",
+  "notes": [
+    "Xvfb with --headless --mute-audio and --no-sandbox; no desktop session used"
+  ],
+  "page": {
+    "url": "por://localhost/",
+    "version": "v0.1 Beta 4 (3b88882)",
+    "isolated": true
+  },
+  "passed": [
+    "legacy save import",
+    "weapon designation",
+    "spell preparation usual count",
+    "journal bestiary empty state",
+    "native Save I",
+    "full Electron process restart",
+    "native Load I",
+    "restored weapon designations",
+    "restored usual spells",
+    "physical Fire button to native Aim"
+  ],
+  "packagedCommit": "3b88882dc974220f277ca104f4d95ac5ee8becce",
+  "artifactSha256": "2f8a433e8e01f4a562f85443bf51c010512d90e051af84c8dfd445c97d325858",
+  "electron": "45.4.1 linux-x64",
+  "preparation": {
+    "character": "DORIAN",
+    "fixtureClass": "Cleric/Fighter/Magic-User",
+    "nativeSlotPools": {
+      "clericLevel1": 3,
+      "magicUserLevel1": 1
+    },
+    "usualCureLightWoundsAfterRestart": 1
+  },
+  "packageChecks": [
+    "package paths and links",
+    "41 committed Classic recordings",
+    "16 committed game files matched blob-for-blob"
+  ],
+  "scope": "Local unpacked Linux release folder, shipped game data, isolated profile, version pinned before subsequent integration fixes. No installer publication."
+}

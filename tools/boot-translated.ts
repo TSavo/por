@@ -1,3 +1,6 @@
+import { openSpellPlans, readSpellPlans } from "./spell-plans.js";
+import { openBestiary } from "./bestiary.js";
+import { weaponSets } from "./weapon-sets.js";
 /**
  * Run translated START.EXE from its real entry, and the ECL/DAX loader
  * procedure, against the game files in POR_GAMEDATA. Prints the first
@@ -438,7 +441,13 @@ const input = liveAt === undefined ? undefined : liveInput(liveStep, () => {
   return leads;
 }, recording, automap, Boolean(port), port?.data.pictures, narrationManifest?.units);
 const saves = input && openSaveSlots(gameResources);
-const rosterClosed: DosFileClosed = (name, data, written) => { if (written) saves?.saveRoster(name, data); };
+const rosterClosed: DosFileClosed = (name, data, written) => {
+  if (written) {
+    saves?.saveRoster(name, data);
+    if (/\.CHA$/i.test(name)) openSpellPlans(cpu).publishRosterRecord(data);
+  }
+  else if (/\.CHA$/i.test(name)) openSpellPlans(cpu).adoptRosterRecord(data, saves?.rosterEnhancements()?.spellPlans);
+};
 let slotClosed = rosterClosed;
 let finishBrowserSave: (() => void) | undefined;
 let loadingSlot = false;
@@ -478,6 +487,15 @@ const cpu = fresh(requestKey && ((machine, keys, blocking) => {
 }), (name, data, written) => slotClosed(name, data, written), mountedFiles,
   (name) => { if (slotClosed === rosterClosed) saves?.saveRoster(name); },
   (name) => loadingSlot && saveSlotLetter(name) ? saves?.partyFiles(name) ?? [] : undefined);
+const spellPlans = openSpellPlans(cpu);
+spellPlans.restore(saves?.rosterEnhancements()?.spellPlans);
+spellPlans.onChange(identity => saves?.saveRosterEnhancements({
+  ...saves.rosterEnhancements(),
+  spellPlans: {
+    ...readSpellPlans(saves.rosterEnhancements()?.spellPlans),
+    [identity]: spellPlans.snapshot()[identity]!,
+  },
+}));
 const soundTracePath = env.POR_SOUND_TRACE;
 let narrationObserver: EclNarrationObserver | undefined;
 const eclTextStarts: ({ step: number; sourceId?: string } | undefined)[] = [];
@@ -568,8 +586,15 @@ if (input && saves) {
           seedJournalMarks = true;
           input.restoreTracked(saved?.tracked);
           automap?.restore(saved?.automap);
+          openSpellPlans(m).restore(saved?.enhancements?.spellPlans);
+          openBestiary(m).restore(saved?.enhancements?.bestiary);
+          weaponSets(m).restore(saved?.enhancements?.weapons);
         } else {
-          saves.save(slot.name, slot.data, journal(), input.tracked(), [...party.values()], automap?.snapshot());
+          saves.save(slot.name, slot.data, journal(), input.tracked(), [...party.values()], automap?.snapshot(), {
+            spellPlans: openSpellPlans(m).snapshot(),
+            bestiary: openBestiary(m).snapshot(),
+            weapons: weaponSets(m).snapshot(),
+          });
           committed = true;
         }
         if (letter) print(`POR_SAVE_SLOT ${loading ? "load" : "save"} ${letter}`);

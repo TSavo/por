@@ -1,0 +1,5 @@
+ok   focused melee selector F10 round trip
+ok   focused missile selector F10 round trip
+ok   focused Fire button F10 round trip
+ok   focused Melee button F10 round trip
+ok   designate native weapons through HTML controls and preserve them across F10

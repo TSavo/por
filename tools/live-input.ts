@@ -1,4 +1,9 @@
+import { openSpellPlans, type SpellPreparationView } from "./spell-plans.js";
+import { openBestiary, type Bestiary } from "./bestiary.js";
+import { weaponCommand, weaponControls } from "./weapon-sets.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
+import { canInspectSpellAim, currentSpellPreview, type SpellPreviewView } from "./spell-preview.js";
+import { selectedSpellInformation, type SpellInformationView } from "./spell-info.js";
 import { observeNativeEncounterArt } from "./native-encounter-art.js";
 import { captureNativeExploration, type NativeExploration } from "./native-exploration.js";
 import { observeNativeCombatArt } from "./native-combat-art.js";
@@ -240,6 +245,7 @@ function menuTimeLimit(cpu: Cpu): boolean {
 /** Terminal control for the translated runner. Journal input stays on the host. */
 export function liveInput(startAt: number, journal: () => JournalLead[], recording?: string, automap?: Automap,
   standalone = false, pictures?: readonly PictureRecord[], narrationUnits: readonly RuntimeNarrationUnit[] = []) {
+  let book: Bestiary | undefined;
   let nextPrompt = startAt;
   let trackedId: string | undefined;
   let scene: string | undefined;
@@ -261,7 +267,12 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let lastClassTrace: string | undefined;
   let lastRulesTrace: string | undefined;
   /** A paladin's Heal and Cure on the View menu (#380), and what the last one did. */
+  let weaponState: ReturnType<typeof weaponControls>;
+  let spellInspectionAvailable = false;
+  let spellPreview: SpellPreviewView | undefined;
+  let spellInformation: SpellInformationView | undefined;
   let powers: PaladinPowers | undefined;
+  let spellPreparation: SpellPreparationView | undefined;
   let partyRefusal: string | undefined;
   let powersMessage: string | undefined;
   let fixRestMenu = false;
@@ -1021,6 +1032,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         ? { ...explorationPosition, ...livePosition } : undefined);
       // The map id and walls come from the map the guest drew, as the journal comes from its text.
       const mapped = explored && automap ? automap.locate(explored, nativeScenery) : explored;
+      const passage = Array(1000).fill(" ");
+      for (const [cell, glyph] of text) passage[cell] = String.fromCharCode(glyph);
+      book?.observe(passage.join(""), battlefield);
       const state = {
         // Classic shows each pixel in the colour the game's palette registers give it (int 10h AH=10h, #82).
         frame: Buffer.from(encodePng(native, displayPalette())).toString("base64"),
@@ -1039,6 +1053,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         // Every other poll is one look at the keyboard from code that carries on without a key.
         awaitsKey: awaitsKey || undefined,
         // With POR_WATCH_ECL: the watched script variables, by address in hexadecimal.
+        spellInformation,
+        spellPreview,
+        spellInspectionAvailable: spellInspectionAvailable || undefined,
         scriptVariables,
         // With POR_WATCH_DS: the watched bytes of the data segment, by offset in hexadecimal.
         dataBytes,
@@ -1096,9 +1113,12 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         developerVictoryAvailable: !leads && developerVictoryAvailable || undefined,
         classPickerOpen: !leads && pickingClass || undefined,
         fixAvailable: !leads && fixOffered || undefined,
+        spellPreparation: !leads ? spellPreparation : undefined,
         paladinPowers: !leads && powers || undefined,
         paladinMessage: powersMessage,
+        weaponControls: weaponState,
         partyRefusal,
+        bestiary: book?.view(),
         journal: leads && { objective: currentObjective(leads, trackedId), leads,
           trackedId: trackedJournalObjective(leads, trackedId) },
       };
@@ -1190,6 +1210,13 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       const command = readCommand();
       if (command === undefined || command === ":quit") throw new Error("Live session closed");
       if (command.toLowerCase() === "j" || command === "escape") return;
+      const buyLore = /^:bestiary-buy (.+)$/.exec(command);
+      if (buyLore) {
+        partyRefusal = book?.buy(buyLore[1]!);
+        showJournal(journal());
+        partyRefusal = undefined;
+        continue;
+      }
       if (command.toLowerCase() === "track auto") {
         trackedId = undefined;
         showJournal(journal());
@@ -1220,6 +1247,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     return [gameProgress.dice - progressStart[0], gameProgress.text - progressStart[1]];
   };
   const requestKey = (cpu: Cpu, keys: BiosKey[], blocking: boolean, legacyFlush = false): void => {
+    book ??= openBestiary(cpu);
     keyQueue = keys;
     if (cpu.steps < startAt || keys.length) return;
     // The page shows the publisher screen itself, over the game's title, and a key there brings the
@@ -1326,6 +1354,12 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
           if (result) console.error(`POR_FIX ${result.cures} cures, ${result.rested ? `healed ${result.healed}` : "rest interrupted"}`);
         }
       }
+      spellPreparation = undefined;
+      if (awaitsKey && !fixPending() && menu === "CASTMEMORIZESCRIBEDISPLAYRESTEXIT") {
+        const member = {offset:cpu.read16(unit.data,data.actor),segment:cpu.read16(unit.data,data.actor+2)};
+        spellPreparation = openSpellPlans(cpu).view(member);
+      }
+      weaponState = weaponControls(cpu, menu);
       pickingClass = classPickerOpen(cpu);
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
       powers = awaitsKey && menu.startsWith("VIEW:") ? paladinPowers(cpu) : undefined;
@@ -1354,6 +1388,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       lastRestTime = restTime;
     }
     battleEntryPolling = browser && nonblockingPoll && !awaitsKey && isBattleEntryPoll(cpu);
+    spellInspectionAvailable = canInspectSpellAim(cpu);
+    spellPreview = toldPresentation === "enhanced" && env.POR_SPELL_PREVIEW !== "off" ? currentSpellPreview(cpu) : undefined;
+    spellInformation = selectedSpellInformation(cpu, visibleGameText(), menuText(visibleGameText()));
     showFrame(undefined, undefined, false, automaticCombat);
     while (true) {
       if (!browser) engineHost().write("Game [J journal, :quit, key]> ");
@@ -1394,6 +1431,35 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
           continue;
         }
       }
+      const planCommand = /^:plan (remember|restore|add|remove)(?: ([1-9]\d?))?$/.exec(command);
+      if (planCommand && spellPreparation && toldPresentation === "enhanced") {
+        const book=openSpellPlans(cpu);
+        const member={offset:cpu.read16(unit.data,data.actor),segment:cpu.read16(unit.data,data.actor+2)};
+        if (planCommand[1]==="remember") book.remember(member);
+        else if (planCommand[1]==="restore") book.replenish(member);
+        else book.change(member,Number(planCommand[2]),planCommand[1]==="add");
+        spellPreparation=book.view(member);
+        showFrame(undefined,undefined,false,automaticCombat);
+        continue;
+      }
+      if (toldPresentation==="enhanced" && inputKey.toLowerCase()==="r" &&
+          ["CASTMEMORIZESCRIBEDISPLAYRESTEXIT",fixCampMenuText].includes(menuText(visibleGameText())) && !fixPending()) {
+        openSpellPlans(cpu).replenish();
+      }
+      const lore = /^:bestiary-buy (.+)$/.exec(command);
+      if (lore) {
+        partyRefusal = book?.buy(lore[1]!);
+        showFrame(undefined, undefined, false, automaticCombat);
+        partyRefusal = undefined;
+        continue;
+      }
+      const weaponAction = /^:(?:weapon \d{1,2}|fire|melee)$/.test(command);
+      const weaponResult = weaponAction && toldPresentation === "enhanced" ? weaponCommand(cpu,menuText(visibleGameText()),command) : undefined;
+      if (weaponAction && weaponResult !== "aim") {
+        weaponState = weaponControls(cpu,menuText(visibleGameText()));
+        showFrame(undefined,undefined,false,automaticCombat);
+        continue;
+      }
       const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
       if (power) {
         powersMessage = powers ? (power[1] === "lay-on-hands" ? layOnHands : cureDisease)(cpu, +power[2]) : undefined;
@@ -1405,6 +1471,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         continue;
       }
       if (command === ":presentation") {
+        spellPreview = toldPresentation === "enhanced" && env.POR_SPELL_PREVIEW !== "off" ? currentSpellPreview(cpu) : undefined;
         showFrame(undefined, undefined, false, automaticCombat);
         continue;
       }
@@ -1443,7 +1510,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       }
       if (fix) { fixOffered = false; fixRestMenu = false; }
       const enableCodeWheel = command === ":enable-code-wheel";
-      const gameCommand = enableCodeWheel ? "backspace" : developerVictory ? "alt-q" : fix ? "m"
+      const gameCommand = weaponResult === "aim" ? "a" : enableCodeWheel ? "backspace" : developerVictory ? "alt-q" : fix ? "m"
         : inputKey;
       const key = getKey(gameCommand);
       if (key === undefined) {

@@ -1,0 +1,234 @@
+{
+  "preparation": {
+    "character": "ELSPETH",
+    "spells": [
+      {
+        "id": 1,
+        "name": "Bless",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 2,
+        "name": "Curse",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 3,
+        "name": "Cure Light Wounds",
+        "pool": "0:1",
+        "ready": 4,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 4,
+        "name": "Cause Light Wounds",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 5,
+        "name": "Detect Magic",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 6,
+        "name": "Protection From Evil",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 7,
+        "name": "Protection from Good",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 8,
+        "name": "Resist Cold",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 22,
+        "name": "Find Traps",
+        "pool": "0:2",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 23,
+        "name": "Hold Person",
+        "pool": "0:2",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 24,
+        "name": "Resist Fire",
+        "pool": "0:2",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 25,
+        "name": "Silence, 15' Radius",
+        "pool": "0:2",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 26,
+        "name": "Slow Poison",
+        "pool": "0:2",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 27,
+        "name": "Snake Charm",
+        "pool": "0:2",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 28,
+        "name": "Spiritual Hammer",
+        "pool": "0:2",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      }
+    ],
+    "slots": {
+      "0:1": {
+        "capacity": 4,
+        "occupied": 4
+      },
+      "0:2": {
+        "capacity": 3,
+        "occupied": 0
+      }
+    }
+  },
+  "rendered": [
+    {
+      "id": 1,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 2,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 3,
+      "ready": 4,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 4,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 5,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 6,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 7,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 8,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 22,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 23,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 24,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 25,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 26,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 27,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    },
+    {
+      "id": 28,
+      "ready": 0,
+      "queued": 0,
+      "usual": 0
+    }
+  ],
+  "geometry": {
+    "left": 0.4301440746753247,
+    "top": 0.041321196827685654,
+    "bottom": 0.6395998558038933
+  }
+}

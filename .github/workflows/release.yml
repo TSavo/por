@@ -278,6 +278,8 @@ jobs:
           
             \`$(magnet "$repo")\`
           EOF
+          printf '\n' >> "$notes"
+          cat "$GITHUB_WORKSPACE/src/docs/FEATURE-CREDITS.md" >> "$notes"
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "Updating release $TAG"
             gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --title "Pool of Radiance Special Edition $VERSION" --notes-file "$notes"
