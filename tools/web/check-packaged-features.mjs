@@ -7,11 +7,12 @@
 //   - Auto Join: loading H joins the arrows with the native Join, and Items lists 20 Arrows;
 //   - Move in B's fight shows the reachable squares;
 //   - Settings: Autosave No until chosen, then Yes;
+//   - the roster library's Export saves the character's file, the same native files as the roster's;
 //   - the map's Picture command saves a PNG of the Local map;
 //   - walking into the Slums keeps an autosave, and the game's Save prompt lists it on A's row.
 // Evidence (screenshots, runtime.json, the map picture) goes to POR_QA_OUTPUT (out/packaged-features).
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { exploring } from "../acceptance/harness.mjs";
@@ -30,7 +31,12 @@ const report = { binary, profile, passed: [] };
 // The saves to import: A (the guide party), H (split arrows, as tools/web/check-auto-join.mjs) and B.
 const imports = mkdtempSync(join(tmpdir(), "por-electron-features-saves-"));
 copyFileSync("qa/fixtures/guide-party-new-phlan/A.json", join(imports, "A.json"));
-copyFileSync("qa/fixtures/guide-party-new-phlan/roster.json", join(imports, "roster.json"));
+// The guide party's roster files, listed in CHARLIST.TXT so the game's Add shows them (the fixture's list
+// is empty: the six are in A's party). A test roster only: nothing here loads A's party twice.
+const roster = JSON.parse(readFileSync("qa/fixtures/guide-party-new-phlan/roster.json", "utf8"));
+const listed = Object.keys(roster.files).filter((name) => name.endsWith(".CHA")).map((name) => name.slice(5, -4));
+roster.files["SAVE\\CHARLIST.TXT"] = Buffer.from(listed.join("\r\n") + "\r\n").toString("base64");
+writeFileSync(join(imports, "roster.json"), JSON.stringify(roster));
 copyFileSync(join(makeSpellAimFixture(), "B.json"), join(imports, "B.json"));
 const inn = JSON.parse(readFileSync("qa/fixtures/walk-grishnak-inn/after/H.json", "utf8"));
 const arrows = Buffer.from(inn.party["SAVE\\CHRDATH5.ITM"], "base64").subarray(3 * 63, 4 * 63);
@@ -65,7 +71,37 @@ try {
   assert.equal(await chrome.evaluate("getComputedStyle(document.querySelector('#autosave'), '::after').content"), '"Yes"');
   await chrome.screenshot(join(output, "settings-autosave.png"));
   await chrome.evaluate("window.porShell.settings()");
+  await chrome.evaluate("screen.focus({ preventScroll: true }); true");
   pass("Settings: Autosave No until chosen, then Yes");
+
+  // Downloads land in the evidence folder (the app's save dialog is not driven here).
+  const downloads = join(output, "downloads");
+  mkdirSync(downloads, { recursive: true });
+  await chrome.command("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: downloads });
+  const download = async (what, click) => {
+    const name = await chrome.evaluate(`(() => { const names = []; const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () { names.push(this.download); HTMLAnchorElement.prototype.click = click; return click.call(this); };
+      ${click}; return new Promise((done) => setTimeout(() => done(names[0] ?? ""), 200)); })()`);
+    assert.ok(name, `${what} asked for a download`);
+    const path = join(downloads, name);
+    for (let wait = 0; wait < 100 && !existsSync(path); wait++) await new Promise((done) => setTimeout(done, 100));
+    assert.ok(existsSync(path), `${what} was saved as ${name}`);
+    return { name, path, size: readFileSync(path).length };
+  };
+
+  // The roster library beside the game's Add list: Export saves the native files.
+  let opening = await page.text();
+  for (let i = 0; !/Add Character to Party/.test(opening) && i < 12; i++) opening = await page.press("enter");
+  await page.press("a", /Add a character: Add Exit/);
+  await chrome.until("the library", "!rosterLibraryPanel.hidden && document.querySelectorAll('#roster-characters li').length > 0", 20);
+  const first = JSON.parse(await chrome.evaluate("JSON.stringify(state.rosterLibrary[0])"));
+  await chrome.screenshot(join(output, "roster-library.png"));
+  const exported = await download("the roster export", `document.querySelector("#roster-characters button[data-export]").click()`);
+  const file = JSON.parse(readFileSync(exported.path, "utf8"));
+  assert.equal(exported.name, `${first.file}.por-character.json`);
+  assert.deepEqual(file.files, first.files, "the export holds the roster's native files exactly");
+  await page.press("e");
+  pass(`roster Export downloaded ${exported.name} with ${Object.keys(file.files).join(", ")}`);
 
   const loadSlot = async (slot, until) => {
     let text = await page.text();
@@ -110,19 +146,13 @@ try {
   await restart();
   await loadSlot("a", exploring);
 
-  // The map's Picture: the page hands the app a PNG to save.
-  await chrome.evaluate(`window.__pictures = []; HTMLAnchorElement.prototype.click = function () {
-    if (this.download) window.__pictures.push({ href: this.href, download: this.download }); }; true`);
+  // The map's Picture: the app saves the PNG as a download.
   await chrome.key("m");
   await chrome.until("the automap", `!automap.hidden && mapMode === "local"`, 10);
-  await chrome.evaluate(`document.querySelector("#map-picture").click(); true`);
-  await chrome.until("the picture", "window.__pictures.length === 1", 20);
-  const picture = JSON.parse(await chrome.evaluate("JSON.stringify(window.__pictures[0])"));
-  assert.match(picture.href, /^data:image\/png;base64,/);
-  writeFileSync(join(output, picture.download), Buffer.from(picture.href.slice(22), "base64"));
-  await chrome.screenshot(join(output, "map-picture-command.png"));
+  const picture = await download("the map picture", `document.querySelector("#map-picture").click()`);
+  assert.deepEqual([...readFileSync(picture.path).subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], "a PNG");
   await chrome.key("escape");
-  pass(`map Picture saved ${picture.download}`);
+  pass(`map Picture downloaded ${picture.name} (${picture.size} bytes)`);
 
   // From the inn at (4,12) to the Slums' gate at (0,4), then west into the Slums.
   const here = async () => {

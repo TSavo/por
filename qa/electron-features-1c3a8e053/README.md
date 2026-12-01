@@ -8,12 +8,16 @@ shipped data. Script: `tools/web/check-packaged-features.mjs` (`POR_PACKAGED_APP
 Passed:
 - Settings' save import (A from qa/fixtures/guide-party-new-phlan, H from walk-grishnak-inn with AELAR's
   arrows split 12 and 8, B the spell-aim fight) and a restart;
+- the roster library beside the game's Add list: Export saves AELAR.por-character.json as a real
+  download, holding the roster's native files exactly (roster-library.png). The roster is the guide
+  party's files with CHARLIST.TXT listing them (the fixture's list is empty, the six being in A's party);
 - Auto Join: loading H, Items lists one stack of 20 Arrows (items-joined.png);
 - Move in B's fight shows the reachable squares (move-preview.png);
 - Settings: Autosave No until chosen, then Yes (settings-autosave.png);
-- the map's Picture command hands the app a PNG of the Local map (map-new-phlan-discovered-map.png);
+- the map's Picture command downloads a PNG of the Local map (map-new-phlan-discovered-map.png, the file
+  the app saved);
 - loading A at the inn and walking into the Slums keeps an autosave in the app's own save store, and the
   game's Save prompt lists it on A's row (save-list-autosave.png).
 
-Not covered: Electron's own save dialog for the picture (the check takes the PNG at the page), a full
-app restart after the autosave.
+Downloads are saved straight to a folder (CDP Browser.setDownloadBehavior); a player sees Electron's
+save dialog instead, which is not driven here. Not covered: a full app restart after the autosave.
