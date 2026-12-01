@@ -4,7 +4,7 @@ import { loadedSlices } from "../src/runtime/overlay.js";
 import { callOriginal, partyMembers } from "./original-call.js";
 
 /**
- * Classes POR's data names but does not offer: the paladin (#380) now, the ranger (#381) next. Their
+ * Classes POR's data names but does not offer: the paladin (#380) and ranger (#381). Their
  * rules come from Curse of the Azure Bonds (Simeon Pilgrim's coab: Classes/Gbl.cs, engine/ovr018.cs,
  * ovr026.cs), put into POR's own tables and rules:
  *
@@ -14,7 +14,7 @@ import { callOriginal, partyMembers } from "./original-call.js";
  * - Where the rules give fighters something by reading the fighter level (+0x98), a class that fights
  *   as a fighter counts with its own level (`fighterLevelChecks`).
  * - 3/2 attacks: the recompute (slice 23 0000) gives them to fighters above level 6; a fighting class
- *   gets them from its own level 7.
+ *   gets them at its own threshold.
  */
 
 /** A class this module adds, with the CotAB rules POR's tables lack. */
@@ -55,10 +55,22 @@ export const paladin: AddedClass = {
   immuneTo: [0x22, 0x2c],
 };
 
-export const addedClasses: AddedClass[] = [paladin];
+export const ranger: AddedClass = {
+  id: 4, name: "Ranger", races: [4, 7],
+  minimums: [13, 13, 14, 0, 14, 0],
+  experience: [2251, 4501, 10001, 20001, 40001, 90001, 150001],
+  savesBetterThanFighter: 0,
+  extraAttacksFrom: 8,
+  permanentAffects: [],
+  immuneTo: [],
+};
 
-const raceRow = (race: number) => data.raceClasses + race * 12;
-let originalRaceRows: Map<number, number[]> | undefined;
+// 10 is the composite ID on the sheet. Training, saves, and attack calculations read
+// the two component level bytes, cleric (0) and ranger (4).
+const clericRanger = 10;
+const halfElf = 4;
+export const addedClasses: AddedClass[] = [paladin, ranger];
+const enhancedCreation = new WeakMap<Cpu, boolean>();
 
 /** Put the added classes' rules into the game's tables, and count them as fighters where the rules ask. */
 export function installClassRules(cpu: Cpu, classes = addedClasses): void {
@@ -76,26 +88,83 @@ export function installClassRules(cpu: Cpu, classes = addedClasses): void {
       cpu.write8(ds, data.classSaves + added.id * 45 + index, Math.max(1, save - added.savesBetterThanFighter));
     }
   }
-  countAsFighter(cpu, classes);
+  if (classes.some(added => added.id === ranger.id)) {
+    ranger.minimums.forEach((value, index) => cpu.write8(ds, data.classMinimums + clericRanger * 6 + index, value));
+    for (const id of [ranger.id, clericRanger]) {
+      // LG, NG and CG, in the engine's alignment order.
+      [3, 0, 3, 6].forEach((value, index) => cpu.write8(ds, data.classAlignments + id * 10 + index, value));
+    }
+  }
+  installClassReads(cpu, classes);
   extraAttacks(classes);
 }
 
-/**
- * At each read of the fighter level listed in `fighterLevelChecks`, answer with the highest level the
- * character has in the fighter or a class that fights as one.
- */
-function countAsFighter(cpu: Cpu, classes: AddedClass[]): void {
-  const sites = code.fighterLevelChecks as Where[];
-  const byAt = new Map<number, Where[]>();
-  for (const site of sites) byAt.set(site.at, [...byAt.get(site.at) ?? [], site]);
+/** Supply the rules at native reads. Outside those particular instructions every byte is the game's own. */
+function installClassReads(cpu: Cpu, classes: AddedClass[]): void {
+  type ReadRule = (address: number) => number | undefined;
+  const rules = new Map<number, { site: Where; read: ReadRule }[]>();
+  const onRead = (site: Where, read: ReadRule) => rules.set(site.at, [...rules.get(site.at) ?? [], { site, read }]);
+  const byte = (segment: number, offset: number) => cpu.mem[cpu.linear(segment, offset)]!;
+  const word = (segment: number, offset: number) => byte(segment, offset) | byte(segment, offset + 1) << 8;
+
+  for (const site of code.fighterLevelChecks) onRead(site, address => {
+    const base = address - record.levels - fighter;
+    return Math.max(cpu.mem[address]!, ...classes.map(added => cpu.mem[base + record.levels + added.id]!));
+  });
+
+  // The native menu allocates from this count. A full half-elf row can expand to
+  // thirteen entries without writing past it into the next race. Keep the same
+  // choices through confirmation, even if F10 is pressed with the list open.
+  let choices: number[] | undefined;
+  const [count, label, selection] = code.pickClassReads;
+  onRead(count!, address => {
+    choices = undefined;
+    if (!enhancedCreation.get(cpu)) return;
+    const race = (address - cpu.linear(unit.data, data.raceClasses)) / 12;
+    const added = classes.filter(kind => kind.races.includes(race)).map(kind => kind.id);
+    if (!added.length) return;
+    if (race === halfElf && added.includes(ranger.id)) added.push(clericRanger);
+    const original = cpu.mem.slice(address + 1, address + 1 + cpu.mem[address]!);
+    choices = [...new Set([...original, ...added])].sort((a, b) => a - b);
+    return choices.length;
+  });
+  for (const site of [label!, selection!]) onRead(site, () => choices?.[cpu.cx - 1]);
+
+  const hasRanger = classes.some(added => added.id === ranger.id);
+  if (hasRanger) {
+    for (const site of code.itemClassChecks) onRead(site, address => {
+      // Add the same rights as a paladin at the actual test. Works for imported
+      // DOS characters, too, without rewriting a saved or exported class mask.
+      if (byte(cpu.es, cpu.di + record.levels + ranger.id)) return cpu.mem[address]! | 0x40;
+    });
+    onRead(code.hitDiceCount, () => {
+      if (cpu.di !== ranger.id) return;
+      const offset = word(cpu.ss, cpu.bp + 8), segment = word(cpu.ss, cpu.bp + 10);
+      return byte(segment, offset + record.levels + ranger.id) === 1 ? 2 : 1;
+    });
+  }
+  onRead(code.constitutionAdjustment, address => {
+    // The native routine loops the component levels (so a cleric/ranger still
+    // gets the cleric adjustment once). It caps the table at +2, then tests
+    // the raw class ID for fighter only. Extend that bonus per fighting die.
+    const component = byte(cpu.ss, cpu.bp - 3);
+    if (!classes.some(added => added.id === component)) return;
+    const offset = word(cpu.ss, cpu.bp + 6), segment = word(cpu.ss, cpu.bp + 8);
+    const con = cpu.di;
+    const base = cpu.mem[address]! << 24 >> 24;
+    const bonus = base + Number(con >= 17) + Number(con >= 18);
+    const twoDice = component === ranger.id && byte(segment, offset + record.levels + ranger.id) === 1;
+    return (bonus * (twoDice ? 2 : 1)) & 0xff;
+  });
+
   const previous = cpu.onMemoryRead;
-  cpu.onMemoryRead = (address) => {
-    const here = byAt.get(cpu.ip);
-    if (here && here.some(site => cpu.cs === codeSegment(site))) {
-      const base = address - (record.levels + fighter);
-      let level = cpu.mem[address] ?? 0;
-      for (const added of classes) level = Math.max(level, cpu.mem[base + record.levels + added.id] ?? 0);
-      return level;
+  cpu.onMemoryRead = address => {
+    const here = rules.get(cpu.ip);
+    if (here) for (const rule of here) {
+      if (cpu.cs === codeSegment(rule.site)) {
+        const value = rule.read(address);
+        if (value !== undefined) return value;
+      }
     }
     return previous?.(address);
   };
@@ -121,24 +190,9 @@ function extraAttacks(classes: AddedClass[]): void {
   slice.procs.set(where.at, wrapped);
 }
 
-/**
- * Offer the added classes at Pick Class (Enhanced), or put the race lists back as the game has them
- * (Classic).
- */
-export function offerEnhancedClasses(cpu: Cpu, offer: boolean, classes = addedClasses): void {
-  const ds = unit.data;
-  originalRaceRows ??= new Map();
-  for (const race of new Set(classes.flatMap(added => added.races))) {
-    const at = raceRow(race);
-    if (!originalRaceRows.has(race)) originalRaceRows.set(race, Array.from({ length: 12 }, (_, index) => cpu.read8(ds, at + index)));
-    const original = originalRaceRows.get(race)!;
-    const ids = original.slice(1, 1 + original[0]!);
-    if (offer) for (const added of classes) if (added.races.includes(race) && !ids.includes(added.id)) ids.push(added.id);
-    ids.sort((a, b) => a - b);
-    if (ids.length > 11) throw new Error(`Race ${race} would have more classes than its row holds`);
-    const row = [ids.length, ...ids, ...Array(11 - ids.length).fill(0)];
-    row.forEach((value, index) => cpu.write8(ds, at + index, value));
-  }
+/** Only newly opened Pick Class menus take their offerings from the Enhanced presentation. */
+export function offerEnhancedClasses(cpu: Cpu, offer: boolean): void {
+  enhancedCreation.set(cpu, offer);
 }
 
 /** Record: the effect list (far pointer); an effect node's type and next. */

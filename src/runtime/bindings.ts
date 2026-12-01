@@ -132,6 +132,8 @@ export const data = resolve({
   raceClasses: { "1.0": 0x3d8f, "1.3": 0x3e17 },
   /** Each class's minimum STR, INT, WIS, DEX, CON, CHA, 6 bytes a class; creation raises rolls to them. */
   classMinimums: { "1.0": 0x3ef9, "1.3": 0x3f81 },
+  /** Count and permitted alignment numbers, ten bytes per creation class. */
+  classAlignments: { "1.0": 0x3f5f, "1.3": 0x3fe7 },
   /** Each class's experience to reach each level, 32-bit, 14 a class; -1 is no further. Training reads it. */
   classExperience: { "1.0": 0x4013, "1.3": 0x409b },
   /** Each class's saving throws, 45 bytes a class (slice 23 0255). */
@@ -416,6 +418,19 @@ export const code = resolve({
   healCharacter: { "1.0": { slice: 0x18, at: 0x175d }, "1.3": { slice: 0x18, at: 0x175d } },
   /** True in AL when the item at the far pointer argument is a scroll (its type's class is 11 to 13). */
   isScroll: { "1.0": { slice: 0x16, at: 0x31f6 }, "1.3": { slice: 0x16, at: 0x323d } },
+  /** Pick Class reads a race's count, each label, then the selected ID. CX holds the one-based item index. */
+  pickClassReads: {
+    "1.0": [{ slice: 16, at: 0xa32 }, { slice: 16, at: 0xab9 }, { slice: 16, at: 0xb80 }],
+    "1.3": [{ slice: 16, at: 0xa47 }, { slice: 16, at: 0xace }, { slice: 16, at: 0xb94 }],
+  } as PerVersion<Where[]>,
+  /** The class-specific CON adjustment lookup and the number-of-hit-dice lookup. */
+  constitutionAdjustment: { "1.0": { slice: 16, at: 0x3f39 }, "1.3": { slice: 16, at: 0x3f69 } },
+  hitDiceCount: { "1.0": { slice: 16, at: 0x4244 }, "1.3": { slice: 16, at: 0x4270 } },
+  /** These three item permission checks intersect the item mask with the character's saved class mask. */
+  itemClassChecks: {
+    "1.0": [{ slice: 9, at: 0x1502 }, { slice: 9, at: 0x15b6 }, { slice: 19, at: 0x162b }],
+    "1.3": [{ slice: 9, at: 0x14fa }, { slice: 9, at: 0x15b0 }, { slice: 19, at: 0x162a }],
+  } as PerVersion<Where[]>,
   /**
    * Where the rules read a character's fighter level (record +0x98) to give fighters something: 18/xx
    * Strength at creation and in the Modify editor, the Constitution hit-point bonus, the Strength spell,
