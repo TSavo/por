@@ -121,3 +121,7 @@ Branch `claude/project-thread-f4pkmm`. Plan, status and next steps: `docs/checkp
 ## Character More Info (#398)
 
 Branch `claude/project-thread-f4pkmm-more-info`. Research and plan: `docs/checkpoints/character-more-info.md`.
+
+## Save catalog (#402)
+
+Plan, status and next steps: `docs/checkpoints/save-catalog.md`.

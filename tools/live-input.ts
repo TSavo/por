@@ -1,3 +1,4 @@
+import type { SlotSummary } from "./save-slots.js";
 import { characterProgress, type CharacterProgress } from "./character-progress.js";
 import { linkedLeads } from "./automap-leads.js";
 import { openSpellPlans, type SpellPreparationView } from "./spell-plans.js";
@@ -282,6 +283,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let spellInformation: SpellInformationView | undefined;
   let powers: PaladinPowers | undefined;
   let sheetProgress: CharacterProgress | undefined;
+  /** The save slots, listed in Enhanced beside the game's Save and Load prompts (#402). */
+  let saveCatalog: (() => SlotSummary[]) | undefined;
+  let slotCatalog: SlotSummary[] | undefined;
   let spellPreparation: SpellPreparationView | undefined;
   let partyRefusal: string | undefined;
   let powersMessage: string | undefined;
@@ -1126,6 +1130,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         spellPreparation: !leads ? spellPreparation : undefined,
         paladinPowers: !leads && powers || undefined,
         characterProgress: !leads && sheetProgress || undefined,
+        saveCatalog: !leads && slotCatalog || undefined,
         paladinMessage: powersMessage,
         weaponControls: weaponState,
         partyRefusal,
@@ -1376,6 +1381,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
       powers = awaitsKey && menu.startsWith("VIEW:") ? paladinPowers(cpu) : undefined;
       sheetProgress = awaitsKey && menu.startsWith("VIEW:") ? viewedProgress(cpu) : undefined;
+      slotCatalog = awaitsKey && /^(?:LOAD|SAVE) ?WHICH ?GAME/.test(menu) ? saveCatalog?.() : undefined;
       // Added classes keep their lasting effects (#380): a paladin's Protection from Evil.
       if (awaitsKey && cpu.read8(unit.data, data.gameState) !== 5) {
         if (keepClassAffects(cpu)) console.error("POR_CLASS_AFFECTS added");
@@ -2039,5 +2045,6 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     setCodeWheel: (question: CodeWheelQuestion | undefined) => { codeWheel = question; },
     tracked: () => trackedId,
     restoreTracked: (id: string | undefined) => { trackedId = id; },
+    setSaveCatalog: (read: () => SlotSummary[]) => { saveCatalog = read; },
   };
 }

@@ -411,6 +411,13 @@ function stampAutomap(kind: AutomapMarkerKind, leadId?: string): void {
   }) : undefined;
   automap.mark(kind, position, leadId);
 }
+/** The area and floor the party is in, for the save catalog (#402): the script's area variable. */
+function savedPlace(): { area: number } | undefined {
+  const segment = cpu.read16(unit.data, data.eclGlobals + 2);
+  const offset = cpu.read16(unit.data, data.eclGlobals);
+  if (!segment && !offset) return;
+  return { area: cpu.read16(segment, offset + eclGlobalOffset(0x49f2)) };
+}
 function noteNewJournalLeads(leads: JournalLead[]): void {
   if (seedJournalMarks) {
     for (const lead of leads) seenLeadIds.add(lead.id);
@@ -441,6 +448,7 @@ const input = liveAt === undefined ? undefined : liveInput(liveStep, () => {
   return leads;
 }, recording, automap, Boolean(port), port?.data.pictures, narrationManifest?.units);
 const saves = input && openSaveSlots(gameResources);
+if (saves) input.setSaveCatalog(() => saves.catalog());
 const rosterClosed: DosFileClosed = (name, data, written) => {
   if (written) {
     saves?.saveRoster(name, data);
@@ -594,7 +602,7 @@ if (input && saves) {
             spellPlans: openSpellPlans(m).snapshot(),
             bestiary: openBestiary(m).snapshot(),
             weapons: weaponSets(m).snapshot(),
-          });
+          }, savedPlace());
           committed = true;
         }
         if (letter) print(`POR_SAVE_SLOT ${loading ? "load" : "save"} ${letter}`);

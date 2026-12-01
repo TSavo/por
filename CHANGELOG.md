@@ -15,6 +15,7 @@
 - A thief's View sheet also shows the thief skills the game itself keeps and tests: Pick Pockets, Open Locks, Find/Remove Traps, Move Silently, Hide in Shadows, Hear Noise, Climb Walls and Read Languages ([#398](https://github.com/TSavo/por/issues/398)).
 - A cleric's View sheet shows Turn Undead against each kind of undead in the game, as the chance on the game's own d20 table at the cleric's level, or Destroy ([#398](https://github.com/TSavo/por/issues/398)).
 - The View sheet lists a character's active effects by the names the game's own spell and item tables give them, marking those the game never ends as lasting ([#398](https://github.com/TSavo/por/issues/398)).
+- Beside the game's Save and Load prompts, Enhanced lists the saved games: each slot's party, the area it was saved in and the real date and time; choosing a row presses its letter at the game's own prompt ([#402](https://github.com/TSavo/por/issues/402), first stage).
 
 ## Feature idea credits
 

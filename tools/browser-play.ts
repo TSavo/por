@@ -60,6 +60,7 @@ const enhancedControls = resourceText("page:enhanced-controls.css");
 const heldPortraitLoops = resourceText("page:held-portrait-loops.mjs");
 const mapNotes = resourceText("page:map-notes.mjs");
 const journalMapLinks = resourceText("page:journal-map-links.mjs");
+const saveCatalogPage = resourceText("page:save-catalog.mjs");
 const streetRenderer = resourceText("page:renderer.js");
 const wheelPage = resourceText("page:code-wheel");
 const wheelScript = resourceText("page:code-wheel.js");
@@ -188,6 +189,8 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(mapNotes);
   } else if (req.method === "GET" && req.url === "/journal-map-links.mjs") {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(journalMapLinks);
+  } else if (req.method === "GET" && req.url === "/save-catalog.mjs") {
+    res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(saveCatalogPage);
   } else if (req.method === "GET" && /^\/code-wheel(?:\?|$)/.test(req.url ?? "")) {
     res.setHeader("content-security-policy", "default-src 'self'; style-src 'self' 'unsafe-inline'");
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(wheelPage);
