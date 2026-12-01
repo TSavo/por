@@ -100,6 +100,7 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   paladinPowers?: { heal: boolean; cure: boolean; curesLeft: number; party: string[] };
   /** The save slots beside the Save and Load prompts (#402). */
   saveCatalog?: import("./save-slots.js").SlotSummary[];
+  rosterLibrary?: import("./save-slots.js").RosterCharacter[];
   /** Each class's next level on the View sheet (#398). */
   characterProgress?: import("./character-progress.js").CharacterProgress;
   characterRecord?: import("./character-stats.js").CharacterRecord & { name: string };

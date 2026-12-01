@@ -27,7 +27,7 @@ import { stagePregenParty } from "./pregen-party.js";
 import { isPartyFile, openSaveSlots, saveSlotLetter } from "./save-slots.js";
 import { callTrace, exeByImage, farCall, farCallObservers, resetFarBudget, spMax, spMin } from "../src/runtime/far.js";
 import { installImage, installProgram, loadedSlices, overlayCallObservers } from "../src/runtime/overlay.js";
-import { authoredScriptPosition, behaviour, code, codeSegment, data, eclGlobalOffset, far, previousRandomSeed, isAt, isFar, isTitleClockRead, loadTranslation, procedure, returnsTo, segment as unit, panelFrameDraw, startupInput } from "../src/runtime/bindings.js";
+import { authoredScriptPosition, behaviour, code, codeSegment, data, eclGlobalOffset, far, gameVersion, previousRandomSeed, isAt, isFar, isTitleClockRead, loadTranslation, procedure, returnsTo, segment as unit, panelFrameDraw, startupInput } from "../src/runtime/bindings.js";
 import { OriginalSoundTraceRecorder } from "../src/runtime/sound-trace.js";
 import { EclNarrationObserver, eclTextOpcodes, type ObserverManifest } from "../src/runtime/ecl-narration-observer.js";
 import { standaloneTrace } from "./standalone-trace.js";
@@ -457,10 +457,11 @@ const input = liveAt === undefined ? undefined : liveInput(liveStep, () => {
   return leads;
 }, recording, automap, Boolean(port), port?.data.pictures, narrationManifest?.units);
 const saves = input && openSaveSlots(gameResources);
+if (saves) input.setRosterLibrary(() => saves.rosterLibrary(files));
 if (saves) input.setSaveCatalog(() => saves.catalog(), (letter) => saves.restore(letter), (letter, text) => saves.describe(letter, text));
 const rosterClosed: DosFileClosed = (name, data, written) => {
   if (written) {
-    saves?.saveRoster(name, data);
+    saves?.saveRoster(name, data, gameVersion());
     if (/\.CHA$/i.test(name)) {
       openSpellPlans(cpu).publishRosterRecord(data);
       // The character's Record goes to the roster with it (#399).

@@ -955,6 +955,25 @@ void import("/save-catalog.mjs").then((module) => { saveCatalogView = module; })
 const saveCatalogPanel = document.querySelector("#save-catalog");
 
 /** Beside the game's Save and Load prompts, Enhanced lists the slots; the game still takes the letter. */
+// The character library (#404), tools/roster-library.mjs: the roster beside the game's own Add list.
+let rosterLibraryView;
+void import("/roster-library.mjs").then((module) => { rosterLibraryView = module; });
+const rosterLibraryPanel = document.querySelector("#roster-library");
+function saveTextFile(name, text) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+function renderRosterLibrary(view) {
+  const library = enhanced && rosterLibraryView && !view.stopped && !view.journal ? view.rosterLibrary : undefined;
+  rosterLibraryPanel.hidden = !library?.length;
+  if (!library?.length) return;
+  rosterLibraryView.renderLibrary(document.querySelector("#roster-characters"), library, { save: (name, text) => saveTextFile(name, text) });
+}
 function renderSaveCatalog(view) {
   const catalog = enhanced && saveCatalogView && !view.stopped && !view.journal ? view.saveCatalog : undefined;
   saveCatalogPanel.hidden = !catalog;
@@ -3257,6 +3276,7 @@ async function showScreen(retryEnhanced = true) {
   renderCharacterProgress(view);
   renderCharacterRecord(view);
   renderSaveCatalog(view);
+  renderRosterLibrary(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;
   if (choices.length || choiceMenu.childElementCount) choiceMenu.replaceChildren(...choiceButtons(choices));

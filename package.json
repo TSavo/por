@@ -32,6 +32,7 @@
     "verify:item-sort": "node --import tsx tools/verify-item-sort.ts && node tools/web/check-item-sort.mjs",
     "verify:auto-join": "node --import tsx tools/verify-auto-join.ts && node tools/web/check-auto-join.mjs",
     "verify:save-catalog": "node tools/web/check-save-catalog.mjs",
+    "verify:roster-library": "node tools/verify-roster-library.mjs && node tools/web/check-roster-library.mjs",
     "verify:travel-map": "node tools/web/check-travel-map.mjs",
     "verify:records-journal": "node tools/verify-records-journal.mjs",
     "verify:input": "node tools/verify-input.mjs",
