@@ -173,6 +173,8 @@
   border: 0;
 }
 [data-presentation="enhanced"] #spell-information.combat-spell-info { left: 58%; top: 63%; max-height: 23%; }
+/* Equipment at Items (#406): a line under the list, left of the weapon choices. */
+[data-presentation="enhanced"] #spell-information.equipment-info { left: 4%; right: 31%; top: auto; bottom: 13%; max-height: 12%; }
 [data-presentation="enhanced"] #spell-summary { margin: 0; }
 [data-presentation="enhanced"] #spell-info-toggle { padding-left: 0; }
 [data-presentation="enhanced"] #spell-info-page:not([hidden]) {

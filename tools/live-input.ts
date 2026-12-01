@@ -6,6 +6,7 @@ import { openBestiary, type Bestiary } from "./bestiary.js";
 import { parseMapNoteCommand } from "./map-note-command.js";
 import { weaponCommand, weaponControls } from "./weapon-sets.js";
 import { autoJoin } from "./auto-join.js";
+import { selectedEquipmentInformation, type EquipmentInformation } from "./equipment-info.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { canInspectSpellAim, currentSpellPreview, type SpellPreviewView } from "./spell-preview.js";
 import { selectedSpellInformation, type SpellInformationView } from "./spell-info.js";
@@ -282,6 +283,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let spellInspectionAvailable = false;
   let spellPreview: SpellPreviewView | undefined;
   let spellInformation: SpellInformationView | undefined;
+  let equipmentInformation: EquipmentInformation | undefined;
   let powers: PaladinPowers | undefined;
   let sheetProgress: CharacterProgress | undefined;
   /** The save slots, listed in Enhanced beside the game's Save and Load prompts (#402). */
@@ -1070,6 +1072,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         awaitsKey: awaitsKey || undefined,
         // With POR_WATCH_ECL: the watched script variables, by address in hexadecimal.
         spellInformation,
+        equipmentInformation,
         spellPreview,
         spellInspectionAvailable: spellInspectionAvailable || undefined,
         scriptVariables,
@@ -1419,6 +1422,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     spellInspectionAvailable = canInspectSpellAim(cpu);
     spellPreview = toldPresentation === "enhanced" && env.POR_SPELL_PREVIEW !== "off" ? currentSpellPreview(cpu) : undefined;
     spellInformation = selectedSpellInformation(cpu, visibleGameText(), menuText(visibleGameText()));
+    equipmentInformation = spellInformation ? undefined : selectedEquipmentInformation(cpu, menuText(visibleGameText()));
     showFrame(undefined, undefined, false, automaticCombat);
     while (true) {
       if (!browser) engineHost().write("Game [J journal, :quit, key]> ");
