@@ -72,7 +72,7 @@ export async function openChrome(url, { chromePath = process.env.POR_CHROME ?? "
       const special = { enter: ["Enter", "Enter", 13], escape: ["Escape", "Escape", 27], up: ["ArrowUp", "ArrowUp", 38],
         down: ["ArrowDown", "ArrowDown", 40], left: ["ArrowLeft", "ArrowLeft", 37], right: ["ArrowRight", "ArrowRight", 39],
         home: ["Home", "Home", 36], end: ["End", "End", 35], pageup: ["PageUp", "PageUp", 33], pagedown: ["PageDown", "PageDown", 34],
-        space: [" ", "Space", 32], backspace: ["Backspace", "Backspace", 8], f10: ["F10", "F10", 121], f7: ["F7", "F7", 118], f1: ["F1", "F1", 112] }[key];
+        space: [" ", "Space", 32], backspace: ["Backspace", "Backspace", 8], f10: ["F10", "F10", 121], f7: ["F7", "F7", 118], f1: ["F1", "F1", 112], f6: ["F6", "F6", 117] }[key];
       const [name, code, keyCode] = special ?? [key, `Key${key.toUpperCase()}`, key.toUpperCase().charCodeAt(0)];
       await command("Input.dispatchKeyEvent", { type: "keyDown", key: name, code, windowsVirtualKeyCode: keyCode,
         ...(special ? {} : { text: key }) });

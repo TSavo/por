@@ -206,6 +206,10 @@
     :is(#save-catalog, #roster-library, #character-record) { scrollbar-width: thin; scrollbar-color: #ad8545 #100e12; }
     #character-record[hidden], #record-command[hidden] { display: none; }
     #combat-log { position: absolute; inset: 4% 2.5% 8%; z-index: 6; display: flex; flex-direction: column; padding: .6em 1em; }
+    #battlefield-overview { position: absolute; right: 2.5%; bottom: 10%; width: 40%; z-index: 5; padding: .3em; margin: 0; }
+    #battlefield-overview[hidden] { display: none; }
+    #battlefield-canvas { display: block; width: 100%; image-rendering: pixelated; }
+    #battlefield-line { margin: .2em 0 0; }
     #key-card { position: absolute; inset: 4% 2.5% 8%; z-index: 6; display: flex; flex-direction: column; padding: .6em 1em; }
     #key-card[hidden] { display: none; }
     #key-card h2, #key-card h3 { margin: 0 0 .3em; font: inherit; color: #fff0cf; }
@@ -593,6 +597,7 @@
             <legend>Game</legend>
             <p><label for="autosave">Autosave:</label> <input id="autosave" type="checkbox"></p>
             <p><label for="combat-log-setting">Combat log:</label> <input id="combat-log-setting" type="checkbox" checked></p>
+            <p><label for="battlefield-setting">Whole battlefield:</label> <input id="battlefield-setting" type="checkbox"></p>
           </fieldset>
           <fieldset id="save-import" hidden>
             <legend>Saved games</legend>
@@ -707,6 +712,11 @@
       <button class="enhanced-controls" id="sort-command" type="button" aria-keyshortcuts="O" title="Readied first, then weapons, ammunition, shields, armor and the rest" hidden>s<span class="command-key">O</span>rt</button>
       <!-- Quick load (#513): asked in a native line when the game has gone on since the last save. -->
       <p id="quick-load-ask" class="enhanced-controls" role="alertdialog" hidden><span class="command-label">Quick load: lose play since saving?</span> <button id="quick-load-yes" type="button">Yes</button> <button id="quick-load-no" type="button">No</button></p>
+      <!-- The whole battlefield (#517): F6 in a fight, remembered. -->
+      <section id="battlefield-overview" class="enhanced-controls" aria-label="The whole battlefield" hidden>
+        <canvas id="battlefield-canvas" width="200" height="100"></canvas>
+        <p id="battlefield-line"></p>
+      </section>
       <!-- The keys for this screen (#516): F1; the game waits while it is open. -->
       <section id="key-card" class="enhanced-controls" role="dialog" aria-labelledby="key-card-title" hidden>
         <h2 id="key-card-title">Keys</h2>

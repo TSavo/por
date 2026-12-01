@@ -33,6 +33,7 @@
     "verify:ai-routing": "tsx tools/verify-ai-routing.ts && node tools/web/check-ai-routing-fight.mjs",
     "verify:save-snapshot": "node tools/verify-save-snapshot.mjs",
     "verify:autosave": "node tools/verify-autosave.mjs && node tools/web/check-autosave.mjs",
+    "verify:battlefield": "node tools/web/check-battlefield.mjs",
     "verify:key-card": "node tools/verify-key-card.mjs && node tools/web/check-key-card.mjs",
     "verify:gamepad": "node tools/web/check-gamepad.mjs",
     "verify:mouse-play": "node tools/web/check-mouse-play.mjs",

@@ -1432,6 +1432,33 @@ window.addEventListener("keydown", (event) => {
   }
   if (event.key === "F1" && enhanced) { event.preventDefault(); event.stopImmediatePropagation(); openKeyCard(); }
 }, true);
+// The whole battlefield (#517), Enhanced: F6 in a fight shows the arena from the frame's `battlefield`
+// (the game's own map and combatant table), and the Settings row remembers the choice.
+const battlefieldPanel = document.querySelector("#battlefield-overview");
+const battlefieldSetting = document.querySelector("#battlefield-setting");
+let battlefieldModule;
+void import("/battlefield-panel.mjs").then((module) => { battlefieldModule = module; });
+try { battlefieldSetting.checked = localStorage.getItem("por.battlefield.v1") === "on"; } catch {}
+function rememberBattlefield() {
+  try { localStorage.setItem("por.battlefield.v1", battlefieldSetting.checked ? "on" : "off"); } catch {}
+  renderBattlefield(state);
+}
+battlefieldSetting.addEventListener("input", rememberBattlefield);
+function renderBattlefield(view) {
+  const field = enhanced && battlefieldSetting.checked && !view.journal && !view.stopped ? view.battlefield : undefined;
+  battlefieldPanel.hidden = !field || !battlefieldModule;
+  if (battlefieldPanel.hidden) return;
+  battlefieldModule.drawBattlefield(document.querySelector("#battlefield-canvas"), field);
+  const { party, enemies, fallen } = battlefieldModule.battlefieldCounts(field);
+  document.querySelector("#battlefield-line").textContent = `${party} party ${enemies} foes ${fallen} down`;
+}
+window.addEventListener("keydown", (event) => {
+  if (event.key !== "F6" || !enhanced) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  battlefieldSetting.checked = !battlefieldSetting.checked;
+  rememberBattlefield();
+}, true);
 // Sort (#406): the viewed character's items, readied first and then by kind, for the game's Items list.
 const sortCommand = document.querySelector("#sort-command");
 const sortViewedItems = () => {
@@ -3742,6 +3769,7 @@ async function showScreen(retryEnhanced = true) {
   renderCharacterProgress(view);
   renderCharacterRecord(view);
   renderCombatLogPanel();
+  renderBattlefield(view);
   renderSaveCatalog(view);
   renderRosterLibrary(view);
   renderShopBuyer(view);
