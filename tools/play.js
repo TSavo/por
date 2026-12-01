@@ -28,7 +28,7 @@ void import("/map-notes.mjs").then((module) => {
   const field = (id) => document.querySelector(`#map-note-${id}`);
   mapNotes = module.createMapNoteEditor({
     form: field("editor"), heading: field("heading"), label: field("label"), note: field("text"),
-    remove: field("remove"), cancel: field("cancel"), status: field("status"),
+    remove: field("remove"), cancel: field("cancel"), status: field("status"), commands: document.querySelector("#map-commands"),
     send: (command) => sendToGameInTurn(command), explored: exploredMapSquare,
     closed: () => { if (!automap.hidden) automapSvg.focus({ preventScroll: true }); },
   });

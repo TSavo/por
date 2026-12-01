@@ -9,6 +9,7 @@
 - A journal bestiary based on party knowledge and purchased lore ([#387](https://github.com/TSavo/por/issues/387)).
 - Melee and missile weapon designations with a Fire command ([#388](https://github.com/TSavo/por/issues/388)).
 - Notes on the Local map: select any explored square to write, edit or remove a label and a longer note ([#396](https://github.com/TSavo/por/issues/396)).
+- The map (Local, Region and Atlas) now opens inside the game's frame in the game's font, with a native `Map:` command line, instead of a separate full-window page.
 
 ## Feature idea credits
 

@@ -44,7 +44,14 @@ Done, on the branch, PR open for review:
   arrows/Mark/Remove/F10/save and reload. Run with `POR_CHROME` pointing at Chrome.
 - Credits in CHANGELOG.md and docs/FEATURE-CREDITS.md. Screenshots in docs/screenshots/map-notes/.
 
+- Owner rule (2026-12-01): nothing may look bolted on; new AND old features must look native.
+  So the whole map screen moved inside `#play` (inside the rope frame, like the journal), uses the
+  game font everywhere (SVG labels too), and its controls are a native `Map: Local Region Atlas Mark
+  Exit` command line. The note editor is part of that pane: `Label:`/`Note:` input lines and a
+  `Note: Save Remove Exit` line that replaces the map's command line while editing.
+
 ### Next steps
-- The Local map's own header (title, Local/Region/Atlas, Mark location) still uses its older web
-  styling; bring it to the native Enhanced look to match the editor if the owner wants.
+- Audit the other existing features for bolted-on UI (page header buttons Settings/Journal/Map/
+  Enhanced display, settings panel, code wheel frame, original-files dialog, etc.) and list them
+  for the owner.
 - Packaged Electron check of the editor (`check-packaged-qol.mjs` pattern) not yet run.

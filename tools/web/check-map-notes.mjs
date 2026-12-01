@@ -137,7 +137,7 @@ await session("notes are written on explored squares without moving the party", 
   await chrome.until("the editor", `!document.querySelector("#map-note-editor").hidden`, 5);
   await typeInto(chrome, "#map-note-label", "Secret door?");
   await typeInto(chrome, "#map-note-text", "Knock twice.\nThe innkeeper knows more.");
-  if (shots) await chrome.screenshot(join(shots, "map-note-editor.png"));
+  if (shots) await chrome.screenshot(join(shots, "map-edit.png"));
   await chrome.evaluate(`document.querySelector("#map-note-editor button[type=submit]").click()`);
   await chrome.until("the editor to close", `document.querySelector("#map-note-editor").hidden`, 10);
   await chrome.until("the saved note", `discoveredLocalMap(state.exploration)?.cells["${other.x},${other.y}"]?.note`, 10);
@@ -146,7 +146,7 @@ await session("notes are written on explored squares without moving the party", 
   assert.equal(map.cells[`${other.x},${other.y}`].note, "Knock twice.\nThe innkeeper knows more.");
   assert.equal(map.cells[`${party.x},${party.y}`].label, undefined, "The party's own square is untouched");
   await chrome.until("the note on the map", `automapSvg.querySelector(".map-note title")?.textContent.includes("innkeeper")`, 10);
-  if (shots) await chrome.screenshot(join(shots, "map-note-saved.png"));
+  if (shots) await chrome.screenshot(join(shots, "map-saved.png"));
 
   // Focused, the map takes the arrows as a selection and does not walk.
   await chrome.evaluate("automapSvg.focus()");

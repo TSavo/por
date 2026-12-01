@@ -59,15 +59,17 @@ export function noteMarkup(cell) {
 }
 
 /**
- * The editor panel. `elements` are the form and its fields; `send` posts a command to the runner
+ * The editor, in the map's own pane. `elements` are the form and its fields; `send` posts a command to the runner
  * and answers whether the runner took it; `explored(square)` gives the explored cell or undefined.
  */
-export function createMapNoteEditor({ form, heading, label, note, remove, cancel, status, send, explored, closed }) {
+export function createMapNoteEditor({ form, heading, label, note, remove, cancel, status, send, explored, closed, commands }) {
   let square;
   label.maxLength = labelLimit;
   note.maxLength = noteLimit;
+  // Like the game's own prompts, the editor's command line takes the place of the map's while it is open.
   const close = () => {
     form.hidden = true;
+    if (commands) commands.hidden = false;
     square = undefined;
     closed?.();
   };
@@ -106,6 +108,7 @@ export function createMapNoteEditor({ form, heading, label, note, remove, cancel
       remove.disabled = !cell.label && !cell.note;
       status.textContent = "";
       form.hidden = false;
+      if (commands) commands.hidden = true;
       label.focus({ preventScroll: true });
       return true;
     },
