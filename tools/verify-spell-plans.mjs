@@ -35,3 +35,10 @@ assert.deepEqual(book.snapshot()[rosterKey], [3,3], "adding a roster caster impo
 book.restore({[rosterKey]:[]});
 book.adoptRosterRecord(rosterRecord, {[rosterKey]:[3,3]});
 assert.deepEqual(book.snapshot()[rosterKey], [], "an intentionally empty plan wins over a roster default");
+
+let changedIdentity;
+book.onChange(identity => { changedIdentity = identity; });
+book.restore(undefined);
+book.publishRosterRecord(rosterRecord);
+assert.equal(changedIdentity,rosterKey);
+assert.deepEqual(book.snapshot()[rosterKey],[], "an old-slot character saved to the roster publishes an empty plan");

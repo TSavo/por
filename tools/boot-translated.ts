@@ -440,7 +440,10 @@ const input = liveAt === undefined ? undefined : liveInput(liveStep, () => {
 }, recording, automap, Boolean(port), port?.data.pictures, narrationManifest?.units);
 const saves = input && openSaveSlots(gameResources);
 const rosterClosed: DosFileClosed = (name, data, written) => {
-  if (written) saves?.saveRoster(name, data);
+  if (written) {
+    saves?.saveRoster(name, data);
+    if (/\.CHA$/i.test(name)) openSpellPlans(cpu).publishRosterRecord(data);
+  }
   else if (/\.CHA$/i.test(name)) openSpellPlans(cpu).adoptRosterRecord(data, saves?.rosterEnhancements()?.spellPlans);
 };
 let slotClosed = rosterClosed;
