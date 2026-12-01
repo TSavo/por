@@ -139,7 +139,7 @@ try {
   if (shots) {
     // Where the line sits, shown with the text a blessed, protected character would get.
     await page.press("v", /VIEW:/i);
-    await chrome.evaluate(`effectsLine.hidden = false; effectsLine.textContent = "Effects: Protection From Evil (lasting), Bless"`);
+    await chrome.evaluate(`effectsLine.hidden = false; effectsLine.textContent = "Effects: Protection From Evil (lasting), Bless (6 min)"`);
     await chrome.screenshot(join(shots, "view-effects-placement.png"));
     await page.press("e", /Camp:/);
   }
