@@ -174,6 +174,8 @@
     }
     #tile-art .sprite-fallback { position: absolute; image-rendering: pixelated; }
     #game-text { position: absolute; inset: 0; pointer-events: none; }
+    #mouse-word { position: absolute; top: 96%; height: 4%; pointer-events: none; outline: 1px solid #fff0cf; }
+    #mouse-word[hidden] { display: none; }
     #menu-choices { position: absolute; inset: 0; pointer-events: none; }
     #menu-choices button { position: absolute; height: 4%; pointer-events: auto;
       border: 0; border-radius: 0; padding: 0; background: transparent; cursor: pointer; }
@@ -498,6 +500,8 @@
       <p id="build-version" hidden></p>
       <div id="tile-art" aria-hidden="true" hidden></div>
       <div id="game-text" aria-hidden="true" hidden></div>
+      <!-- The menu word under the pointer (#514), outlined as the keyboard's highlight is. -->
+      <div id="mouse-word" aria-hidden="true" hidden></div>
       <div id="menu-choices" aria-label="Game menu choices" role="group" hidden></div>
       <p id="party-guide" hidden></p>
       <button id="max-character" type="button" aria-keyshortcuts="X" aria-label="Max attributes and HP" hidden><span>M</span><span>a</span><span>X</span></button>

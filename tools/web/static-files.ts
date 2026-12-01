@@ -18,6 +18,7 @@ export function pageFiles(): Map<string, string> {
     ["/save-catalog.mjs", fromPortRoot("tools", "save-catalog.mjs")],
     ["/roster-library.mjs", fromPortRoot("tools", "roster-library.mjs")],
     ["/combat-log-panel.mjs", fromPortRoot("tools", "combat-log-panel.mjs")],
+    ["/mouse-play.mjs", fromPortRoot("tools", "mouse-play.mjs")],
     ["/renderer.js", fromPortRoot("tools", "renderer.js")],
     ["/code-wheel", fromPortRoot("tools", "code-wheel.html")],
     ["/code-wheel.js", fromPortRoot("tools", "code-wheel.js")],

@@ -3,6 +3,7 @@
 Everything below is in Enhanced. It works through the original game's own menus and rules, and Classic leaves it all out. The full list is in the [changelog](https://github.com/TSavo/por/blob/main/CHANGELOG.md), with screenshots in [docs/RELEASE-SCREENSHOTS.md](https://github.com/TSavo/por/blob/main/docs/RELEASE-SCREENSHOTS.md).
 
 - **A native look.** The map, the save list, the character library, the Record and the shop buyer all open inside the game's frame, in the game's font, with native command lines.
+- **The mouse.** Click menu words, list rows, party members and the 3D view, wheel through lists, right-click for Escape; each click is the key the game already takes (after DrEvil-TitaniumHelix's Gold Box Plus, jjanow's OpenGoldBox and retro-ware's por-go).
 - **Maps and the Journal.** Write your own notes on any explored square, and save the Local or Region map as a picture. Journal leads link to the square where you learned them, the Region map and the Atlas plate, and the map links back. A turned-in commission quotes the clerk's own words.
 - **A city that is restored.** Freed places are marked Reclaimed on the Region map. The river at New Phlan runs poisoned until it is cleansed, and the Atlas plates of New Phlan, the Slums and the Temple of Bane show the reclaimed city.
 - **More Info on characters.** The View sheet shows experience for the next level, thief skills, Turn Undead, active effects and drained levels. **Record** keeps each character's kills, damage, healing, spells cast and loot, and the Record follows the character to the roster.
