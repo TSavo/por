@@ -103,6 +103,7 @@ export function installClassRules(cpu: Cpu, classes = addedClasses): void {
   installClassReads(cpu, classes);
   extraAttacks(classes);
   installRangerDamage(cpu);
+  installInnateEffects(cpu, classes);
 }
 
 /** Supply the rules at native reads. Outside those particular instructions every byte is the game's own. */
@@ -217,18 +218,88 @@ export function offerEnhancedClasses(cpu: Cpu, offer: boolean): void {
 /** Record: the effect list (far pointer); an effect node's type and next. */
 const affects = { list: 0x7f, type: 0, next: 5 };
 
+// The translated near-call and overlay entry tables are shared by CPUs. Only a CPU booted with
+// class rules participates, including when the same process later boots a Classic comparison.
+const installedEffects = new WeakMap<Cpu, AddedClass[]>();
+const wrappedEffects = new WeakSet<(m: Cpu) => void>();
+
+function installInnateEffects(cpu: Cpu, classes: AddedClass[]): void {
+  installedEffects.set(cpu, classes);
+  type Hook = (m: Cpu, installed: AddedClass[], run: (m: Cpu) => void) => void;
+  function wrap(where: { slice: number; at: number }, hook: Hook) {
+    const procedures = loadedSlices.find(({ index }) => index === where.slice)?.procs;
+    const run = procedures?.get(where.at);
+    if (!procedures || !run || wrappedEffects.has(run)) return;
+    const wrapped = (m: Cpu) => {
+      const installed = installedEffects.get(m);
+      if (installed) hook(m, installed, run);
+      else run(m);
+    };
+    wrappedEffects.add(wrapped);
+    procedures.set(where.at, wrapped);
+  }
+  const member = (m: Cpu, depth: number) =>
+    ({ offset: m.read16(m.ss, m.sp + depth), segment: m.read16(m.ss, m.sp + depth + 2) });
+  const hasRule = (m: Cpu, depth: number, type: number, list: "immuneTo" | "permanentAffects", installed: AddedClass[]) => {
+    const target = member(m, depth);
+    return installed.some(kind => kind[list].includes(type) && m.read8(target.segment, target.offset + record.levels + kind.id));
+  };
+  // Phase 9 is the spell/ability resistance check. Returning zero in the game's incoming effect byte
+  // produces its own "unaffected" outcome, before it adds the effect or reports a successful spell.
+  wrap(code.checkAffects, (m, installed, run) => {
+    const resisted = m.read8(m.ss, m.sp + 8) === 9 &&
+      hasRule(m, 4, m.read8(unit.data, data.incomingAffect), "immuneTo", installed);
+    run(m);
+    if (resisted) m.write8(unit.data, data.incomingAffect, 0);
+  });
+  wrap(code.addAffect, (m, installed, run) => {
+    const type = m.read8(m.ss, m.sp + 10);
+    if (hasRule(m, 12, type, "immuneTo", installed)) m.retf(12);
+    else run(m);
+  });
+  // Expiring disease is an active handler in POR. It renews itself and can drain Strength and HP
+  // before another keypress, including while decoding an older character's already diseased save.
+  wrap(code.dispatchAffect, (m, installed, run) => {
+    const type = m.read8(m.ss, m.sp + 14);
+    if (hasRule(m, 10, type, "immuneTo", installed)) m.retf(12);
+    else run(m);
+  });
+  // Native dispels can remove a spell on an earlier initiative in the same round. Restore the
+  // innate effect when combat consults it, even if the next player prompt is still turns away.
+  wrap(code.activeAffect, (m, installed, run) => {
+    const type = m.read8(m.ss, m.sp + 4);
+    if (hasRule(m, 6, type, "permanentAffects", installed)) ensurePermanentEffect(m, member(m, 6), type);
+    run(m);
+  });
+}
+
 /** The effect types on a character's list. */
-export function affectTypes(cpu: Cpu, member: { segment: number; offset: number }): number[] {
-  const types: number[] = [];
+function affectNodes(cpu: Cpu, member: { segment: number; offset: number }) {
+  const nodes: { type: number; segment: number; offset: number }[] = [];
   let segment = member.segment, at = (member.offset + affects.list) & 0xffff;
   for (let count = 0; count < 64; count++) {
     const offset = cpu.read16(segment, at), next = cpu.read16(segment, (at + 2) & 0xffff);
     if (!offset && !next) break;
     segment = next;
-    types.push(cpu.read8(segment, offset + affects.type));
+    nodes.push({ type: cpu.read8(segment, offset + affects.type), segment, offset });
     at = (offset + affects.next) & 0xffff;
   }
-  return types;
+  return nodes;
+}
+
+export function affectTypes(cpu: Cpu, member: { segment: number; offset: number }): number[] {
+  return affectNodes(cpu, member).map(node => node.type);
+}
+
+function ensurePermanentEffect(cpu: Cpu, member: { segment: number; offset: number }, type: number): number {
+  const found = affectNodes(cpu, member).find(node => node.type === type);
+  if (!found) {
+    callOriginal(cpu, code.addAffect, [member.segment, member.offset, type, 0, 0, 0]);
+    return 1;
+  }
+  if (!cpu.read16(found.segment, found.offset + 1)) return 0;
+  cpu.write16(found.segment, found.offset + 1, 0);
+  return 1;
 }
 
 /**
@@ -248,9 +319,7 @@ export function keepClassAffects(cpu: Cpu, classes = addedClasses): number {
         added++;
       }
       for (const type of kind.permanentAffects) {
-        if (has.includes(type)) continue;
-        callOriginal(cpu, code.addAffect, [member.segment, member.offset, type, 0, 0, 0]);
-        added++;
+        added += ensurePermanentEffect(cpu, member, type);
       }
     }
   }

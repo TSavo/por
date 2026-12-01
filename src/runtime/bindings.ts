@@ -84,6 +84,11 @@ export const data = resolve({
   soundMode: { "1.0": 0x52d2, "1.3": 0x5372 },
   /** The number in the name of the loaded ECL archive. */
   eclArchive: { "1.0": 0x52d4, "1.3": 0x5376 },
+  /** Modifiers shared by the native save and attack phases, including Protection from Evil. */
+  saveAdjustment: { "1.0": 0x6774, "1.3": 0x6816 },
+  attackAdjustment: { "1.0": 0x6780, "1.3": 0x6822 },
+  /** Pending effect during the native pre-application immunity check. Zero means immune. */
+  incomingAffect: { "1.0": 0x6775, "1.3": 0x6817 },
   /** Pointer to the combatant whose turn it is. */
   actor: { "1.0": 0x5cf0, "1.3": 0x5d92 },
   /** Damage of the current hit, including modifiers before the combat report. */
@@ -455,6 +460,12 @@ export const code = resolve({
     "1.3": [{ slice: 0x10, at: 0x14e7 }, { slice: 0x10, at: 0x25d2 }, { slice: 0x4, at: 0x716 }, { slice: 0xc, at: 0x354 },
       { slice: 0x16, at: 0x1f98 }, { slice: 0x16, at: 0x1fcc }, { segment: 0xba, at: 0x1ba6 }, { segment: 0xba, at: 0x1bbb }],
   } as PerVersion<Where[]>,
+  /** Populate the game's table of native effect handlers. */
+  initializeAffects: { "1.0": { slice: 12, at: 0x31b2 }, "1.3": { slice: 12, at: 0x31a2 } },
+  /** Look up and run one active effect; dispatch its handler; check the effects for a given combat phase. */
+  activeAffect: { "1.0": { slice: 24, at: 0x014d }, "1.3": { slice: 24, at: 0x0160 } },
+  dispatchAffect: { "1.0": { slice: 24, at: 0 }, "1.3": { slice: 24, at: 0 } },
+  checkAffects: { "1.0": { slice: 24, at: 0x02e2 }, "1.3": { slice: 24, at: 0x02fa } },
   /**
    * Add an effect to a character: (far pointer, type, time, data, apply-flag), a 9-byte node at the
    * head of the record's list (+0x7f): type, time, data, flag, next. Spells add theirs here.
