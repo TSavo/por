@@ -8,6 +8,7 @@ const dir = makeRangerCheckpoint("slums-set-portraits/feeding-B.json", "B",
   [{ level: 8, xp: 150001 }, { level: 8, xp: 150001 }, { level: 8, xp: 150001 }]);
 const game = await loadParty({ seconds: 600 }, dir, "B");
 try {
+  assert.ok(game.frame.bestiary, "The game must expose its party bestiary.");
   assert.deepEqual(game.frame.bestiary.entries, []);
   await game.press("up");
   if (/Locked\. Bash Pick Exit/.test(game.menu())) await game.press("b");
