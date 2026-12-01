@@ -461,9 +461,21 @@ if (saves) input.setSaveCatalog(() => saves.catalog(), (letter) => saves.restore
 const rosterClosed: DosFileClosed = (name, data, written) => {
   if (written) {
     saves?.saveRoster(name, data);
-    if (/\.CHA$/i.test(name)) openSpellPlans(cpu).publishRosterRecord(data);
+    if (/\.CHA$/i.test(name)) {
+      openSpellPlans(cpu).publishRosterRecord(data);
+      // The character's Record goes to the roster with it (#399).
+      const kept = characterStatistics(cpu).recordOfRosterFile(data);
+      if (kept && saves) {
+        const roster = saves.rosterEnhancements();
+        const statistics = roster?.statistics && typeof roster.statistics === "object" ? roster.statistics : {};
+        saves.saveRosterEnhancements({ ...roster, statistics: { ...statistics, [kept.key]: kept.record } });
+      }
+    }
   }
-  else if (/\.CHA$/i.test(name)) openSpellPlans(cpu).adoptRosterRecord(data, saves?.rosterEnhancements()?.spellPlans);
+  else if (/\.CHA$/i.test(name)) {
+    openSpellPlans(cpu).adoptRosterRecord(data, saves?.rosterEnhancements()?.spellPlans);
+    characterStatistics(cpu).adoptRosterFile(data, saves?.rosterEnhancements()?.statistics);
+  }
 };
 let slotClosed = rosterClosed;
 let finishBrowserSave: (() => void) | undefined;

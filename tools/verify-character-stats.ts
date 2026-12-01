@@ -175,4 +175,17 @@ stats.restore(JSON.parse(JSON.stringify(saved)));
 assert.deepEqual(stats.of(cpu, brennan), record({ kills: 1, dealt: 33, taken: 1, healed: 4, cast: 1 }));
 stats.restore({ bogus: { kills: 5 }, [JSON.stringify([name(aelar), 0, 0])]: { kills: -1, dealt: "x", taken: 2 } });
 assert.equal(Object.keys(stats.snapshot()).length, 1, "only character keys are kept");
+// The roster: the character file the game writes carries the Record; reading it back brings it to a
+// campaign that has none for that character, and never over one it keeps.
+stats.restore(JSON.parse(JSON.stringify(saved)));
+const file = Uint8Array.from({ length: 0x11d }, (_, index) => cpu.read8(brennan.segment, (brennan.offset + index) & 0xffff));
+const carried = stats.recordOfRosterFile(file);
+assert.deepEqual(carried?.record, stats.of(cpu, brennan), "the roster file takes the character's Record");
+const rosterSaved = { [carried!.key]: carried!.record };
+stats.restore(undefined);
+stats.adoptRosterFile(file, rosterSaved);
+assert.deepEqual(stats.of(cpu, brennan), record({ kills: 1, dealt: 33, taken: 1, healed: 4, cast: 1 }), "an added character brings its Record");
+stats.restore({ [carried!.key]: record({ kills: 7 }) });
+stats.adoptRosterFile(file, rosterSaved);
+assert.equal(stats.of(cpu, brennan).kills, 7, "a campaign's own Record for the character stays");
 console.log(`Character statistics in ${version}: kills, damage, healing, spells cast and items looted counted once per native call.`);

@@ -56,6 +56,23 @@ export class CharacterStatistics {
       this.counts[key] = { kills: count(kills), dealt: count(dealt), taken: count(taken), healed: count(healed), mended: count(mended), cast: count(cast), looted: count(looted) };
     }
   }
+  /**
+   * The roster (#399): a character file the game wrote to the roster takes this campaign's record
+   * with it; one the game read from the roster brings its record, unless this campaign already
+   * keeps one for that character. Characters are told apart as everywhere else: name, race, age.
+   */
+  recordOfRosterFile(file: Uint8Array): { key: string; record: CharacterRecord } | undefined {
+    const key = rosterKey(file);
+    const record = key === undefined ? undefined : this.counts[key];
+    return key === undefined || !record ? undefined : { key, record: { ...record } };
+  }
+  adoptRosterFile(file: Uint8Array, saved: unknown): void {
+    const key = rosterKey(file);
+    if (key === undefined || this.counts[key] || !saved || typeof saved !== "object") return;
+    const roster = new CharacterStatistics();
+    roster.restore(saved);
+    if (roster.counts[key]) this.counts[key] = roster.counts[key]!;
+  }
   of(m: Cpu, who: Character): CharacterRecord {
     const saved = this.counts[weaponCharacterKey(m, who)];
     return { ...blank(), ...saved };
@@ -103,6 +120,13 @@ export class CharacterStatistics {
     const record = (this.counts[key] ??= blank());
     record[field] += amount;
   }
+}
+
+/** The key `weaponCharacterKey` gives the same character in memory, from its roster file's bytes. */
+function rosterKey(file: Uint8Array): string | undefined {
+  if (file.length < 0x11c || file[0]! > 15) return;
+  const name = String.fromCharCode(...file.subarray(1, 1 + file[0]!)).trim();
+  return JSON.stringify([name, file[0x2e], file[0x9e]]);
 }
 
 const blank = (): CharacterRecord => ({ kills: 0, dealt: 0, taken: 0, healed: 0, mended: 0, cast: 0, looted: 0 });
