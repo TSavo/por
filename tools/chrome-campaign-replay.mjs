@@ -101,6 +101,8 @@ export async function openChromeCampaignLeg({ chromePath, directory, checkpointD
   const profile = join(directory, "chrome");
   const server = spawn(process.execPath, ["--import", "tsx", "tools/browser-play.ts"], {
     env: {
+      // Recorded legs predate Quick-mode bandaging (#403), which changes Quick turns in Enhanced.
+      POR_QUICK_BANDAGE: "off",
       ...process.env, POR_PLAY_PORT: String(port), POR_SAVE_DIR: checkpointDir,
       POR_DEV_COMBAT: developerCombat ? "1" : "0",
       POR_JOURNAL_PROFILE: "", POR_PREGEN_PARTY: pregenParty ? "1" : "0", POR_BOOT_KEY_FILE: "", POR_BOOT_KEYS: bootKeys,
