@@ -1,5 +1,5 @@
 import type { RosterCharacter, SlotSummary } from "./save-slots.js";
-import { characterProgress, type CharacterProgress } from "./character-progress.js";
+import { characterProgress, readyToTrain, type CharacterProgress } from "./character-progress.js";
 import { characterSaves } from "./character-saves.js";
 import { linkedLeads } from "./automap-leads.js";
 import { openSpellPlans, type SpellPreparationView } from "./spell-plans.js";
@@ -299,6 +299,13 @@ function viewedProgress(cpu: Cpu): CharacterProgress | undefined {
   return member.segment ? { ...characterProgress(cpu, member), ...characterSaves(cpu, member) } : undefined;
 }
 
+/** The names of the party members the trainer would train now (#522), for the Enhanced party list. */
+function partyReadyToTrain(cpu: Cpu): string[] {
+  return partyMembers(cpu).filter((member) => readyToTrain(cpu, member)).map((member) =>
+    Array.from({ length: Math.min(15, cpu.read8(member.segment, member.offset)) },
+      (_, index) => String.fromCharCode(cpu.read8(member.segment, (member.offset + 1 + index) & 0xffff))).join(""));
+}
+
 /** The viewed character's kills and damage this campaign (#399). */
 function canSortViewed(cpu: Cpu): boolean {
   const who = { offset: cpu.read16(unit.data, data.actor), segment: cpu.read16(unit.data, data.actor + 2) };
@@ -358,6 +365,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let quickLoadLetter: string | undefined;
   let powers: PaladinPowers | undefined;
   let sheetProgress: CharacterProgress | undefined;
+  /** Party members ready to train (#522), by the trainer's own test: their names, for the party list. */
+  let trainingReady: string[] | undefined;
   let sheetRecord: ReturnType<typeof viewedRecord>;
   /** Sort (#406): offered on the Enhanced View sheet, out of battle, when it would change the order. */
   let sortOffered = false;
@@ -1240,6 +1249,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         spellPreparation: !leads ? spellPreparation : undefined,
         paladinPowers: !leads && powers || undefined,
         characterProgress: !leads && sheetProgress || undefined,
+        readyToTrain: !leads && trainingReady?.length ? trainingReady : undefined,
         characterRecord: !leads && sheetRecord || undefined,
         itemSort: !leads && sortOffered || undefined,
         saveCatalog: !leads && slotCatalog || undefined,
@@ -1525,6 +1535,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
       powers = awaitsKey && menu.startsWith("VIEW:") ? paladinPowers(cpu) : undefined;
       sheetProgress = awaitsKey && menu.startsWith("VIEW:") ? viewedProgress(cpu) : undefined;
+      trainingReady = awaitsKey && toldPresentation === "enhanced" && env.POR_READY_MARK !== "off" &&
+        cpu.read8(unit.data, data.gameState) !== 5 ? partyReadyToTrain(cpu) : undefined;
       sheetRecord = awaitsKey && menu.startsWith("VIEW:") ? viewedRecord(cpu) : undefined;
       slotCatalog = awaitsKey && /^(?:LOAD|SAVE) ?WHICH ?GAME/.test(menu) ? saveCatalog?.() : undefined;
       // The roster beside the game's own Add list and the party menu that offers Add (#404): Enhanced only.

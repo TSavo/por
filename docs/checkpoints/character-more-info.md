@@ -108,3 +108,11 @@ thief skills, Turn Undead by undead type, effects with durations, level drain.
   1.3 and on the 1.0 files. The Chrome check (check-character-progress) asserts the line for each member.
 - Not shown: a caller's own bonus (a spell's or a monster's modifier), which belongs to the attack, not
   the character.
+
+## Ready to train on the party list (#522, 2026-12-01)
+- `classProgress`/`readyToTrain` in tools/character-progress.ts are the sheet's trainer test alone. The
+  runner sends `readyToTrain` (names) at Enhanced prompts outside a fight (POR_READY_MARK=off stops it).
+- tools/ready-mark.mjs finds those names on the highlighted list (mouse-play's highlightedList) and play.js
+  draws their glyphs in colour 13, never a glyph already in the highlight colour 15.
+- `node tools/verify-ready-mark.mjs` (slot H of walk-grishnak-inn): six of seven are ready, the sheet agrees
+  for all seven, and the highlighted member is never recoloured.
