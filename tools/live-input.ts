@@ -207,6 +207,9 @@ function readCommand(): string | undefined {
 let autosaveOn = env.POR_AUTOSAVE === "on";
 
 const fixCampMenuText = "CAMP:SAVEVIEWMAGICRESTALTEREXIT";
+/** A menu with View for any member of the party, outside combat: exploring, Camp, a shop or temple. */
+export const offersView = (menu: string) => menu === "AREACASTVIEWENCAMPSEARCHLOOK" || menu === "CASTVIEWENCAMPSEARCHLOOK" ||
+  /^CAMP:SAVEVIEW/.test(menu) || /^(BUY|HEAL)VIEW(TAKE)?POOL(SHARE)?APPRAISEEXIT$/.test(menu);
 const fixRestMenuText = "RESTDAYSHOURSMINSINCDECEXIT";
 
 function menuText(glyphs: ReturnType<typeof visibleGameText>) {
@@ -1455,11 +1458,14 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         const member = {offset:cpu.read16(unit.data,data.actor),segment:cpu.read16(unit.data,data.actor+2)};
         spellPreparation = openSpellPlans(cpu).view(member);
       }
-      // Enhanced joins identical stacks with the native Join while View waits for a key (#405).
-      if (awaitsKey && toldPresentation === "enhanced" && env.POR_AUTO_JOIN !== "off" && menu.startsWith("VIEW:") &&
+      // Enhanced joins identical stacks with the native Join while View waits for a key (#405), and
+      // for the whole party at a menu that offers View (exploring, Camp, a shop), where the player could
+      // pick any member, View, Items and Join: so a purchase or a trade is joined at once.
+      if (awaitsKey && toldPresentation === "enhanced" && env.POR_AUTO_JOIN !== "off" &&
           cpu.read8(unit.data, data.gameState) !== 5) {
-        const who = { offset: cpu.read16(unit.data, data.actor), segment: cpu.read16(unit.data, data.actor + 2) };
-        const joins = who.segment ? autoJoin(cpu, who) : 0;
+        const actor = { offset: cpu.read16(unit.data, data.actor), segment: cpu.read16(unit.data, data.actor + 2) };
+        const who = menu.startsWith("VIEW:") ? (actor.segment ? [actor] : []) : offersView(menu) ? partyMembers(cpu) : [];
+        const joins = who.reduce((sum, member) => sum + autoJoin(cpu, member), 0);
         if (joins) console.error(`POR_AUTO_JOIN ${joins}`);
       }
       // Enhanced autosaves at the exploring prompt, the one place the player could Encamp and Save,
