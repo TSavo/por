@@ -48,6 +48,11 @@ try {
     assert.ok(row.startsWith(library[index].name), row);
     assert.match(row, /(Cleric|Druid|Fighter|Paladin|Ranger|Magic-User|Thief|Monk) \d+/, row);
     assert.match(row, /Export/);
+    // What the character carries (#400), from its own .ITM: one name per 63-byte record.
+    const itm = Object.keys(library[index].files).find((name) => name.endsWith(".ITM"));
+    const records = itm ? Buffer.from(library[index].files[itm], "base64").length / 63 : 0;
+    if (records) assert.equal(row.match(/Carries: (.*)$/)?.[1].split(", ").length, records, row);
+    else assert.match(row, /Carries nothing$/, row);
   }
   console.log(`ok   the library lists ${rows.length} roster characters: ${rows[0]}`);
   if (shots) await chrome.screenshot(join(shots, "roster-library.png"));
