@@ -1369,7 +1369,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         offeredFor = toldPresentation;
       }
       // CotAB's party rule for paladins (#380): Add refuses a paladin among evil, and evil beside a paladin.
-      if ((command === "a" || command === "enter") && menuText(visibleGameText()) === "ADDACHARACTER:ADDEXIT") {
+      const inputKey = command.startsWith("key ") ? command.slice(4) : command || "enter";
+      if ((inputKey.toLowerCase() === "a" || inputKey === "enter") && menuText(visibleGameText()) === "ADDACHARACTER:ADDEXIT") {
         const glyphs = visibleGameText();
         const rows = new Map<number, string[]>();
         for (const [cell, character, colour] of glyphs) {
@@ -1437,7 +1438,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       if (fix) { fixOffered = false; fixRestMenu = false; }
       const enableCodeWheel = command === ":enable-code-wheel";
       const gameCommand = enableCodeWheel ? "backspace" : developerVictory ? "alt-q" : fix ? "m"
-        : command.startsWith("key ") ? command.slice(4) : command || "enter";
+        : inputKey;
       const key = getKey(gameCommand);
       if (key === undefined) {
         print("Enter a letter, digit, arrow name, home, pageup, end, pagedown, enter, space, escape, tab, or backspace.");
