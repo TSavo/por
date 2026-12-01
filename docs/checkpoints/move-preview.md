@@ -95,3 +95,14 @@
   (POR_GAME_SOURCE=original POR_GAMEDATA=../por-assets/pool).
 - Hasted or slowed actors and large footprints need nothing of the page: the walk follows the game's
   own preview (its moves and footprint), and the routing check covers hasted steps (#494).
+
+## Reach on hand-built arenas (2026-12-01)
+- `tools/verify-move-reach.ts` (first in `verify:move-preview`), the game's own step probe on both
+  releases: a straight step costs 2 half-moves and a diagonal 3; walls and other combatants' squares are
+  never reached, a square behind a wall is reached around it (not with too few moves); 1, 6, 12 and 24
+  half-moves reach 0, 28, 104 and 355 squares (slowed less, hasted more); a 2 by 2 creature does not pass
+  a one-square gap a man-sized one does; asking never changes memory.
+- With this, #408's acceptance list is covered: same keys by hand and by walk (Chrome), terrain and
+  diagonals, walls, occupied squares, large footprints, haste and slow, clouds, interrupted walks
+  (Escape, F10, a step the game refuses), unreachable squares, no state change from the preview, both
+  data sources, Chrome and packaged Electron, screenshots and traces.
