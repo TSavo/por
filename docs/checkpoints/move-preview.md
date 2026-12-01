@@ -81,4 +81,4 @@
 ## Next steps
 - A cloud in a real fight in Chrome (needs a fixture where Stinking Cloud has been cast).
 - Packaged: `tools/web/check-packaged-features.mjs` shows the reachable squares in the staged Linux app
-  (qa/electron-features-*). Following a route there is not checked yet.
+  (qa/electron-features-*), and G, the step keys and Enter walk to a square two steps away there.
