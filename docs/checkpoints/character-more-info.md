@@ -92,4 +92,6 @@ thief skills, Turn Undead by undead type, effects with durations, level drain.
 
 ## Next steps
 
-- Run the Chrome check on GOG 1.3 (Battleaxe) and in packaged Electron.
+- Packaged Electron: the Next level line passes in the staged Linux app
+  (tools/web/check-packaged-features.mjs, qa/electron-features-1c3a8e053). The Turn and thief lines are
+  not checked there.
