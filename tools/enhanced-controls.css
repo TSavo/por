@@ -278,7 +278,7 @@
 [data-presentation="enhanced"] #save-catalog { background: var(--control-dark); z-index: 6; }
 /* Pages over the game window set their text exactly as the game's own 40-column text grid: the character
    library (#404), the save lists (#402), a character's Record (#399) and the shop's buyer line (#407). */
-[data-presentation="enhanced"] :is(#roster-library, #save-catalog, #character-record, #shop-buyer, #combat-log, #key-card) {
+[data-presentation="enhanced"] :is(#roster-library, #save-catalog, #character-record, #shop-buyer, #combat-log, #key-card, #battlefield-overview) {
   font: 700 2.55cqw / 3cqw "Game Web Font", ui-monospace, monospace; letter-spacing: .3em;
 }
 [data-presentation="enhanced"] :is(#save-catalog, #character-record) h2 { font-size: 1em; letter-spacing: inherit; }
@@ -403,6 +403,7 @@
 [data-presentation="enhanced"] #character-record { background: var(--control-dark); color: var(--control-green); }
 [data-presentation="enhanced"] #combat-log { background: var(--control-dark); color: var(--control-green); }
 [data-presentation="enhanced"] #key-card { background: var(--control-dark); color: var(--control-green); }
+[data-presentation="enhanced"] #battlefield-overview { background: var(--control-dark); color: var(--control-green); outline: 1px solid #ad8545; }
 [data-presentation="enhanced"] #key-card :is(h2, h3, button) { letter-spacing: inherit; }
 [data-presentation="enhanced"] #key-card .command-label { color: var(--control-paper); }
 [data-presentation="enhanced"] #quick-load-ask { background: var(--control-dark); color: var(--control-green); font: 700 2.55cqw / 3cqw "Game Web Font", ui-monospace, monospace; letter-spacing: .3em; }

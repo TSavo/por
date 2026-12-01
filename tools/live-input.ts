@@ -49,6 +49,7 @@ import { authoredScriptPosition, code, data, eclGlobalOffset, isAt, isBattleEntr
 import { standaloneTrace } from "./standalone-trace.js";
 import { narrationLedger } from "./narration-ledger.js";
 import { CombatLog, reportShown, reportText, type CombatLogEntry } from "./combat-log.js";
+import { battlefieldOverview, type BattlefieldView } from "./battlefield-overview.js";
 
 const env = engineHost().env;
 const print = (line: string) => engineHost().print(line);
@@ -332,6 +333,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   /** The fight's reports by round (#512): Enhanced, while a fight is on. */
   const combatLog = new CombatLog();
   let combatLogView: CombatLogEntry[] | undefined;
+  /** The whole battlefield (#517), Enhanced, at a prompt in a fight. */
+  let battlefieldView: BattlefieldView | undefined;
   /** Quick save and load (#513): set by the boot when saves are kept. */
   let quickSave: (() => string) | undefined;
   let armQuickLoad: (() => string | undefined) | undefined;
@@ -1155,6 +1158,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         equipmentInformation,
         shopBuy,
         combatLog: combatLogView,
+        battlefield: battlefieldView,
         quickSaveOffered: quickSaveOffered || undefined,
         quickSave: toldPresentation === "enhanced" ? quickSummary?.() : undefined,
         quickLoadLetter,
@@ -1555,6 +1559,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     const logging = toldPresentation === "enhanced" && env.POR_COMBAT_LOG !== "off";
     if (fightingHere && logging) combatLog.add(reportText(visibleGameText()), reportShown(visibleGameText()), true, cellWriteMark(23, 10, 17, 12));
     combatLogView = fightingHere && logging ? combatLog.view() : undefined;
+    battlefieldView = fightingHere && toldPresentation === "enhanced" && env.POR_BATTLEFIELD !== "off" ? battlefieldOverview(cpu) : undefined;
     showFrame(undefined, undefined, false, automaticCombat);
     while (true) {
       if (!browser) engineHost().write("Game [J journal, :quit, key]> ");

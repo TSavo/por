@@ -21,6 +21,7 @@ export function pageFiles(): Map<string, string> {
     ["/mouse-play.mjs", fromPortRoot("tools", "mouse-play.mjs")],
     ["/gamepad.mjs", fromPortRoot("tools", "gamepad.mjs")],
     ["/key-card.mjs", fromPortRoot("tools", "key-card.mjs")],
+    ["/battlefield-panel.mjs", fromPortRoot("tools", "battlefield-panel.mjs")],
     ["/renderer.js", fromPortRoot("tools", "renderer.js")],
     ["/code-wheel", fromPortRoot("tools", "code-wheel.html")],
     ["/code-wheel.js", fromPortRoot("tools", "code-wheel.js")],

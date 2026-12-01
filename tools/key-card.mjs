@@ -36,6 +36,7 @@ export const keyCard = [
   ] },
   { title: "Combat", when: ({ fighting }) => fighting, keys: [
     ["F7", "Combat log (E or Escape closes it)"],
+    ["F6", "Show or hide the whole battlefield"],
     ["G", "At Move: a cursor to walk to; Escape puts it away"],
     ["Arrows / keypad", "Step, or move the Aim"],
     ["I", "Information on the spell or item aimed"],
