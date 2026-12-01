@@ -213,9 +213,10 @@ npx tsx tools/art-inventory.ts
 npx tsx tools/export-dos-save.ts path/to/browser/saves J
 ```
 
-DOS save export preserves a paladin's class and level. The DOS executable can display the class,
-but its training table has no paladin advancement and its character sheet has no Heal or Cure.
-Continue playing in the port to retain those rules, including when switching to the Classic display.
+DOS save export preserves the class and levels of Enhanced characters. The original DOS
+executable can display Paladin, Ranger and Cleric/Ranger. It has no training progression for
+paladin or ranger levels, no Heal or Cure menu for paladins, and lacks the port's ranger equipment
+permissions and giant-class damage bonus. Loading the same save in the port restores those rules.
 
 `extract` and `images` write the original art into `out/`. Do not commit it.
 
