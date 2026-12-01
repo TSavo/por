@@ -296,6 +296,7 @@ if (process.env.POR_PALADIN_PAGE) {
     await chrome.evaluate('window.powerStatus = document.querySelector("#paladin-powers [role=status]"); document.querySelector("#paladin-cure").focus()');
     await activate();
     await chrome.until("first party member focused", 'document.activeElement === paladinTargets.firstElementChild && powerStatus.textContent === "Cure whom?"');
+    if (shots) await chrome.screenshot(join(shots, "paladin-cure-whom.png"));
     await chrome.evaluate('window.firstPowerTarget = document.activeElement; renderPaladinPowers(state)');
     assert.equal(await chrome.evaluate("document.activeElement === firstPowerTarget"), true, "a frame leaves the target focused");
     // Repeat events from holding the opening Enter must not choose the first target.
