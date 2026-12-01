@@ -47,9 +47,37 @@ try {
   await chrome.until("the reachable squares", "Boolean(state.movePreview) && !spellPreviewCanvas.hidden && !spellInformationPanel.hidden", 20);
   const preview = JSON.parse(await chrome.evaluate("JSON.stringify(state.movePreview)"));
   assert.ok(preview.cells.length > 0);
-  assert.match(await chrome.evaluate("spellSummary.textContent"), /^Reachable this turn: \d+ squares · Select one to walk there step by step · Leaving an enemy still draws its free attack$/);
+  assert.match(await chrome.evaluate("spellSummary.textContent"), /^Reachable this turn: \d+ squares · Select one, or G to choose with the keys, to walk there step by step · Leaving an enemy still draws its free attack$/);
   console.log(`ok   Move shows ${preview.cells.length} reachable squares with ${preview.moves} half-moves`);
   if (shots) await chrome.screenshot(join(shots, "combat-move-reachable.png"));
+  // From the keyboard: G puts a cursor on the combatant, the step keys move it without moving anyone, and
+  // Enter walks to it with one native step key per square of the previewed route.
+  {
+    const inView = ([x, y]) => x >= preview.viewportOrigin[0] && y >= preview.viewportOrigin[1] && x < preview.viewportOrigin[0] + 7 && y < preview.viewportOrigin[1] + 7;
+    const via = new Map(preview.cells.map(([x, y], index) => [`${x},${y}`, preview.via[index]]));
+    const routeOf = (square) => { const route = [square]; while (`${route[0]}` !== `${preview.from}`) route.unshift(via.get(`${route[0]}`)); return route; };
+    const target = preview.cells.filter(inView).map((square) => ({ square, route: routeOf(square) })).find(({ route }) => route.length === 3);
+    assert.ok(target, "a square two steps away is in view");
+    const before = output.match(/^POR_KEY .*$/gm)?.length ?? 0;
+    await chrome.key("g");
+    await chrome.until("the cursor", "Boolean(moveCursor)", 5);
+    assert.match(await chrome.evaluate("spellSummary.textContent"), /^Go to: /);
+    const [dx, dy] = [target.square[0] - preview.from[0], target.square[1] - preview.from[1]];
+    for (let i = 0; i < Math.abs(dx); i++) await chrome.key(dx > 0 ? "right" : "left");
+    for (let i = 0; i < Math.abs(dy); i++) await chrome.key(dy > 0 ? "down" : "up");
+    assert.equal(await chrome.evaluate("`${moveCursor}`"), `${target.square}`, "the step keys move the cursor");
+    assert.equal(output.match(/^POR_KEY .*$/gm)?.length ?? 0, before, "the cursor's keys never reach the game");
+    if (shots) await chrome.screenshot(join(shots, "combat-move-go-to.png"));
+    await chrome.key("enter");
+    await chrome.until("the walk to the cursor", `!walking && !moveCursor && \`\${state.movePreview?.from}\` === "${target.square}"`, 60);
+    const keys = (output.match(/^POR_KEY .*$/gm) ?? []).slice(before);
+    assert.equal(keys.length, 2, `one key per step: ${keys.join(" ")}`);
+    console.log(`ok   G, the step keys and Enter walked to ${target.square} in ${keys.length} native steps`);
+  }
+  // The battlefield redraws after the walk; select the next square once the preview is back on it.
+  await page.settle();
+  await chrome.until("the preview after the walk", "Boolean(state.movePreview) && !spellPreviewCanvas.hidden", 20);
+  Object.assign(preview, JSON.parse(await chrome.evaluate("JSON.stringify(state.movePreview)")));
   // Select a square three or more steps away inside the battlefield: the page walks there one native step
   // at a time, each step landing on the next square of the previewed route.
   const inView = ([x, y]) => x >= preview.viewportOrigin[0] && y >= preview.viewportOrigin[1] && x < preview.viewportOrigin[0] + 7 && y < preview.viewportOrigin[1] + 7;
@@ -73,6 +101,7 @@ try {
   if (shots) await chrome.screenshot(join(shots, "combat-move-after-walk.png"));
 } catch (error) {
   console.log(output.split("\n").filter((line) => /POR_KEY|rror/.test(line)).slice(-20).join("\n"));
+  console.log(await chrome?.evaluate("JSON.stringify({ preview: state.movePreview, walking: Boolean(walking), hidden: spellPreviewCanvas.hidden, menu: gameMenuText() })").catch(() => ""));
   throw error;
 } finally {
   await chrome?.close().catch(() => {});
