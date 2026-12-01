@@ -37,8 +37,10 @@ Later (not this PR): area-only clues and explicit quest locations, Atlas plate l
 
 ## Next steps
 
-- Area-only clues and explicit quest locations (a commission's destination area without a square),
-  and linking a lead straight to its Atlas plate.
+- Area-only clues and explicit quest locations (a commission's destination area without a square).
+- (Done 2026-12-01) Atlas beside Map: a linked lead whose place has an illustrated plate offers Atlas,
+  which closes the journal and opens the map's Atlas view on that plate (`atlasPlate`: the floor's own
+  plate, else the area's; the same rule the Atlas view uses). `verify:journal-map` checks it.
 - (Done 2026-12-01) Lead titles are also sent again when the adventure log takes a message and the
   linked leads changed (`setJournalStamp`, a message count), so a commission turned in shows done
   without waiting for the map to change.
