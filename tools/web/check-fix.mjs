@@ -122,6 +122,12 @@ if (process.env.POR_SPELL_PLAN_PAGE) {
     assert.equal(await chrome.evaluate("spellPreparationPanel.open"), false);
     assert.equal(await chrome.evaluate("document.activeElement === spellPreparationPanel.querySelector('summary')"), true);
     assert.equal(await chrome.evaluate("state.sequence"), inspectionFrame, "Return and Escape collapse only the host plan view");
+    for (const [key, code, text, keyCode, opened] of [["Enter", "Enter", "\r", 13, true], [" ", "Space", " ", 32, false]]) {
+      await chrome.command("Input.dispatchKeyEvent", {type:"keyDown",key,code,text,windowsVirtualKeyCode:keyCode});
+      await chrome.command("Input.dispatchKeyEvent", {type:"keyUp",key,code,windowsVirtualKeyCode:keyCode});
+      await chrome.until("summary activation stays in the plan", "spellPreparationPanel.open === " + opened);
+      assert.equal(await chrome.evaluate("state.sequence"),inspectionFrame,"summary activation sends no native key");
+    }
     await page.press("m");
     assert.equal(await chrome.evaluate("Boolean(state.spellPreparation)"), false, "native Memorize works with collapsed plan focus");
     await page.press("e", /Cast Memorize Scribe Display Rest Exit/);
