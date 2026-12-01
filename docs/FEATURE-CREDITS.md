@@ -9,5 +9,6 @@ The Enhanced improvements tracked in [#385](https://github.com/TSavo/por/issues/
 
 - Notes on explored map squares were inspired by Joonas's Gold Box Companion annotated automaps and jjanow's OpenGoldBox automap notes. [Gold Box Companion](https://gbc.zorbus.net/), [OpenGoldBox](https://github.com/jjanow/OpenGoldBox#status)
 - Linking journal leads to the squares where they were learned, and back, was inspired by how Joonas's Gold Box Companion and jjanow's OpenGoldBox combine their automaps, annotations and journals; the cross-link design is this project's own. [Gold Box Companion](https://gbc.zorbus.net/), [OpenGoldBox](https://github.com/jjanow/OpenGoldBox#status)
+- Experience and level progress on the character sheet was inspired by Joonas's Gold Box Companion party HUD; thief skills and Turn Undead details to follow were inspired by Talonius and Brazen Crows. [Gold Box Companion](https://gbc.zorbus.net/), [Brazen Crows](https://github.com/talonius/bc-pool-of-radiance#highlights)
 
 These credits describe the sources of the feature ideas. Implementation status and verification are tracked in the linked issues.

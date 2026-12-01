@@ -1,3 +1,4 @@
+import { characterProgress, type CharacterProgress } from "./character-progress.js";
 import { linkedLeads } from "./automap-leads.js";
 import { openSpellPlans, type SpellPreparationView } from "./spell-plans.js";
 import { openBestiary, type Bestiary } from "./bestiary.js";
@@ -245,6 +246,12 @@ function menuTimeLimit(cpu: Cpu): boolean {
 }
 
 /** Terminal control for the translated runner. Journal input stays on the host. */
+/** The character View shows (data.actor): its classes' next levels, for the Enhanced sheet (#398). */
+function viewedProgress(cpu: Cpu): CharacterProgress | undefined {
+  const member = { offset: cpu.read16(unit.data, data.actor), segment: cpu.read16(unit.data, data.actor + 2) };
+  return member.segment ? characterProgress(cpu, member) : undefined;
+}
+
 export function liveInput(startAt: number, journal: () => JournalLead[], recording?: string, automap?: Automap,
   standalone = false, pictures?: readonly PictureRecord[], narrationUnits: readonly RuntimeNarrationUnit[] = []) {
   let book: Bestiary | undefined;
@@ -274,6 +281,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let spellPreview: SpellPreviewView | undefined;
   let spellInformation: SpellInformationView | undefined;
   let powers: PaladinPowers | undefined;
+  let sheetProgress: CharacterProgress | undefined;
   let spellPreparation: SpellPreparationView | undefined;
   let partyRefusal: string | undefined;
   let powersMessage: string | undefined;
@@ -1117,6 +1125,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         fixAvailable: !leads && fixOffered || undefined,
         spellPreparation: !leads ? spellPreparation : undefined,
         paladinPowers: !leads && powers || undefined,
+        characterProgress: !leads && sheetProgress || undefined,
         paladinMessage: powersMessage,
         weaponControls: weaponState,
         partyRefusal,
@@ -1366,6 +1375,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       pickingClass = classPickerOpen(cpu);
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
       powers = awaitsKey && menu.startsWith("VIEW:") ? paladinPowers(cpu) : undefined;
+      sheetProgress = awaitsKey && menu.startsWith("VIEW:") ? viewedProgress(cpu) : undefined;
       // Added classes keep their lasting effects (#380): a paladin's Protection from Evil.
       if (awaitsKey && cpu.read8(unit.data, data.gameState) !== 5) {
         if (keepClassAffects(cpu)) console.error("POR_CLASS_AFFECTS added");

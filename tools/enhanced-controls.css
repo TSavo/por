@@ -255,6 +255,13 @@
 [data-presentation="enhanced"] #journal::-webkit-scrollbar-thumb { background: var(--control-gold); }
 [data-presentation="enhanced"] #journal::-webkit-scrollbar-track { background: var(--control-dark); }
 
+/* Each class's next level on the View sheet (#398): one line of game text on the sheet. */
+[data-presentation="enhanced"] #character-progress:not([hidden]) {
+  /* The blank row under the sheet's Level and Exp, above AC. */
+  position: absolute; z-index: 1; left: 2.5%; right: 2.5%; top: 63.6%; margin: 0;
+  padding: 0 .1em; color: var(--control-green); background: transparent;
+  font: 700 clamp(10px, 1.65cqw, 24px) / 1.4 "Game Web Font", ui-monospace, monospace;
+}
 /* Character helpers (#380 paladin powers, MaX's progress, party refusals): a native command line and
    messages in the game font over the text window, never web buttons or rounded boxes. */
 [data-presentation="enhanced"] #paladin-powers:not([hidden]) {

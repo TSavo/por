@@ -798,6 +798,25 @@ let paladinChoosing;
 let paladinPending = false;
 let paladinSaid = "";
 
+const characterProgressLine = document.querySelector("#character-progress");
+
+/** Each class's next level on the View sheet, by the trainer's own rule (#398), Enhanced only. */
+function renderCharacterProgress(view) {
+  const progress = enhanced && !state.journal && !view.stopped && !view.journal ? view.characterProgress : undefined;
+  const text = progress ? characterProgressText(progress) : "";
+  characterProgressLine.hidden = !text;
+  if (characterProgressLine.textContent !== text) characterProgressLine.textContent = text;
+}
+
+function characterProgressText({ experience, classes }) {
+  const number = (value) => value.toLocaleString("en-US");
+  const parts = classes.map(({ name, level, next, ready, closed }) => {
+    if (closed) return `${name} ${level}: ${closed === "race" ? "highest level for race" : "highest level"}`;
+    return `${name} ${level + 1} at ${number(next)}${ready ? ", ready to train" : `, ${number(next - experience)} to go`}`;
+  });
+  return parts.length ? `Next level: ${parts.join("; ")}` : "";
+}
+
 /** A paladin's Heal and Cure, Enhanced only, on the character sheet (#380). */
 function renderPaladinPowers(view) {
   const powers = enhanced && !state.journal && !view.stopped && !view.journal ? view.paladinPowers : undefined;
@@ -2958,6 +2977,7 @@ async function showScreen(retryEnhanced = true) {
   renderWeaponControls(view);
   renderSpellInformation(view);
   renderPaladinPowers(view);
+  renderCharacterProgress(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;
   if (choices.length || choiceMenu.childElementCount) choiceMenu.replaceChildren(...choiceButtons(choices));

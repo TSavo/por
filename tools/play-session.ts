@@ -97,6 +97,8 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   fixAvailable?: boolean;
   /** A paladin's Heal and Cure on the View menu (#380). */
   paladinPowers?: { heal: boolean; cure: boolean; curesLeft: number; party: string[] };
+  /** Each class's next level on the View sheet (#398). */
+  characterProgress?: import("./character-progress.js").CharacterProgress;
   weaponControls?: import("./weapon-sets.js").WeaponControls;
   spellInspectionAvailable?: boolean;
   spellPreview?: SpellPreviewView;

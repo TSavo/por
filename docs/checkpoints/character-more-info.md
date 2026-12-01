@@ -25,9 +25,28 @@ thief skills, Turn Undead by undead type, effects with durations, level drain.
   routine (callOriginal, as paladin-powers does) if it can run without side effects, or translate
   exactly that block and check it against the routine on both 1.0 and 1.3 for every race/class/level.
 
-## Next steps
+## Superseded next steps (done below)
 
 1. Find the routine's entry and arguments (the function containing 0x2add in ovl16, and its 1.3
    address); check whether it is pure.
 2. Runner: `characterProgress(cpu)` when the menu starts with `VIEW:`; send `characterInfo` in frames.
 3. Page: a native line on the sheet; Chrome check from the H fixture; both data sources.
+
+## Done, part 1 (2026-12-01)
+
+- The trainer is ovl16 2997 (1.0) / 29ae (1.3); the eligibility code is identical in both builds.
+  It prints and writes experience, so it is not called: `tools/character-progress.ts` mirrors its
+  test exactly (race limits, next-level table entry, free-training flag `data.freeTraining`
+  1.0 0x466e / 1.3 0x470c). `npx tsx tools/verify-character-progress.ts` checks the race limits.
+- `live-input.ts` sends `characterProgress` on frames at the `VIEW:` menu; `play.js` shows
+  `Next level: Fighter 2 at 2,001, ready to train; Magic-User 2 at 2,501, 276 to go` in the game font
+  on the sheet's blank row under Level/Exp (`#character-progress`).
+- `npm run verify:character-progress` (Chrome) passes on the shipped data. Screenshot in
+  docs/screenshots/more-info/.
+
+## Next steps
+
+- Thief skills by the game's own tables (find the thief-skill routine and its tables).
+- Turn Undead results by undead type for clerics.
+- Active effects with durations only where reliable; level drain.
+- Run the Chrome check on GOG 1.3 (Battleaxe) and in packaged Electron.
