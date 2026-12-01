@@ -186,17 +186,16 @@
     #save-catalog { position: absolute; inset: 4% 2.5% 8%; z-index: 4; overflow: auto; padding: .6em 1em; }
     #save-catalog[hidden] { display: none; }
     /* The character library (#404): the roster beside the game's own Add list, which stays usable on the left. */
-    #roster-library { position: absolute; top: 4%; bottom: 12%; left: 40%; right: 2.5%; z-index: 4; overflow: auto; padding: .4em .8em; }
+    #roster-library { position: absolute; top: 4%; bottom: 12%; left: 40%; right: 2.5%; z-index: 4; overflow: hidden; padding: .4em .8em;
+      font: 700 2.55cqw / 3cqw "Game Web Font", ui-monospace, monospace; letter-spacing: .3em; }
     #roster-library[hidden] { display: none; }
-    #roster-library h2 { margin: 0 0 .4em; font: inherit; font-size: 1.3em; color: #fff0cf; }
-    #roster-characters { list-style: none; margin: 0; padding: 0; display: grid; gap: .35em; }
-    #roster-characters li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6em; }
+    #roster-library h2 { display: none; }
+    #roster-characters { margin: 0; padding: 0; }
+    #roster-characters p { margin: 0; white-space: pre-wrap; color: var(--control-green); }
     #roster-characters .library-name { color: #fff0cf; }
-    #roster-characters .library-classes { flex: 1 1 auto; }
-    #roster-characters button { width: auto; flex: none; }
-    #roster-characters .library-origin { flex-basis: 100%; margin: 0 0 0 1em; opacity: .85; font-size: .9em; }
-    #roster-library h2 button { width: auto; margin-left: .6em; font-size: .75em; vertical-align: middle; }
-    #roster-import-status { margin: 0 0 .5em; color: #a8d6a0; }
+    #roster-library .library-commands { position: absolute; left: .8em; bottom: .3em; margin: 0; }
+    #roster-library .library-commands button { width: auto; letter-spacing: inherit; }
+    #roster-import-status { margin: 0 0 .5em; color: var(--control-green); }
     #roster-import-status[hidden] { display: none; }
     #roster-characters .library-items { flex-basis: 100%; margin: 0 0 0 1em; color: #a8d6a0; font-size: .9em; }
     /* A character's record (#399): a page over the View sheet, like the save list. */
@@ -691,10 +690,11 @@
         <p class="record-commands"><span class="command-label">Record:</span> <button id="record-exit" type="button">Exit</button></p>
       </section>
       <section id="roster-library" class="enhanced-controls" aria-label="Character library" hidden>
-        <h2>Character library <button id="roster-import" type="button">Import</button></h2>
+        <h2>Character library</h2>
         <input id="roster-import-file" type="file" accept=".json,application/json" hidden>
         <p id="roster-import-status" role="status" hidden></p>
-        <ol id="roster-characters"></ol>
+        <div id="roster-characters"></div>
+        <p class="library-commands" role="group" aria-label="Library commands"><span class="command-label">Library:</span> <button id="roster-import" type="button" aria-keyshortcuts="I"><span class="command-key">I</span>mport</button> <button id="roster-export" type="button" aria-keyshortcuts="X" hidden>e<span class="command-key">X</span>port</button></p>
       </section>
       <section id="save-catalog" class="enhanced-controls" aria-label="Saved games" hidden>
         <h2 id="save-catalog-title">Saved games</h2>

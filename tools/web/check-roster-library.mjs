@@ -41,24 +41,27 @@ try {
   await page.pressUntil("enter", /Add Character to Party/);
   await chrome.until("the library beside the party menu", "!rosterLibraryPanel.hidden && !document.querySelector('#roster-import').hidden", 20);
   await page.press("a", /Add a character: Add Exit/);
-  await chrome.until("the library", "!rosterLibraryPanel.hidden && document.querySelectorAll('#roster-characters li').length > 0", 20);
-  const rows = JSON.parse(await chrome.evaluate(`JSON.stringify([...document.querySelectorAll("#roster-characters li")].map((li) => li.innerText.replace(/\\s+/g, " ").trim()))`));
+  // The panel follows the game's own highlight, one fact a line in the game's font, as a sheet.
   const library = JSON.parse(await chrome.evaluate("JSON.stringify(state.rosterLibrary)"));
-  assert.equal(rows.length, library.length);
-  for (const [index, row] of rows.entries()) {
-    assert.ok(row.startsWith(library[index].name), row);
-    assert.match(row, /(Cleric|Druid|Fighter|Paladin|Ranger|Magic-User|Thief|Monk) \d+/, row);
-    assert.match(row, /Export/);
-    // What the character carries (#400), from its own .ITM: one name per 63-byte record.
-    const itm = Object.keys(library[index].files).find((name) => name.endsWith(".ITM"));
-    const records = itm ? Buffer.from(library[index].files[itm], "base64").length / 63 : 0;
-    if (records) assert.equal(row.match(/Carries: (.*)$/)?.[1].split(", ").length, records, row);
-    else assert.match(row, /Carries nothing$/, row);
+  const sheet = () => chrome.evaluate(`JSON.stringify([...document.querySelectorAll("#roster-characters p")].map((p) => p.textContent.trim()))`).then(JSON.parse);
+  for (const [index, entry] of library.slice(0, 2).entries()) {
+    if (index) await page.press("end");
+    await chrome.until(`${entry.name}'s sheet`, `document.querySelector("#roster-characters p")?.textContent === ${JSON.stringify(entry.name)}`, 10);
+    const lines = await sheet();
+    assert.match(lines[1], /(Cleric|Druid|Fighter|Paladin|Ranger|Magic-User|Thief|Monk) \d+/, lines.join(" | "));
+    // What the character carries (#400), from its own .ITM: one line per 63-byte record.
+    const itm = Object.keys(entry.files).find((name) => name.endsWith(".ITM"));
+    const records = itm ? Buffer.from(entry.files[itm], "base64").length / 63 : 0;
+    if (records) assert.equal(lines.length - lines.indexOf("Carries:") - 1, records, lines.join(" | "));
+    else assert.ok(lines.includes("Carries nothing"), lines.join(" | "));
+    console.log(`ok   highlighted in the game's list, ${entry.name}: ${lines.slice(1).join(" | ")}`);
   }
-  console.log(`ok   the library lists ${rows.length} roster characters: ${rows[0]}`);
+  assert.equal(await chrome.evaluate("document.querySelector('#roster-export').hidden"), false, "Export is offered for the highlighted character");
   if (shots) await chrome.screenshot(join(shots, "roster-library.png"));
   await chrome.evaluate(`saveTextFile = (name, text) => { window.exported = { name, text }; }`);
-  await chrome.evaluate(`document.querySelector("#roster-characters button[data-export]").click()`);
+  await page.press("home");
+  await chrome.until("the first again", `document.querySelector("#roster-characters p")?.textContent === ${JSON.stringify(library[0].name)}`, 10);
+  await chrome.key("x");
   const exported = JSON.parse(await chrome.evaluate("JSON.stringify(window.exported)"));
   const file = JSON.parse(exported.text);
   assert.equal(exported.name, `${library[0].file}.por-character.json`);

@@ -109,10 +109,10 @@ try {
   let opening = await page.text();
   for (let i = 0; !/Add Character to Party/.test(opening) && i < 12; i++) opening = await page.press("enter");
   await page.press("a", /Add a character: Add Exit/);
-  await chrome.until("the library", "!rosterLibraryPanel.hidden && document.querySelectorAll('#roster-characters li').length > 0", 20);
+  await chrome.until("the library", "!rosterLibraryPanel.hidden && document.querySelectorAll('#roster-characters p').length > 0 && !document.querySelector('#roster-export').hidden", 20);
   const first = JSON.parse(await chrome.evaluate("JSON.stringify(state.rosterLibrary[0])"));
   await chrome.screenshot(join(output, "roster-library.png"));
-  const exported = await download("the roster export", `document.querySelector("#roster-characters button[data-export]").click()`);
+  const exported = await download("the roster export", `document.querySelector("#roster-export").click()`);
   const file = JSON.parse(readFileSync(exported.path, "utf8"));
   assert.equal(exported.name, `${first.file}.por-character.json`);
   assert.deepEqual(file.files, first.files, "the export holds the roster's native files exactly");

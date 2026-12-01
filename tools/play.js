@@ -1045,12 +1045,40 @@ rosterImportFile.addEventListener("change", async () => {
   rosterImportStatus.textContent = said;
   rosterImportStatus.hidden = !said;
 });
+// Export saves the character the game's own Add list highlights.
+const rosterExportButton = document.querySelector("#roster-export");
+let rosterHighlighted;
+rosterExportButton.addEventListener("click", () => {
+  if (rosterHighlighted) saveTextFile(`${rosterHighlighted.file}.por-character.json`, rosterLibraryView.exportFile(rosterHighlighted));
+});
+/** The name on the white (highlighted) row of the game's own list, as it draws it. */
+function highlightedListName(view) {
+  const rows = new Map();
+  for (const [cell, character, colour] of view.text ?? []) {
+    const row = Math.floor(cell / 40);
+    if (!rows.has(row)) rows.set(row, { text: Array(40).fill(" "), white: false });
+    rows.get(row).text[cell % 40] = String.fromCharCode(character);
+    if (colour === 15 && character > 32 && cell % 40 < 17) rows.get(row).white = true;
+  }
+  const white = [...rows.values()].filter((row) => row.white).map((row) => row.text.slice(0, 17).join("").trim());
+  return white.length === 1 ? white[0].split(/\s+/)[0] : undefined;
+}
 function renderRosterLibrary(view) {
   const library = enhanced && rosterLibraryView && !view.stopped && !view.journal ? view.rosterLibrary : undefined;
   rosterLibraryPanel.hidden = !library;
-  if (!library) { rosterImportStatus.hidden = true; return; }
-  rosterLibraryView.renderLibrary(document.querySelector("#roster-characters"), library, { save: (name, text) => saveTextFile(name, text) });
+  if (!library) { rosterImportStatus.hidden = true; rosterHighlighted = undefined; return; }
+  const atList = /Add a character: Add Exit/.test(gameMenuText(view));
+  rosterHighlighted = rosterLibraryView.renderLibrary(document.querySelector("#roster-characters"), library,
+    { highlighted: atList ? highlightedListName(view) : undefined });
+  rosterExportButton.hidden = !rosterHighlighted;
 }
+// I and X at the library, as the game's own command letters; the game's Add list keeps A and E.
+window.addEventListener("keydown", (event) => {
+  if (rosterLibraryPanel.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (key === "i") { event.preventDefault(); event.stopImmediatePropagation(); rosterImportButton.click(); }
+  else if (key === "x" && !rosterExportButton.hidden) { event.preventDefault(); event.stopImmediatePropagation(); rosterExportButton.click(); }
+}, true);
 function renderSaveCatalog(view) {
   const catalog = enhanced && saveCatalogView && !view.stopped && !view.journal ? view.saveCatalog : undefined;
   saveCatalogPanel.hidden = !catalog;
