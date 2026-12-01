@@ -48,6 +48,13 @@ const travelLandmarks = [...travelMap.querySelectorAll("[data-destination]")];
 const phlanLandmark = travelMap.querySelector('[data-destination="phlan"]');
 const phlanApproaches = document.querySelector("#phlan-approaches");
 const approachButtons = [...phlanApproaches.querySelectorAll("[data-approach]")];
+const travelPainting = travelMap.querySelector("svg");
+const phlanMoreOptions = document.querySelector("#phlan-more-options");
+const choosePhlan = document.querySelector("#choose-phlan");
+const chooseApproach = document.querySelector("#choose-approach");
+const phlanMore = document.querySelector("#phlan-more");
+const closePhlanList = document.querySelector("#close-phlan-approaches");
+let chosenApproach;
 const presentation = document.querySelector("#presentation");
 const journalToggle = document.querySelector("#journal-toggle");
 const audioToggle = document.querySelector("#audio-toggle");
@@ -1490,20 +1497,53 @@ function renderTravelMap(view = animationFrame ?? state) {
     landmark.setAttribute("tabindex", enabled ? "0" : "-1");
   }
   for (const button of approachButtons) button.disabled = !routes[button.dataset.approach];
+  choosePhlan.disabled = phlanLandmark.getAttribute("aria-disabled") !== "false";
+  if (chosenApproach?.disabled) highlightApproach(undefined);
+  chooseApproach.disabled = !chosenApproach;
 }
 
 function setTravelExpanded(expanded, focus = true) {
   travelExpanded = expanded;
   if (!expanded) setPhlanApproaches(false);
   travelMap.classList.toggle("expanded", expanded);
-  closeTravelMap.hidden = !expanded;
   mapToggle.setAttribute("aria-expanded", String(expanded));
   if (focus) (expanded ? closeTravelMap : screen).focus({ preventScroll: true });
 }
 
+/** Phlan's list takes the painting's place in the frame, with its own native command line. */
 function setPhlanApproaches(open) {
   phlanApproaches.hidden = !open;
   phlanLandmark.setAttribute("aria-expanded", String(open));
+  travelPainting.classList.toggle("covered", open);
+  choosePhlan.hidden = open;
+  for (const command of [chooseApproach, phlanMore, closePhlanList]) command.hidden = !open;
+  if (!open) setPhlanMore(false);
+  highlightApproach(undefined);
+}
+
+/** The highlighted destination, as the game's menus highlight their current line. */
+function highlightApproach(button) {
+  chosenApproach?.removeAttribute("aria-current");
+  chosenApproach = button;
+  button?.setAttribute("aria-current", "true");
+  chooseApproach.disabled = !button || button.disabled;
+}
+
+/** More: the entrances and ferry docks, as the old disclosure held them. */
+function setPhlanMore(open) {
+  phlanMoreOptions.hidden = !open;
+  phlanMore.setAttribute("aria-expanded", String(open));
+}
+
+/** Up and Down move through the listed destinations that have a route, as the game's menus do. */
+function stepApproach(step) {
+  const shown = approachButtons.filter(button => !button.disabled && button.getClientRects().length);
+  if (!shown.length) return;
+  const index = shown.indexOf(chosenApproach);
+  const next = shown[index < 0 ? (step > 0 ? 0 : shown.length - 1) : (index + step + shown.length) % shown.length];
+  next.focus({ preventScroll: true });
+  highlightApproach(next);
+  next.scrollIntoView({ block: "nearest" });
 }
 
 function closePhlanApproaches() {
@@ -1528,7 +1568,7 @@ for (const landmark of travelLandmarks) {
       setTravelExpanded(true);
       setPhlanApproaches(true);
       renderTravelMap();
-      approachButtons.find(button => !button.disabled && button.getClientRects().length)?.focus({ preventScroll: true });
+      stepApproach(1);
     } else {
       selectTravel(landmark.dataset.destination, landmark.getAttribute("aria-label"));
     }
@@ -1543,7 +1583,19 @@ for (const landmark of travelLandmarks) {
 }
 for (const button of approachButtons) {
   button.addEventListener("click", () => selectTravel(button.dataset.approach, button.textContent));
+  button.addEventListener("focus", () => highlightApproach(button));
+  button.addEventListener("pointerenter", () => { if (!button.disabled) highlightApproach(button); });
 }
+choosePhlan.addEventListener("click", () => phlanLandmark.dispatchEvent(new MouseEvent("click")));
+// Choose travels to the highlighted destination; the pointer leaves the highlight where it was.
+chooseApproach.addEventListener("mousedown", event => event.preventDefault());
+chooseApproach.addEventListener("click", () => chosenApproach?.click());
+phlanMore.addEventListener("click", () => {
+  setPhlanMore(phlanMoreOptions.hidden);
+  const first = phlanMoreOptions.hidden ? chosenApproach : phlanMoreOptions.querySelector("button:not(:disabled)");
+  if (first) highlightApproach(first);
+  (first ?? phlanMore).focus({ preventScroll: true });
+});
 
 function turnToward(facing, direction) {
   return (direction - facing + 8) % 8 === 6 ? -2 : 2;
@@ -3687,7 +3739,8 @@ window.addEventListener("keydown", (event) => {
     void send(":win-combat");
     return;
   }
-  if (enhanced && event.key.toLowerCase() === "m" && !event.shiftKey &&
+  // On Phlan's list, M is its own More command.
+  if (enhanced && event.key.toLowerCase() === "m" && !event.shiftKey && phlanApproaches.hidden &&
       (!automap.hidden || travelExpanded || !travelMap.hidden || hostShortcutFree("m"))) {
     event.preventDefault();
     toggleAutomap();
@@ -3700,7 +3753,15 @@ window.addEventListener("keydown", (event) => {
       else closePhlanApproaches();
       return;
     }
-    if (!phlanApproaches.hidden) return;
+    if (!phlanApproaches.hidden) {
+      const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+      const command = { c: chooseApproach, m: phlanMore, b: closePhlanList, e: closeTravelMap }[event.key.toLowerCase()];
+      if (step) stepApproach(step);
+      else if (command && !event.ctrlKey && !event.metaKey && !command.disabled) command.click();
+      else return;
+      event.preventDefault();
+      return;
+    }
   }
   if (!automap.hidden) {
     if (event.key === "Escape") {

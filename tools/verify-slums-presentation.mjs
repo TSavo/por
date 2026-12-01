@@ -10346,8 +10346,10 @@ try {
       !activeTravel && !document.querySelector("#map-toggle").disabled`));
     assert.ok(await run(`(() => {
       const map = document.querySelector("#travel-map").getBoundingClientRect();
-      return map.left === 0 && map.top === 0 && map.right === document.documentElement.clientWidth && map.bottom === innerHeight;
-    })()`), "The destination picker opens across the entire window");
+      const frame = document.querySelector("#play").getBoundingClientRect();
+      return document.querySelector("#play").contains(document.querySelector("#travel-map")) && map.left > frame.left &&
+        map.top > frame.top && map.right < frame.right && map.bottom < frame.bottom;
+    })()`), "The destination picker opens inside the game's frame");
     await run('document.querySelector("#close-travel-map").click()');
     assert.ok(await run('document.querySelector("#travel-map").hidden'));
     await run('document.querySelector("#map-toggle").click()');
@@ -10392,7 +10394,7 @@ try {
       ${marker}.dispatchEvent(new MouseEvent("click"));
     })()`);
     if (!world) {
-      if (approach) await run('document.querySelector("#phlan-approaches summary").click()');
+      if (approach) await run('document.querySelector("#phlan-more").click()');
       const button = `document.querySelector('[data-approach="${id}"]')`;
       assert.equal(await run(`${button}.disabled`), false);
       await run(`${button}.click()`);
@@ -12286,7 +12288,7 @@ try {
         assert.equal(await run(`${graveyard}.getAttribute("aria-disabled")`), "false");
         await run(`${graveyard}.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))`);
       } else {
-        if (verifyApproachTravel) await run(`document.querySelector("#phlan-approaches summary").click()`);
+        if (verifyApproachTravel) await run(`document.querySelector("#phlan-more").click()`);
         await run(`${button}.click()`);
       }
       const firstSequence = frame.sequence;

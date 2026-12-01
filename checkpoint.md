@@ -1,6 +1,36 @@
 # Checkpoint
 
-## Current task: automap notes editor (#396)
+## Current task: native Moonsea travel map (bolted-on UI audit item 4)
+
+Started 2026-12-01. Branch `claude/project-thread-pz2ldc`.
+
+### Plan
+
+1. Move `#travel-map` inside `#play` so it sits inside the game's rope frame like the journal and the
+   automap (PR #409), in the game font, with the game's command row still visible under it.
+2. Replace the web buttons ("Return to game", "Back to map") with a native command line:
+   `Travel: Phlan Exit` on the painting, `Travel: Choose More Back Exit` on the Phlan list.
+3. Phlan destinations become a native green list in the frame (Up/Down select, Enter or Choose
+   travels); the `<details>` disclosure becomes the `More` command (entrances and ferry docks).
+4. Update the Chrome checks that clicked `#phlan-approaches summary` or asserted the full-window map.
+5. Screenshot, PR, run Chrome checks in the background, merge when green.
+
+### Done (2026-12-01)
+
+- `#travel-map` now lives inside `#play` (inset like the automap), class `enhanced-controls`, game font.
+- Command line `Travel: Phlan Exit` on the painting; `Travel: Choose More Back Exit` on Phlan's list
+  (C, M, B, E keys there; Up/Down move the highlight; Escape goes back, then exits).
+- Phlan's destinations are a two-column green list replacing the painting; More reveals the entrances
+  and ferry docks. The Valhingen marker label uses the game font.
+- New check `npm run verify:travel-map` (tools/web/check-travel-map.mjs) from the committed
+  middle-wilderness-patrols fixture; passes in Chrome. Screenshots in docs/screenshots/travel-map/.
+- verify-slums-presentation.mjs: map asserted inside the frame; `#phlan-more` replaces the summary.
+
+### Next steps
+
+- Audit items 1-3, 5-7 are other threads. The hint line under the frame is item 2.
+
+## Earlier task: automap notes editor (#396)
 
 Started 2026-12-01. Branch `claude/project-thread-1w93l8`. Chosen by the owner from three open
 feature issues (#396, #406, #398).
