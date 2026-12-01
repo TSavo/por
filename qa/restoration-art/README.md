@@ -70,3 +70,5 @@ edit prompts and criteria are in [touchup-prompts.json](touchup-prompts.json).
 The original delivered versions remain in git history at `03f6c4901`. The clean river, liberated
 New Phlan and Ilmater temple were not changed by this follow-up. Final hashes in assets.json now
 describe the current files. Runtime selection landed separately in #503.
+
+Chrome follow-up: tools/web/check-restoration-art.mjs passed on shipped game data. The new poisoned-river screenshot is in touchup-gameplay/river-barren.png. Slots F/I chose the expected before/after New Phlan plates and existing Phlan/temple plates. Those fixtures do not have the Slums commission reported, so this run does not prove the cleared Slums runtime branch; its art review is the 768px whole-map preview in slums-review-768.png. No fresh GOG/Electron run was performed for this image-only revision.
