@@ -37,6 +37,8 @@ void import("/map-notes.mjs").then((module) => {
 let mapLinks;
 /** Another area's or floor's Local map shown for a journal lead: { area, mapId }, or undefined for the party's. */
 let mapFocus;
+/** The Region map's highlighted places, from a journal lead's Region command (#397). */
+let regionFocus;
 /** Titles of the leads the map's journal markers remember, as the runner sends them with the map. */
 let linkedLeadNames = {};
 /** Areas the council has reclaimed: their commission reported at the clerk (#401). */
@@ -2716,8 +2718,10 @@ function renderRegionMap(position) {
     const current = area.id === position.area;
     const x = area.position.x - width / 2, y = area.position.y - height / 2;
     const reclaimed = reclaimedAreas.has(area.id);
-    lines.push(`<rect class="region-area ${escapeMapText(area.role)}${current ? " current" : ""}${reclaimed ? " reclaimed" : ""}" x="${x}" y="${y}" width="${width}" height="${height}" rx="${area.role === "district" ? 0.8 : 2}"/>`);
+    const focused = regionFocus?.has(area.id);
+    lines.push(`<rect class="region-area ${escapeMapText(area.role)}${current ? " current" : ""}${reclaimed ? " reclaimed" : ""}${focused ? " focus" : ""}" x="${x}" y="${y}" width="${width}" height="${height}" rx="${area.role === "district" ? 0.8 : 2}"/>`);
     lines.push(`<text class="region-label" x="${area.position.x}" y="${y - 1.2}">${escapeMapText(placeName(area))}</text>`);
+    if (focused) lines.push(`<circle class="region-focus" cx="${area.position.x}" cy="${area.position.y}" r="${Math.max(width, height) * .75 + 1.5}"/>`);
     if (reclaimed) lines.push(`<text class="region-reclaimed" x="${area.position.x}" y="${y + height + 2.2}">Reclaimed</text>`);
   }
   automapSvg.innerHTML = lines.join("");
@@ -2762,6 +2766,18 @@ async function showLeadOnMap(square) {
 }
 
 /** The journal's Atlas command: close the journal, then show the plate of the lead's place (#397). */
+/** A commission lead's Region command (#397): close the journal and show its discovered places on the Region map. */
+async function showLeadOnRegion(areas) {
+  if (state.journal && !await sendToGameInTurn("j", () => Boolean(state.journal))) return;
+  if (state.journal || !state.exploration || !enhanced) return;
+  mapMode = "region";
+  mapFocus = undefined;
+  regionFocus = new Set(areas);
+  if (automap.hidden) toggleAutomap();
+  else renderAutomap();
+  closeMap.focus({ preventScroll: true });
+}
+
 async function showLeadOnAtlas(square) {
   if (state.journal && !await sendToGameInTurn("j", () => Boolean(state.journal))) return;
   if (state.journal || !state.exploration || !enhanced) return;
@@ -2862,6 +2878,7 @@ function toggleAutomap() {
     mapNotes?.close();
     mapSelection = undefined;
     mapFocus = undefined;
+    regionFocus = undefined;
   }
   mapToggle.setAttribute("aria-expanded", String(!automap.hidden));
   if (!automap.hidden) {
@@ -3476,6 +3493,10 @@ function renderJournal() {
   pendingJournalLeads = undefined;
   const marked = journalMarks;
   const squares = enhanced && state.exploration && mapLinks ? mapLinks.leadSquares(discoveredMaps) : new Map();
+  // The Region map draws discovered places that are not interiors or buildings (renderRegionMap).
+  const regionKnown = new Set([...Object.keys(discoveredMaps).map(Number), state.exploration?.area]);
+  const regionRoles = new Map((geographyModel.areas ?? []).map((area) => [area.id, area.role]));
+  const regionDrawn = (area) => regionRoles.has(area) && !["travel-window", "interior", "building"].includes(regionRoles.get(area));
   let markedFirst;
   leads.replaceChildren();
   let restoredFocus;
@@ -3522,6 +3543,18 @@ function renderJournal() {
         atlasCommand.addEventListener("click", () => void showLeadOnAtlas(square));
         item.append(atlasCommand);
       }
+    }
+    // A council commission names where it is done: Region shows those of its places the party knows.
+    const regionAreas = mapLinks?.leadRegionAreas(lead.id, regionKnown, regionDrawn) ?? [];
+    if (regionAreas.length) {
+      const region = document.createElement("button");
+      region.type = "button";
+      region.className = "lead-region";
+      region.dataset.regionLeadId = lead.id;
+      region.textContent = "Region";
+      region.setAttribute("aria-label", `Show where ${lead.title} is done on the Region map`);
+      region.addEventListener("click", () => void showLeadOnRegion(regionAreas));
+      item.append(region);
     }
     if (marked?.includes(lead.id)) {
       item.classList.add("map-linked");

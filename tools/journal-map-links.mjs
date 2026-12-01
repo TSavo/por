@@ -39,3 +39,19 @@ export function leadLine(ids, named) {
 }
 
 export const sameMap = (a, b) => Boolean(a && b) && a.area === b.area && (a.mapId ?? undefined) === (b.mapId ?? undefined);
+
+/**
+ * Where each council commission is done (#397: area clues): the areas whose own script marks the
+ * commission's objective (docs/design/phlan-restoration-flags.txt, both releases). The packet's is the
+ * outpost it goes to. The journal offers Region only for those of them the party has discovered.
+ */
+export const commissionPlaces = {
+  slums: [20], sokal: [21], rescue: [1], auction: [18], graveyard: [10], kovel: [14], river: [23],
+  zhentil: [28], lizardmen: [16], kobolds: [13], nomads: [17], gate: [9], castle: [3, 4, 5, 6, 7], bane: [24],
+};
+
+/** A commission lead's places that the Region map shows: discovered, and drawn there. */
+export function leadRegionAreas(leadId, discovered, drawn) {
+  const commission = /^commission-([a-z-]+)$/.exec(leadId ?? "")?.[1];
+  return (commissionPlaces[commission] ?? []).filter((area) => discovered.has(area) && drawn(area));
+}
