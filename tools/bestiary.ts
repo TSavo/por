@@ -63,8 +63,15 @@ export class Bestiary {
     this.battle = true;
     const actor = { offset: this.cpu.read16(segment.data, data.actor), segment: this.cpu.read16(segment.data, data.actor + 2) };
     const acting = this.sight(actor);
-    const shownAc = /\bAC\s+(-?\d+)\b/.exec(text);
-    if (acting && shownAc) {
+    // The native target panel can still show the previous actor or an aimed-at
+    // target. Associate its AC only with the creature named on that same panel.
+    const rows = Array.from({ length: 25 }, (_, i) => text.slice(i * 40, i * 40 + 40));
+    const hpRow = rows.find(row => /^\s{20,}Hitpoints \d+\s*$/.test(row));
+    const column = hpRow?.search(/\S/) ?? -1;
+    const panel = column < 0 ? [] : rows.slice(0, 24).map(row => row.slice(column).trim()).filter(Boolean);
+    const hpIndex = panel.findIndex(line => /^Hitpoints \d+$/.test(line));
+    const shownAc = /^AC (-?\d+)$/.exec(panel[hpIndex + 1] ?? "");
+    if (acting && hpIndex > 0 && panel[hpIndex - 1] === acting.name && shownAc) {
       const observation = "Seen armor class " + shownAc[1] + " on its combat panel.";
       if (!acting.observations.includes(observation)) acting.observations.push(observation);
     }
