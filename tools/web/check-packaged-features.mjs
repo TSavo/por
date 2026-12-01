@@ -12,7 +12,7 @@
 //   - Settings: Autosave No until chosen, then Yes;
 //   - the roster library's Export saves the character's file, the same native files as the roster's;
 //   - the map's Picture command saves a PNG of the Local map;
-//   - walking into the Slums keeps an autosave, and the game's Load prompt lists it on A's row.
+//   - walking into the Slums keeps an autosave, and File > Load Game's prompt lists it on A's row.
 // Evidence (screenshots, runtime.json, the map picture) goes to POR_QA_OUTPUT (out/packaged-features).
 import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -253,19 +253,26 @@ try {
     await page.press("up");
   };
   for (const heading of "NEEENNNNNNNNWWNWWWSSWWW") await step(heading);
-  // The autosave is kept on entering the Slums; the Slums' own encounters (the desktop's clock is real,
-  // so they vary) are left behind with a restart, and the game's Load prompt lists the autosave.
+  // The autosave is kept on entering the Slums. The menu's File > Load Game (what the app's menu runs)
+  // leaves the Slums' encounters behind (they vary on the desktop's real clock), after its question,
+  // and brings up the game's own Load prompt, which lists the autosave.
   await page.settle(5);
-  await restart();
-  let start = await page.text();
-  for (let i = 0; !start.includes("Load Saved Game") && i < 12; i++) start = await page.press("enter");
-  await page.press("l", /Load Which Game/);
+  const asked = [];
+  chrome.listeners.push((message) => {
+    if (message.method !== "Page.javascriptDialogOpening") return;
+    asked.push(message.params.message);
+    void chrome.command("Page.handleJavaScriptDialog", { accept: true });
+  });
+  await chrome.evaluate("window.porShell.loadGame(); true");
+  assert.match(asked.join(" "), /Leave this game and load a save\?/, "Load Game asks first, as the game is under way");
+  await chrome.until("the reload", 'typeof state === "object" && state.ready', 240);
+  await chrome.until("the game's Load prompt", "/Load Which Game:/.test(gameMenuText())", 120);
   await chrome.until("the save list", "!document.querySelector('#save-catalog').hidden", 10);
   await chrome.until("the autosave", "document.querySelector('#save-catalog .slot-autosave')", 20);
   const line = await chrome.evaluate("document.querySelector('#save-catalog .slot-autosave').textContent");
   assert.match(line, /^Autosave \d/, line);
   await chrome.screenshot(join(output, "save-list-autosave.png"));
-  pass(`walking into the Slums kept an autosave, listed at Load: "${line}"`);
+  pass(`walking into the Slums kept an autosave, listed at File > Load Game: "${line}"`);
   writeFileSync(join(output, "runtime.json"), JSON.stringify(report, null, 2) + "\n");
   console.log("Verified the newer Enhanced features in the packaged game.");
 } finally {
