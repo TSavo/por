@@ -26,6 +26,7 @@
     "verify:equipment-info": "node tools/web/check-equipment-info.mjs",
     "verify:shop-equipment": "node tools/web/check-shop-equipment.mjs",
     "verify:character-record": "node --import tsx tools/verify-character-stats.ts && node tools/web/check-character-record.mjs",
+    "verify:quick-bandage": "node tools/verify-quick-bandage.mjs",
     "verify:move-preview": "node tools/verify-move-preview.mjs && node tools/web/check-move-preview.mjs",
     "verify:item-sort": "node --import tsx tools/verify-item-sort.ts && node tools/web/check-item-sort.mjs",
     "verify:auto-join": "node --import tsx tools/verify-auto-join.ts && node tools/web/check-auto-join.mjs",
