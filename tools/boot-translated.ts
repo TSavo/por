@@ -386,6 +386,8 @@ function report(label: string, error: unknown): void {
 }
 
 let adventureLog: (() => string) | undefined;
+/** How many messages the adventure log has taken: the journal can only change when this does. */
+let adventureMessages = 0;
 let transcriptStart = 0;
 const profilePath = env.POR_JOURNAL_PROFILE;
 const updateJournal = openJournalProfile(profilePath ? gameResources : undefined);
@@ -457,6 +459,7 @@ const input = liveAt === undefined ? undefined : liveInput(liveStep, () => {
   return leads;
 }, recording, automap, Boolean(port), port?.data.pictures, narrationManifest?.units);
 const saves = input && openSaveSlots(gameResources);
+input?.setJournalStamp(() => adventureMessages);
 if (saves) input.setRosterLibrary(() => saves.rosterLibrary(files));
 if (saves) input.setSaveCatalog(() => saves.catalog(), (letter) => saves.restore(letter), (letter, text) => saves.describe(letter, text));
 const rosterClosed: DosFileClosed = (name, data, written) => {
@@ -685,6 +688,7 @@ const journalSlice = loadedSlices.find(({ index }) => index === code.eclLoop.sli
 adventureLog = (env.POR_ADVENTURE_LOG === "1" || browserSound || liveAt !== undefined || profilePath) && journalSlice
   ? observeAdventureLog(cpu, journalSlice, loadedSlices.find(({ index }) => index === code.trainerRefusedA.slice),
     (message) => {
+      adventureMessages++;
       const place = locationKindFromText(message);
       if (place) stampAutomap(place);
       // Capture the seal's state before the original menu can resolve the offer.

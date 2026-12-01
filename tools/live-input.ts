@@ -336,6 +336,11 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let explorationPosition: PresentationAnimationFrame["exploration"];
   let mappedPosition: ExploredPosition | undefined;
   let sentAutomap = -1;
+  // The journal's text grows as the game prints; the map's lead titles are sent again when it does and
+  // they changed (a commission turned in where the map did not change), #397.
+  let journalStamp: (() => number) | undefined;
+  let sentJournalStamp = -1;
+  let sentLeads = "";
   let battleCursor: number | undefined;
   let portraitCaller: number | undefined;
   let podalShopEntry: { x: number; y: number; facing: number } | undefined;
@@ -1226,10 +1231,17 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         mappedPosition = mapped;
         if (automap) {
           if (mapped) automap.record(mapped);
-          if (automap.revision !== sentAutomap) {
-            sentAutomap = automap.revision;
+          const stamp = journalStamp?.() ?? 0;
+          if (automap.revision !== sentAutomap || stamp !== sentJournalStamp) {
             const maps = automap.snapshot();
-            print(`POR_AUTOMAP ${JSON.stringify({ revision: sentAutomap, maps, leads: linkedLeads(maps, journal()) })}`);
+            const leads = linkedLeads(maps, journal());
+            const leadsText = JSON.stringify(leads);
+            if (automap.revision !== sentAutomap || leadsText !== sentLeads) {
+              sentAutomap = automap.revision;
+              print(`POR_AUTOMAP ${JSON.stringify({ revision: sentAutomap, maps, leads })}`);
+            }
+            sentJournalStamp = stamp;
+            sentLeads = leadsText;
           }
         }
         print(`POR_FRAME ${JSON.stringify({ ...state,
@@ -2121,6 +2133,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     tracked: () => trackedId,
     restoreTracked: (id: string | undefined) => { trackedId = id; },
     setRosterLibrary: (read: () => RosterCharacter[]) => { rosterLibrary = read; },
+    setJournalStamp: (read: () => number) => { journalStamp = read; },
     setSaveCatalog: (read: () => SlotSummary[], restore: (letter: string) => boolean,
       describe?: (letter: string, text: string) => boolean) => {
       saveCatalog = read;
