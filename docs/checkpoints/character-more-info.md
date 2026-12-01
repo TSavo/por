@@ -86,6 +86,9 @@ thief skills, Turn Undead by undead type, effects with durations, level drain.
   keeps the hit points lost in +0x75. Training (ovl16 2f48) and slice 22 2c43 take one level off the
   count. `characterProgress().drained` is +0x74; the sheet's Effects line ends "Drained N levels".
 - `npx tsx tools/verify-character-progress.ts` checks the count on both builds.
+- The Curate's record ships with 0xff in +0x74 and +0x75. Counts above 13 (the class tables' last
+  level) are blanks, not drains, so the sheet no longer reads "Drained 255 levels". Found by the 1.3
+  Chrome check.
 
 ## Next steps
 
