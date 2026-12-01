@@ -1347,7 +1347,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         }
       }
       spellPreparation = undefined;
-      if (awaitsKey && menu === "CASTMEMORIZESCRIBEDISPLAYRESTEXIT") {
+      if (awaitsKey && !fixPending() && menu === "CASTMEMORIZESCRIBEDISPLAYRESTEXIT") {
         const member = {offset:cpu.read16(unit.data,data.actor),segment:cpu.read16(unit.data,data.actor+2)};
         spellPreparation = openSpellPlans(cpu).view(member);
       }

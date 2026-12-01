@@ -71,6 +71,12 @@ function identity(cpu: Cpu, member: Character): string {
   return JSON.stringify([name,read(0x2e),read(0x9e)]);
 }
 
+function rosterIdentity(record: Uint8Array): string | undefined {
+  if (record.length < 0x11c || record[0]! > 15) return;
+  const name = Array.from(record.subarray(1, 1 + record[0]!)).map(value => String.fromCharCode(value)).join("");
+  return JSON.stringify([name, record[0x2e], record[0x9e]]);
+}
+
 export function openSpellPlans(cpu: Cpu) {
   const existing = stores.get(cpu);
   if (existing) return existing;
@@ -84,11 +90,16 @@ export function openSpellPlans(cpu: Cpu) {
     snapshot: (): SpellPlans => readSpellPlans(plans),
     restore: (saved: unknown) => { plans = readSpellPlans(saved); },
     adoptRosterRecord(record: Uint8Array, saved: unknown): void {
-      if (record.length < 0x11c || record[0]! > 15) return;
-      const name = Array.from(record.subarray(1, 1 + record[0]!)).map(value => String.fromCharCode(value)).join("");
-      const key = JSON.stringify([name, record[0x2e], record[0x9e]]);
+      const key = rosterIdentity(record);
+      if (key === undefined) return;
       const stored = readSpellPlans(saved)[key];
       if (plans[key] === undefined && stored) plans[key] = [...stored];
+    },
+    publishRosterRecord(record: Uint8Array): void {
+      const key = rosterIdentity(record);
+      if (key === undefined) return;
+      plans[key] ??= [];
+      persist?.(key);
     },
     view(member: Character): SpellPreparationView {
       const current = values(member);
@@ -144,6 +155,7 @@ export function openSpellPlans(cpu: Cpu) {
 type SpellPlanStore = {
   onChange(changed: (identity: string) => void): void;
   adoptRosterRecord(record: Uint8Array, saved: unknown): void;
+  publishRosterRecord(record: Uint8Array): void;
   snapshot(): SpellPlans; restore(value: unknown): void; view(member: Character): SpellPreparationView;
   remember(member: Character): void; change(member: Character,id:number,increment:boolean): boolean; replenish(target?:Character):number;
 };

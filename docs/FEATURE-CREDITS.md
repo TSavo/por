@@ -1,6 +1,6 @@
 ## Feature idea credits
 
-The Enhanced improvements tracked in #385–#388 draw on the following projects and contributors.
+The Enhanced improvements tracked in [#385](https://github.com/TSavo/por/issues/385)–[#388](https://github.com/TSavo/por/issues/388) draw on the following projects and contributors.
 
 - Remembered spell plans and automatic replenishment were inspired by retro-ware's por-go and jjanow's OpenGoldBox. OpenGoldBox also documents its stored spell sets as an idea from Gold Box Companion. [por-go](https://github.com/retro-ware/por-go), [OpenGoldBox camp care](https://github.com/jjanow/OpenGoldBox/blob/main/src/GoldBox.Client/Play/CampCare.cs), [Gold Box Companion](https://gbc.zorbus.net/)
 - Spell preparation summaries, full spell and item information, area target counts, and Lightning Bolt and Javelin previews were inspired by Talonius and the Brazen Crows Pool of Radiance project. [Brazen Crows](https://github.com/talonius/bc-pool-of-radiance)

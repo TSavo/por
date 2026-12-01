@@ -94,6 +94,7 @@ if (process.env.POR_SPELL_PLAN_PAGE) {
     assert.equal(await page.text(), before, "remembering a plan leaves the native menu and record display unchanged");
     const plan = await chrome.evaluate("state.spellPreparation");
     assert.ok(plan.spells.some(spell=>spell.usual>0), "the remembered plan has copies");
+    await chrome.evaluate('[...document.querySelectorAll("#spell-plan-content button")].find(b=>b.textContent==="Remember current spells").focus()');
     await chrome.key("f10");
     await chrome.until("Classic hides spell plan", '!enhanced && document.querySelector("#spell-preparation").hidden');
     await chrome.key("f10");
