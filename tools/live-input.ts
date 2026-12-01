@@ -6,6 +6,7 @@ import { openBestiary, type Bestiary } from "./bestiary.js";
 import { parseMapNoteCommand } from "./map-note-command.js";
 import { weaponCommand, weaponControls } from "./weapon-sets.js";
 import { autoJoin } from "./auto-join.js";
+import { characterStatistics, type CharacterRecord } from "./character-stats.js";
 import { selectedEquipmentInformation, type EquipmentInformation } from "./equipment-info.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { canInspectSpellAim, currentSpellPreview, type SpellPreviewView } from "./spell-preview.js";
@@ -255,6 +256,15 @@ function viewedProgress(cpu: Cpu): CharacterProgress | undefined {
   return member.segment ? characterProgress(cpu, member) : undefined;
 }
 
+/** The viewed character's kills and damage this campaign (#399). */
+function viewedRecord(cpu: Cpu): (CharacterRecord & { name: string }) | undefined {
+  const member = { offset: cpu.read16(unit.data, data.actor), segment: cpu.read16(unit.data, data.actor + 2) };
+  if (!member.segment) return;
+  const name = Array.from({ length: Math.min(15, cpu.read8(member.segment, member.offset)) },
+    (_, index) => String.fromCharCode(cpu.read8(member.segment, (member.offset + index + 1) & 0xffff))).join("").trim();
+  return { ...characterStatistics(cpu).of(cpu, member), name };
+}
+
 export function liveInput(startAt: number, journal: () => JournalLead[], recording?: string, automap?: Automap,
   standalone = false, pictures?: readonly PictureRecord[], narrationUnits: readonly RuntimeNarrationUnit[] = []) {
   let book: Bestiary | undefined;
@@ -286,6 +296,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let equipmentInformation: EquipmentInformation | undefined;
   let powers: PaladinPowers | undefined;
   let sheetProgress: CharacterProgress | undefined;
+  let sheetRecord: ReturnType<typeof viewedRecord>;
   /** The save slots, listed in Enhanced beside the game's Save and Load prompts (#402). */
   let saveCatalog: (() => SlotSummary[]) | undefined;
   let slotCatalog: SlotSummary[] | undefined;
@@ -1135,6 +1146,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         spellPreparation: !leads ? spellPreparation : undefined,
         paladinPowers: !leads && powers || undefined,
         characterProgress: !leads && sheetProgress || undefined,
+        characterRecord: !leads && sheetRecord || undefined,
         saveCatalog: !leads && slotCatalog || undefined,
         paladinMessage: powersMessage,
         weaponControls: weaponState,
@@ -1393,6 +1405,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
       powers = awaitsKey && menu.startsWith("VIEW:") ? paladinPowers(cpu) : undefined;
       sheetProgress = awaitsKey && menu.startsWith("VIEW:") ? viewedProgress(cpu) : undefined;
+      sheetRecord = awaitsKey && menu.startsWith("VIEW:") ? viewedRecord(cpu) : undefined;
       slotCatalog = awaitsKey && /^(?:LOAD|SAVE) ?WHICH ?GAME/.test(menu) ? saveCatalog?.() : undefined;
       // Added classes keep their lasting effects (#380): a paladin's Protection from Evil.
       if (awaitsKey && cpu.read8(unit.data, data.gameState) !== 5) {

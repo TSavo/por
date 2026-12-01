@@ -360,3 +360,14 @@
   font: 700 clamp(10px, 1.4vw, 16px) / 1.4 "Game Web Font", ui-monospace, monospace;
   letter-spacing: .06em;
 }
+/* A character's record (#399): "Record" as a game command under the portrait, and its page over the sheet. */
+[data-presentation="enhanced"] #record-command:not([hidden]) {
+  top: 52.5%; left: 70%; padding: 0 .1em; min-height: 0; border: 0; border-radius: 0;
+  color: var(--control-green); background: transparent;
+  font: 700 clamp(10px, 1.65cqw, 24px) / 1.4 "Game Web Font", ui-monospace, monospace;
+}
+[data-presentation="enhanced"] #record-command::first-letter { color: var(--control-paper); }
+[data-presentation="enhanced"] #character-record { background: var(--control-dark); color: var(--control-green); }
+[data-presentation="enhanced"] #character-record .command-label { color: var(--control-paper); }
+[data-presentation="enhanced"] #record-exit { padding: 0 .2em; min-height: 0; border: 0; background: transparent; color: var(--control-green); font: inherit; }
+[data-presentation="enhanced"] #record-exit::first-letter { color: var(--control-paper); }

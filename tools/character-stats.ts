@@ -1,0 +1,115 @@
+import type { Cpu } from "../src/cpu/machine.js";
+import { code, data, segment, type Where } from "../src/runtime/bindings.js";
+import { exeByImage } from "../src/runtime/far.js";
+import { loadedSlices } from "../src/runtime/overlay.js";
+import type { Character } from "./original-call.js";
+import { weaponCharacterKey } from "./weapon-sets.js";
+
+/**
+ * What each character has done in this campaign (#399, first part). Counted only from the game's own
+ * damage routine (START.EXE 2dc8 in 1.3, slice 25 2266 in the first release), once per call:
+ * - damage is the amount the game applies and reports ("hitting for 4 points of damage"), all of it:
+ *   a blow past zero counts in full, as the report says, and a creature fighting on at zero (the wild
+ *   boar that "stands up and grins") still takes the damage the report names;
+ * - damage taken: damage to a party member, from anything (blows, spells, traps, effects);
+ * - damage dealt: damage to a combatant of the other side while it was this character's turn in a
+ *   battle (blows, and spells, area spells included, for every target);
+ * - kills: a combatant of the other side that was Okay (status 0) before the blow and not after it
+ *   (unconscious, dying or dead), on this character's turn. Hitting one already down is no kill.
+ * Harm to one's own side, or done on the target's own turn (an effect running out), is never "dealt".
+ */
+export interface CharacterRecord { kills: number; dealt: number; taken: number }
+export type StatisticsData = { [character: string]: CharacterRecord };
+
+const hitPoints = 0x11b, status = 0x10c, team = 0x10e;
+const isCharacterKey = (key: string) => { try { const value = JSON.parse(key); return Array.isArray(value) && value.length === 3; } catch { return false; } };
+
+export class CharacterStatistics {
+  private counts: StatisticsData = {};
+  snapshot(): StatisticsData { return structuredClone(this.counts); }
+  /** A slot's counts exactly; a slot from before #399 (or none) starts every character from zero. */
+  restore(raw?: unknown): void {
+    this.counts = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+    for (const [key, value] of Object.entries(raw)) {
+      if (!isCharacterKey(key) || !value || typeof value !== "object") continue;
+      const { kills, dealt, taken } = value as { [field: string]: unknown };
+      const count = (n: unknown) => Number.isSafeInteger(n) && (n as number) >= 0 ? n as number : 0;
+      this.counts[key] = { kills: count(kills), dealt: count(dealt), taken: count(taken) };
+    }
+  }
+  of(m: Cpu, who: Character): CharacterRecord {
+    const saved = this.counts[weaponCharacterKey(m, who)];
+    return saved ? { ...saved } : { kills: 0, dealt: 0, taken: 0 };
+  }
+  /** One call of the native damage routine, from the target's state before and after it. */
+  damaged(m: Cpu, attacker: Character | undefined, target: Character, before: { hp: number; up: boolean; damage?: number; status?: number }): void {
+    const field = (who: Character, at: number) => m.read8(who.segment, (who.offset + at) & 0xffff);
+    const lost = before.damage ?? Math.max(0, before.hp - field(target, hitPoints));
+    const down = before.up && field(target, status) !== 0;
+    const counted: string[] = [];
+    if (field(target, team) === 0 && lost) { this.add(m, target, "taken", lost); counted.push("taken"); }
+    const credited = attacker && m.read8(segment.data, data.gameState) === 5 &&
+      !(attacker.segment === target.segment && attacker.offset === target.offset) &&
+      field(attacker, team) === 0 && field(target, team) !== 0;
+    if (credited && lost) { this.add(m, attacker, "dealt", lost); counted.push("dealt"); }
+    if (credited && down) { this.add(m, attacker, "kills", 1); counted.push("kill"); }
+    if (process.env.POR_TRACE_STATISTICS === "1") {
+      console.error(`POR_STATISTICS ${JSON.stringify({ attacker: attacker && nameOf(m, attacker), target: nameOf(m, target), damage: before.damage, hp: [before.hp, field(target, hitPoints)], status: [before.status, field(target, status)], lost, down, counted })}`);
+    }
+  }
+  private add(m: Cpu, who: Character, field: keyof CharacterRecord, amount: number) {
+    const key = weaponCharacterKey(m, who);
+    const record = (this.counts[key] ??= { kills: 0, dealt: 0, taken: 0 });
+    record[field] += amount;
+  }
+}
+
+function nameOf(m: Cpu, who: Character): string {
+  return Array.from({ length: Math.min(15, m.read8(who.segment, who.offset)) },
+    (_, index) => String.fromCharCode(m.read8(who.segment, (who.offset + index + 1) & 0xffff))).join("").trim();
+}
+
+const stores = new WeakMap<Cpu, CharacterStatistics>();
+export function characterStatistics(cpu: Cpu): CharacterStatistics {
+  let store = stores.get(cpu);
+  if (!store) stores.set(cpu, store = new CharacterStatistics());
+  return store;
+}
+
+let paused = false;
+/** Run `work` (a developer's win, which calls the damage routine for every hostile) without counting it. */
+export function withoutStatistics<T>(work: () => T): T {
+  const was = paused;
+  paused = true;
+  try { return work(); } finally { paused = was; }
+}
+
+/** Count around the game's own damage routine: it runs unchanged, and nothing is written to the game. */
+export function installCharacterStatistics(cpu: Cpu): void {
+  const where = code.damageCombatant as Where;
+  const replace = (wrap: (original: (m: Cpu) => void) => (m: Cpu) => void) => {
+    if ("segment" in where) {
+      const original = exeByImage.get(where.at);
+      if (original && !(original as { statistics?: boolean }).statistics) exeByImage.set(where.at, marked(wrap(original)));
+      return;
+    }
+    const slice = loadedSlices.find(({ index }) => index === where.slice);
+    const original = slice?.procs.get(where.at);
+    if (slice && original && !(original as { statistics?: boolean }).statistics) {
+      slice.procs = new Map(slice.procs);
+      slice.procs.set(where.at, marked(wrap(original)));
+    }
+  };
+  const marked = (fn: (m: Cpu) => void) => Object.assign(fn, { statistics: true });
+  replace((original) => (m) => {
+    // Pascal far call: return address, then the damage byte, then the target's far pointer.
+    const target = { offset: m.read16(m.ss, (m.sp + 6) & 0xffff), segment: m.read16(m.ss, (m.sp + 8) & 0xffff) };
+    const actor = { offset: m.read16(segment.data, data.actor), segment: m.read16(segment.data, data.actor + 2) };
+    const hp = m.read8(target.segment, (target.offset + hitPoints) & 0xffff), damage = m.read8(m.ss, (m.sp + 4) & 0xffff);
+    const statusBefore = m.read8(target.segment, (target.offset + status) & 0xffff), up = statusBefore === 0;
+    original(m);
+    if (m !== cpu || paused) return;
+    characterStatistics(m).damaged(m, actor.segment ? actor : undefined, target, { hp, up, damage, status: statusBefore });
+  });
+}
