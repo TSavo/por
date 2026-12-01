@@ -8,6 +8,7 @@ import { weaponCommand, weaponControls } from "./weapon-sets.js";
 import { autoJoin } from "./auto-join.js";
 import { canSortItems, sortItems } from "./item-sort.js";
 import { setQuickBandage } from "./quick-bandage.js";
+import { setAiRouting } from "./ai-routing.js";
 import { characterStatistics, type CharacterRecord } from "./character-stats.js";
 import { selectedEquipmentInformation, type EquipmentInformation } from "./equipment-info.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
@@ -185,6 +186,7 @@ function readCommand(): string | undefined {
   if (!told) return line;
   toldPresentation = told[1];
   setQuickBandage(toldPresentation === "enhanced" && env.POR_QUICK_BANDAGE !== "off");
+  setAiRouting(toldPresentation === "enhanced" && env.POR_AI_ROUTING !== "off");
   return told[2] ?? ":presentation";
 }
 

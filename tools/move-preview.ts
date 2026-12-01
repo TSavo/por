@@ -1,8 +1,9 @@
-import { Cpu } from "../src/cpu/machine.js";
+import type { Cpu } from "../src/cpu/machine.js";
 import { code, data, segment } from "../src/runtime/bindings.js";
 import { withFarStatePreserved } from "../src/runtime/far.js";
 import { nativeFrame } from "./native-stack.js";
 import { callOriginal } from "./original-call.js";
+import { arenaHeight, arenaWidth, combatIndex, combatSquare, stepQuery, type Combatant } from "./combat-step-query.js";
 
 /**
  * Where the combatant whose Move this is could still step this turn (#408, read-only reachability).
@@ -27,8 +28,6 @@ export interface MovePreviewView {
   from: [number, number];
 }
 
-const width = 50, height = 25;
-
 export function currentMovePreview(cpu: Cpu): MovePreviewView | undefined {
   if (cpu.read8(segment.data, data.gameState) !== 5) return;
   const loop = nativeFrame(cpu, code.combatMoveLoop);
@@ -36,29 +35,17 @@ export function currentMovePreview(cpu: Cpu): MovePreviewView | undefined {
   const actor = { offset: cpu.read16(cpu.ss, loop + 0xa), segment: cpu.read16(cpu.ss, loop + 0xc) };
   const combat = { offset: cpu.read16(actor.segment, (actor.offset + 0x108) & 0xffff), segment: cpu.read16(actor.segment, (actor.offset + 0x10a) & 0xffff) };
   const moves = cpu.read8(combat.segment, (combat.offset + 6) & 0xffff);
-  let index = 0;
-  for (let row = 1; row <= 72 && !index; row++) {
-    if (cpu.read16(segment.data, data.combatCreatures + row * 4) === actor.offset &&
-        cpu.read16(segment.data, data.combatCreatures + row * 4 + 2) === actor.segment) index = row;
-  }
+  const index = combatIndex(cpu, actor);
   const arenaOffset = cpu.read16(segment.data, data.combatArena), arenaSegment = cpu.read16(segment.data, data.combatArena + 2);
   if (!index || (!arenaOffset && !arenaSegment)) return;
   const viewportOrigin: [number, number] = [cpu.read8(arenaSegment, arenaOffset + 2), cpu.read8(arenaSegment, arenaOffset + 3)];
-  const location = data.combatLocations + index * 4;
-  const start: [number, number] = [cpu.read8(segment.data, location), cpu.read8(segment.data, location + 1)];
-  return { ...reachable(cpu, actor, location, start, moves), viewportOrigin, moves, from: start };
+  const start = combatSquare(cpu, index);
+  return { ...reachable(cpu, actor, index, start, moves), viewportOrigin, moves, from: start };
 }
 
-function reachable(cpu: Cpu, actor: { segment: number; offset: number }, location: number, start: [number, number], moves: number): { cells: [number, number][]; via: [number, number][] } {
-  const query = new Cpu();
-  query.mem.set(cpu.mem);
-  for (const key of ["ax", "bx", "cx", "dx", "si", "di", "bp", "sp", "cs", "ds", "ss", "es", "ip"] as const) query[key] = cpu[key];
-  query.stepBudget = 5_000_000;
-  // Two bytes the probe fills, well below the live stack.
-  const scratch = (query.sp - 0x400) & 0xffff;
-  query.sp = (scratch - 0x10) & 0xffff;
-  const signed = (value: number) => (value << 24) >> 24;
-  const place = (x: number, y: number) => { query.write8(segment.data, location, x); query.write8(segment.data, location + 1, y); };
+function reachable(cpu: Cpu, actor: Combatant, row: number, start: [number, number], moves: number): { cells: [number, number][]; via: [number, number][] } {
+  const { query, place, probe, cost } = stepQuery(cpu, actor, row);
+  const width = arenaWidth, height = arenaHeight;
   // The enemies next to the combatant standing on (x, y), by the game's own list.
   const adjacent = new Map<number, number[]>();
   const enemiesAt = (x: number, y: number) => {
@@ -88,12 +75,8 @@ function reachable(cpu: Cpu, actor: { segment: number; offset: number }, locatio
       for (let direction = 0; direction < 8; direction++) {
         const step = direction & 1 ? 3 : 2;
         if (step > left) continue;
-        place(x, y);
-        callOriginal(query, code.combatStepProbe, [actor.segment, actor.offset, direction, query.ss, scratch, query.ss, scratch + 1]);
-        const occupant = query.read8(query.ss, scratch), terrain = query.read8(query.ss, scratch + 1);
-        if (occupant || !terrain || query.read8(segment.data, data.terrainCost + terrain * 4) > left) continue;
-        const nx = x + signed(query.read8(segment.data, data.stepDeltaX + direction));
-        const ny = y + signed(query.read8(segment.data, data.stepDeltaY + direction));
+        const { occupant, terrain, to: [nx, ny] } = probe(x, y, direction);
+        if (occupant || !terrain || cost(terrain) > left) continue;
         if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
         const after = enemiesAt(nx, ny);
         const reached = { left: left - step, drawn: drawn + before.filter((enemy) => !after.includes(enemy)).length };

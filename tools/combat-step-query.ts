@@ -1,0 +1,58 @@
+import { Cpu } from "../src/cpu/machine.js";
+import { code, data, segment } from "../src/runtime/bindings.js";
+import { callOriginal } from "./original-call.js";
+
+/** A far pointer to a combatant's character record. */
+export interface Combatant { segment: number; offset: number }
+
+/** The combat arena's size in squares, as the move searches use it. */
+export const arenaWidth = 50, arenaHeight = 25;
+
+/** The combatant's row in the combat list (`data.combatCreatures`, from 1), or 0. */
+export function combatIndex(cpu: Cpu, who: Combatant): number {
+  for (let row = 1; row <= 72; row++) {
+    if (cpu.read16(segment.data, data.combatCreatures + row * 4) === who.offset &&
+        cpu.read16(segment.data, data.combatCreatures + row * 4 + 2) === who.segment) return row;
+  }
+  return 0;
+}
+
+/** Where the combatant in `row` of the combat list stands. */
+export function combatSquare(cpu: Cpu, row: number): [number, number] {
+  const location = data.combatLocations + row * 4;
+  return [cpu.read8(segment.data, location), cpu.read8(segment.data, location + 1)];
+}
+
+/**
+ * Asks the game's own step probe (slice 31 0cb9 / slice 32 0cb9) what a step from any square meets, in a
+ * copy of memory: the live game, its dice and its turn are untouched. Moving the combatant for a
+ * question only moves it in the copy. Run the questions inside `withFarStatePreserved`.
+ */
+export function stepQuery(cpu: Cpu, actor: Combatant, row: number) {
+  const query = new Cpu();
+  query.mem.set(cpu.mem);
+  for (const key of ["ax", "bx", "cx", "dx", "si", "di", "bp", "sp", "cs", "ds", "ss", "es", "ip"] as const) query[key] = cpu[key];
+  query.stepBudget = 5_000_000;
+  // Two bytes the probe fills, well below the live stack.
+  const scratch = (query.sp - 0x400) & 0xffff;
+  query.sp = (scratch - 0x10) & 0xffff;
+  const location = data.combatLocations + row * 4;
+  const signed = (value: number) => (value << 24) >> 24;
+  const place = (x: number, y: number) => { query.write8(segment.data, location, x); query.write8(segment.data, location + 1, y); };
+  return {
+    query,
+    place,
+    /** One step from (x, y): the combatant in the way (its row, or 0), the costliest terrain there (0: the edge), where it lands. */
+    probe(x: number, y: number, direction: number) {
+      place(x, y);
+      callOriginal(query, code.combatStepProbe, [actor.segment, actor.offset, direction, query.ss, scratch, query.ss, scratch + 1]);
+      return {
+        occupant: query.read8(query.ss, scratch),
+        terrain: query.read8(query.ss, scratch + 1),
+        to: [x + signed(query.read8(segment.data, data.stepDeltaX + direction)), y + signed(query.read8(segment.data, data.stepDeltaY + direction))] as [number, number],
+      };
+    },
+    /** What the terrain costs to enter, by the game's table (`data.terrainCost`). */
+    cost: (terrain: number) => query.read8(segment.data, data.terrainCost + terrain * 4),
+  };
+}

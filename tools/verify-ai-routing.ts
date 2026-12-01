@@ -1,0 +1,140 @@
+// npx tsx tools/verify-ai-routing.ts   (npm run verify:ai-routing; POR_GAMEDATA names the game)
+//
+// Routing for computer-run combatants (#403) on a hand-built arena, asking the game's own step probe:
+// a U-shaped wall between a combatant and its target, a closed room, a crowd in the way, and a gap too
+// narrow for a large creature. The game's own direction (slice 13 263d / 261b) walks into the wall;
+// the route goes around it, every step legal, and asking leaves the game's memory untouched.
+import assert from "node:assert/strict";
+import { Cpu } from "../src/cpu/machine.js";
+import { code, data, loadTranslation, segment } from "../src/runtime/bindings.js";
+import { installImage } from "../src/runtime/overlay.js";
+import { routeDirection } from "./ai-routing.js";
+import { gameProgram, readGameFile, requireBrowserGameRoot } from "./gamedata.js";
+import { callOriginal } from "./original-call.js";
+
+const root = requireBrowserGameRoot();
+const overlays = readGameFile(root, "GAME.OVR");
+const version = await loadTranslation(overlays);
+const cpu = new Cpu();
+installImage(cpu, gameProgram(root), overlays);
+cpu.ss = 0x8000; cpu.sp = 0xfffe; cpu.ds = segment.data;
+const arena = 0x6000, floor = 5, wall = 1;
+const dx = [0, 1, 1, 1, 0, -1, -1, -1], dy = [-1, -1, 0, 1, 1, 1, 0, -1];
+const who = (row: number) => ({ segment: 0x7000 + row * 0x20, offset: 0 });
+
+function scene(map: string[], sizes: Record<string, number> = {}) {
+  cpu.write8(segment.data, data.gameState, 5);
+  cpu.write16(segment.data, data.combatArena, 0);
+  cpu.write16(segment.data, data.combatArena + 2, arena);
+  cpu.mem.fill(floor, cpu.linear(arena, 7), cpu.linear(arena, 7) + 1250);
+  cpu.mem.fill(0, cpu.linear(segment.data, data.combatOccupancy), cpu.linear(segment.data, data.combatOccupancy) + 1250);
+  for (let row = 1; row <= 72; row++) {
+    cpu.write16(segment.data, data.combatCreatures + row * 4, 0);
+    cpu.write16(segment.data, data.combatCreatures + row * 4 + 2, 0);
+  }
+  let next = 3;
+  const rows: Record<string, number> = {};
+  // A wall row that reaches the map's edge goes on to the arena's edge.
+  map.forEach((line, y) => {
+    if (line.startsWith("#")) for (let x = 0; x < 10; x++) cpu.write8(arena, 7 + (y + 5) * 50 + x, wall);
+    if (line.endsWith("#")) for (let x = 10 + line.length; x < 50; x++) cpu.write8(arena, 7 + (y + 5) * 50 + x, wall);
+  });
+  map.forEach((line, y) => [...line].forEach((cell, x) => {
+    if (cell === "#") cpu.write8(arena, 7 + (y + 5) * 50 + x + 10, wall);
+    if (cell === ".") return;
+    if (cell === "#") return;
+    const row = cell === "A" ? 1 : cell === "T" ? 2 : next++;
+    rows[cell] = row;
+    const { segment: record } = who(row);
+    cpu.write16(segment.data, data.combatCreatures + row * 4, 0);
+    cpu.write16(segment.data, data.combatCreatures + row * 4 + 2, record);
+    cpu.write8(segment.data, data.combatLocations + row * 4, x + 10);
+    cpu.write8(segment.data, data.combatLocations + row * 4 + 1, y + 5);
+    cpu.write8(segment.data, data.combatLocations + row * 4 + 3, sizes[cell] ?? 1);
+    cpu.write8(record, 0x10e, cell === "T" ? 0 : 1);
+    cpu.write8(segment.data, data.combatOccupancy + (y + 5) * 50 + x + 10, row);
+  }));
+  return rows;
+}
+const at = (row: number) => [cpu.read8(segment.data, data.combatLocations + row * 4), cpu.read8(segment.data, data.combatLocations + row * 4 + 1)];
+const greedy = () => callOriginal(cpu, code.aiFacing, [who(1).segment, who(1).offset, who(2).segment, who(2).offset]) & 0xff;
+const wallAt = (x: number, y: number) => cpu.read8(arena, 7 + y * 50 + x) === wall;
+
+/** Walk the actor along the route until it stands next to the target; the squares it crossed. */
+function walk(limit = 40): [number, number][] {
+  const crossed: [number, number][] = [];
+  for (let step = 0; step < limit; step++) {
+    const before = cpu.mem.slice();
+    const direction = routeDirection(cpu, who(1), who(2));
+    assert.deepEqual(cpu.mem, before, "asking for a route leaves the game's memory untouched");
+    if (direction === undefined) return crossed;
+    const [x, y] = at(1);
+    const square: [number, number] = [x! + dx[direction]!, y! + dy[direction]!];
+    assert.ok(!wallAt(...square), `step ${step} walks into a wall at ${square}`);
+    cpu.write8(segment.data, data.combatLocations + 4, square[0]);
+    cpu.write8(segment.data, data.combatLocations + 5, square[1]);
+    crossed.push(square);
+  }
+  throw new Error("the route never arrives");
+}
+const adjacent = () => { const [ax, ay] = at(1), [tx, ty] = at(2); return Math.max(Math.abs(ax! - tx!), Math.abs(ay! - ty!)) === 1; };
+
+// A U-shaped wall opening away from the target: straight ahead is the wall's floor.
+scene([
+  ".....T.....",
+  "...........",
+  "...........",
+  "...#####...",
+  "...#...#...",
+  "...#.A.#...",
+  "...#...#...",
+  "...........",
+]);
+assert.equal(greedy(), 0, "the game's own direction is straight at the target, into the wall");
+assert.notEqual(routeDirection(cpu, who(1), who(2)), 0, "the route does not walk into the wall");
+const around = walk();
+assert.ok(adjacent(), "the route arrives next to the target");
+assert.ok(around.length <= 9, `the route is short: ${around.length} steps`);
+console.log(`${version}: U-shaped wall: the game's own way walks into it; the route goes around in ${around.length} steps`);
+
+// A closed room: no route, and the game's own direction stands.
+scene([
+  ".......",
+  ".#####.",
+  ".#.A.#.",
+  ".#####.",
+  ".......",
+  "...T...",
+]);
+assert.equal(routeDirection(cpu, who(1), who(2)), undefined, "no route out of a closed room");
+console.log(`${version}: closed room: no route, the game's own direction stands`);
+
+// A crowd in the way: occupied squares are walked around, not through.
+scene([
+  "...T...",
+  ".......",
+  ".bcdef.",
+  "...A...",
+]);
+const crowd = walk();
+assert.ok(adjacent(), "the route arrives next to the target past the crowd");
+for (const row of [3, 4, 5, 6, 7]) assert.ok(!crowd.some(([x, y]) => x === at(row)[0] && y === at(row)[1]), "never through another combatant");
+console.log(`${version}: crowd: around the others in ${crowd.length} steps`);
+
+// A large creature does not squeeze through a gap only a small one fits.
+const narrow = [
+  "..........",
+  "....T.....",
+  "..........",
+  "####.#####",
+  "..........",
+  "....A.....",
+];
+scene(narrow);
+const small = walk();
+assert.ok(small.some(([x, y]) => x === 14 && y === 8), "a small combatant takes the gap");
+scene(narrow, { A: 4 });
+const large = routeDirection(cpu, who(1), who(2));
+assert.equal(large, undefined, "a large creature finds no route through a one-square gap");
+console.log(`${version}: one-square gap: a small combatant takes it, a large one finds no route`);
+console.log("Verified routing for computer-run combatants against the game's own step probe.");

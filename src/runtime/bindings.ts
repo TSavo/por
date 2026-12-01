@@ -73,6 +73,8 @@ export const data = resolve({
   itemSlotKinds: { "1.0": 0x54e0, "1.3": 0x5582 },
   /** Native combat area-query inputs and result lists; index zero is unused. */
   combatArena: { "1.0": 0x6674, "1.3": 0x6716 },
+  /** Who stands on each arena square (50 by 25, the combat list row, 0 for none), as the step probe reads it. */
+  combatOccupancy: { "1.0": 0x6039, "1.3": 0x60db },
   areaTargetCount: { "1.0": 0x6678, "1.3": 0x671a },
   areaTargetRows: { "1.0": 0x6676, "1.3": 0x6718 },
   combatCreatures: { "1.0": 0x6517, "1.3": 0x65b9 },
@@ -502,6 +504,13 @@ export const code = resolve({
    * list before and after the step.
    */
   adjacentEnemies: { "1.0": { slice: 25, at: 0x246d }, "1.3": { segment: 0xba, at: 0x2fd3 } },
+  /**
+   * The direction from a combatant toward another (actor far, target far): AL 0-7. The computer's AI
+   * step (slice 9 07f2 in 1.3, 07e8 in the first release) asks it which way its locked target lies.
+   */
+  aiFacing: { "1.0": { slice: 13, at: 0x261b }, "1.3": { slice: 13, at: 0x263d } },
+  /** Where `aiFacing` returns to inside the AI step: only that call is routed (#403). */
+  aiStepFacingReturn: { "1.0": { slice: 9, at: 0x8c0 }, "1.3": { slice: 9, at: 0x8c2 } },
   /** A combatant's own Move loop: the combatant's far pointer at bp+0xa (#408). */
   combatMoveLoop: { "1.0": { slice: 8, at: 0x9c3, end: 0xd30 }, "1.3": { slice: 8, at: 0x9df, end: 0xd45 } },
   /**
