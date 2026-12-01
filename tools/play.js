@@ -2538,6 +2538,7 @@ async function showScreen(retryEnhanced = true) {
 function renderBestiary() {
   const list = document.querySelector("#bestiary-entries");
   const book = state.bestiary;
+  document.querySelector("#bestiary-status").textContent = state.partyRefusal ?? "";
   const entries = book?.entries ?? [];
   document.querySelector("#bestiary-empty").hidden = entries.length > 0;
   list.replaceChildren(...entries.map(entry => {

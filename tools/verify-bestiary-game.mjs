@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from "node:fs";
 import { saveGame, loadParty } from "./acceptance/party.mjs";
 import { exploring } from "./acceptance/harness.mjs";
 import { makeCamp } from "./acceptance/party-care.mjs";
@@ -46,6 +46,10 @@ try {
   location[0x3201] = 3; location[0x3202] = 4; location[0x3203] = 4;
   relocated.data = location.toString("base64");
   writeFileSync(file, JSON.stringify(relocated));
+  if (process.env.POR_BESTIARY_KEEP) {
+    mkdirSync(process.env.POR_BESTIARY_KEEP, { recursive: true });
+    copyFileSync(file, process.env.POR_BESTIARY_KEEP + "/I.json");
+  }
   const teller = await loadParty({ seconds: 300 }, game.saves, "I");
   try {
     await teller.press("up");
