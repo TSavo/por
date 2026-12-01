@@ -6,6 +6,12 @@ player, no checkout, no npm and no tsx. It is an Electron app: the main process 
 loose files (#229) to the window, and the game runs in that window as the browser build does
 (`npm run play`, the engine in a Web Worker).
 
+## Feature credits in release notes
+
+The release workflow appends [feature idea credits](FEATURE-CREDITS.md) to the published GitHub release notes.
+The [changelog](../CHANGELOG.md) records the same contributors alongside the improvements in development.
+Keep these credits when editing or replacing generated release notes.
+
 ## Build
 
 On a Mac, from a checkout with `npm ci` done:
