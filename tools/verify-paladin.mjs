@@ -8,7 +8,8 @@
 //     points no more than a d10 and the Constitution bonus;
 //   - Modify's Max brings the paladin's Strength to 18(00) (18/100), as a fighter's (the fighter's 18/xx rule
 //     counts the paladin, #380).
-import { addToParty, fullSheet, modifyToMaximum } from "./acceptance/party.mjs";
+import { fileURLToPath } from "node:url";
+import { addToParty, createCharacter, fullSheet, modifyToMaximum } from "./acceptance/party.mjs";
 import { startGame } from "./acceptance/harness.mjs";
 
 const env = { POR_GAME_SOURCE: process.env.POR_GAME_SOURCE ?? "original" };
@@ -72,7 +73,7 @@ try {
 if (process.env.POR_PALADIN_TRAINING !== "off") {
   const { loadParty } = await import("./acceptance/party.mjs");
   const { train } = await import("./acceptance/party-care.mjs");
-  const fixture = new URL("../qa/fixtures/paladin-at-gate/", import.meta.url).pathname;
+  const fixture = fileURLToPath(new URL("../qa/fixtures/paladin-at-gate/", import.meta.url));
   const trainee = await loadParty({ env: { ...env, POR_TRACE_CLASS_RULES: "1" }, seconds: 1200 }, fixture, "H");
   try {
     // Protection from Evil, with no end, on each paladin from the first prompt after the load.
@@ -128,7 +129,7 @@ if (process.env.POR_PALADIN_POWERS !== "off") {
   const { execFileSync } = await import("node:child_process");
   const { loadParty, saveGame } = await import("./acceptance/party.mjs");
   const { makeCamp } = await import("./acceptance/party-care.mjs");
-  const fixture = new URL("../qa/fixtures/paladin-at-gate/", import.meta.url).pathname;
+  const fixture = fileURLToPath(new URL("../qa/fixtures/paladin-at-gate/", import.meta.url));
   const kept = mkdtempSync(join(tmpdir(), "por-paladin-powers-"));
   const viewElspeth = async (game) => {
     await game.viewSheet("ELSPETH");
@@ -188,7 +189,7 @@ if (process.env.POR_PALADIN_PARTY !== "off") {
   const { cpSync, mkdtempSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
-  const roster = new URL("../qa/fixtures/paladin-roster/roster.json", import.meta.url).pathname;
+  const roster = fileURLToPath(new URL("../qa/fixtures/paladin-roster/roster.json", import.meta.url));
   const tryAdd = async (game, name) => {
     await game.selectLine(new RegExp(`^${name}$`));
     const before = game.reported().length;
@@ -203,6 +204,10 @@ if (process.env.POR_PALADIN_PARTY !== "off") {
     const game = await startGame({ pregen: false, saves, env, seconds: 600 });
     try {
       for (let presses = 0; !/Add Character to Party/.test(game.text()) && presses < 12; presses++) await game.press("enter", undefined, "", { mayChangeNothing: true });
+      if (first === "FINN") {
+        await game.send(":presentation enhanced");
+        await createCharacter(game, { name: "ROWE", gender: "Female", race: "Human", classes: "Paladin", alignment: "Lawful Good" });
+      }
       await game.press("a", /Add a character: Add Exit\s*$/, "A opens the list of characters to add.");
       const one = await tryAdd(game, first);
       if (!one.added) game.fail(`${first} was not added to an empty party.`);
@@ -211,6 +216,10 @@ if (process.env.POR_PALADIN_PARTY !== "off") {
       if (first === "ELSPETH") {
         const three = await tryAdd(game, "BRENNAN");
         if (!three.added) game.fail("BRENNAN (Lawful Good) was not added beside the paladin.");
+      }
+      if (first === "FINN") {
+        const newlyCreated = await tryAdd(game, "ROWE");
+        if (newlyCreated.added || newlyCreated.rule !== expected) game.fail("A paladin created during this session joined an evil party.");
       }
       console.log(`With ${first} in the party, Add refuses ${second}: "${two.rule}".`);
     } finally {

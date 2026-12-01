@@ -1,8 +1,9 @@
 // Ready a paladin's equipment, then use it in the Training Hall arena after a presentation switch.
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { loadParty, selectMember } from "./acceptance/party.mjs";
 
-const fixture = new URL("../qa/fixtures/paladin-at-gate/", import.meta.url).pathname;
+const fixture = fileURLToPath(new URL("../qa/fixtures/paladin-at-gate/", import.meta.url));
 const game = await loadParty({ seconds: 600 }, fixture, "H");
 try {
   await game.send(":presentation enhanced");
