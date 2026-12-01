@@ -50,15 +50,8 @@ Done, on the branch, PR open for review:
   Exit` command line. The note editor is part of that pane: `Label:`/`Note:` input lines and a
   `Note: Save Remove Exit` line that replaces the map's command line while editing.
 
-- Audit done (`bolted-on-ui-audit.md` in project files). Items 1–2 done on this branch: in Enhanced
-  the page header is a native command strip above the frame (title hidden visually) and the status
-  line is a native strip below it (enhanced-controls.css). Electron already hides both.
-
 ### Next steps
-- Audit items 3–7: Settings pane, Moonsea travel map + Phlan destinations, browser dialogs,
-  code wheel, character helpers. (This session can push only to this branch, so they stack on PR #409
-  unless the owner wants separate branches.)
-- Old next step: audit the other existing features for bolted-on UI (page header buttons Settings/Journal/Map/
+- Audit the other existing features for bolted-on UI (page header buttons Settings/Journal/Map/
   Enhanced display, settings panel, code wheel frame, original-files dialog, etc.) and list them
   for the owner.
 - Packaged Electron check of the editor (`check-packaged-qol.mjs` pattern) not yet run.
