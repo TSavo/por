@@ -77,7 +77,15 @@ for (const [caption, expected] of [
   assert.deepEqual(matching.map(line => line.id), [`por.voice.class-${expected}`]);
   const line = matching[0]!;
   assert.equal(line.status, "recorded");
-  assert.equal(readFileSync(resolve(directory, line.file.replace(/\.mp3$/, ".txt")), "utf8").trim(), line.subtitle);
+  const asset = resolve(directory, line.file);
+  assert.equal(readFileSync(asset.replace(/\.mp3$/, ".txt"), "utf8").trim(), line.subtitle);
+  const receipt = JSON.parse(readFileSync(asset.replace(/\.mp3$/, ".generation.json"), "utf8"));
+  assert.equal(receipt.provider, narratorDesign.production?.provider);
+  assert.equal(receipt.model, narratorDesign.production?.model);
+  assert.equal(receipt.voiceId, narratorDesign.selection.savedVoiceId);
+  assert.equal(receipt.audioSha256, createHash("sha256").update(readFileSync(asset)).digest("hex"));
+  const words = (text: string) => text.toLowerCase().match(/[a-z0-9']+/g);
+  assert.deepEqual(words(receipt.heardByWhisper), words(line.subtitle), `Spoken words for ${line.file}`);
 }
 assert.equal(inventory.enhancedOnly, true);
 assert.equal(inventory.lineCount, inventory.lines.length);

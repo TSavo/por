@@ -59,7 +59,7 @@
       "classResponse": " feels better.",
       "speaker": "narrator",
       "subtitle": "Your companion feels better.",
-      "status": "awaiting-recording"
+      "status": "recorded"
     },
     {
       "id": "por.voice.class-unaffected",
@@ -68,7 +68,7 @@
       "classResponse": " is unaffected.",
       "speaker": "narrator",
       "subtitle": "Your companion is unaffected.",
-      "status": "awaiting-recording"
+      "status": "recorded"
     },
     {
       "id": "por.voice.class-healthy",
@@ -77,7 +77,7 @@
       "classResponse": " is not diseased.",
       "speaker": "narrator",
       "subtitle": "Your companion is not diseased.",
-      "status": "awaiting-recording"
+      "status": "recorded"
     },
     {
       "id": "por.voice.class-cured",
@@ -86,7 +86,7 @@
       "classResponse": " is cured of disease.",
       "speaker": "narrator",
       "subtitle": "Your companion is cured of disease.",
-      "status": "awaiting-recording"
+      "status": "recorded"
     },
     {
       "id": "por.voice.class-refuse-evil-party",
@@ -95,7 +95,7 @@
       "classResponse": "Paladins do not join with evil scum.",
       "speaker": "narrator",
       "subtitle": "Paladins do not join with evil scum.",
-      "status": "awaiting-recording"
+      "status": "recorded"
     },
     {
       "id": "por.voice.class-refuse-evil-member",
@@ -104,7 +104,7 @@
       "classResponse": " will tolerate no evil!",
       "speaker": "narrator",
       "subtitle": "The paladin will tolerate no evil!",
-      "status": "awaiting-recording"
+      "status": "recorded"
     },
     {
       "id": "por.voice.class-ranger-limit",
@@ -113,7 +113,7 @@
       "classResponse": "Too many rangers in party.",
       "speaker": "narrator",
       "subtitle": "Too many rangers in party.",
-      "status": "awaiting-recording"
+      "status": "recorded"
     }
   ],
   "retired": "The nine text-matched lines (Rolf's eight tour passages and the temple healing question) were removed on 2026-11-21. Every one is also a script-keyed narration unit in voice-master-manifest.json, and the page played both: the passage was read twice, or the second cut the first off. Narration now has one source, the master manifest."

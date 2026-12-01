@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "provider": "ElevenLabs",
+  "model": "eleven_v4",
+  "voiceId": "9UwacDmdjpXy5tUGJhDA",
+  "textSha256": "a27b91b6195cfaa6ef7b8cb969ec9cd54ab930826838052e6f6650cd94dd7c40",
+  "audioSha256": "4d2f407e0bdcbdfb671055149d8bc80519ab4719d1a2833552be985297ade992",
+  "bytes": 43510,
+  "directionSent": "reassuring, matter-of-fact",
+  "heardByWhisper": "Your companion is not diseased.",
+  "generatedAt": "2026-12-01T04:45:00.763Z"
+}

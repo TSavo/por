@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "provider": "ElevenLabs",
+  "model": "eleven_v4",
+  "voiceId": "9UwacDmdjpXy5tUGJhDA",
+  "textSha256": "a98b1cea1daae6779ad553bf420a602c203371552c3ca98e9201fa4991132014",
+  "audioSha256": "05c9d395d8c771ecb7996773b88dab22bf9e71c791cc632140b68450a1bc8187",
+  "bytes": 44764,
+  "directionSent": "firm, emphatic",
+  "heardByWhisper": "The paladin will tolerate no evil!",
+  "generatedAt": "2026-12-01T04:46:14.301Z"
+}
