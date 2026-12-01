@@ -29,6 +29,9 @@
     #spell-preparation td, #spell-preparation th { padding: .2rem .35rem; text-align: left; }
     #spell-preparation button { padding: .15rem .4rem; }
     #weapon-controls:not([hidden]) { position:absolute; z-index:2; bottom:8%; right:.5rem; display:flex; flex-wrap:wrap; gap:.25rem; max-width:70%; }
+    #spell-preview-cells { position:absolute; left:2.5%; top:4%; width:55%; height:88%; pointer-events:none; z-index:2; }
+    #spell-information { padding: .6rem; background: #141414; }
+    #spell-information p { margin: .35rem 0; }
     #paladin-powers:not([hidden]) {
       position: absolute; z-index: 1; right: .5rem; bottom: 6%; display: flex; flex-wrap: wrap; gap: .3rem;
       max-width: 60%; justify-content: flex-end; font-size: clamp(.7rem, 2.2cqi, .9rem);
@@ -367,6 +370,13 @@
       </fieldset>
     </section>
     <div id="play">
+      <section id="spell-information" aria-label="Spell information" hidden>
+        <p id="spell-summary"></p><button id="spell-info-toggle" type="button" aria-keyshortcuts="I">Info</button>
+        <section id="spell-info-page" role="dialog" aria-label="Spell information" hidden>
+          <div id="spell-info-content"></div><button id="spell-info-close" type="button">Close</button>
+        </section>
+      </section>
+      <canvas id="spell-preview-cells" width="176" height="176" aria-hidden="true" hidden></canvas>
       <img id="screen" width="320" height="200" alt="" tabindex="-1">
       <p id="screen-loading">Loading…</p>
       <img id="publisher-splash" alt="Strategic Simulations, Inc. presents" hidden>
