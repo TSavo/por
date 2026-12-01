@@ -89,13 +89,14 @@ try {
   // A thief's skills: from Camp, each member's sheet in turn. Only thieves get the line, with the
   // percentages the game keeps on the record (+0x77) and tests.
   await page.press("e", /Camp:/);
-  const thieves = {}, clerics = {};
+  const thieves = {}, clerics = {}, recordOf = {};
   for (const [file, value] of Object.entries(fixture.party)) {
     if (!file.endsWith(".SAV")) continue;
     const bytes = Buffer.from(typeof value === "string" ? value : value.data, "base64");
     const name = bytes.subarray(1, 1 + bytes[0]).toString("latin1");
     thieves[name] = bytes[0x9c] > 0 ? [...bytes.subarray(0x77, 0x7f)] : undefined;
     clerics[name] = bytes[0x96];
+    recordOf[name] = bytes;
   }
   const viewed = new Set();
   const effectLines = {};
@@ -126,6 +127,17 @@ try {
       log(`ok   ${name}: ${turn}`);
       if (shots && level === 4) await chrome.screenshot(join(shots, "view-turn-undead.png"));
     } else assert.equal(turn, "", `${name} is no cleric`);
+    // Saving throws and attacks (#521): the record's +0x6d numbers less +0x101 (the fixture's members have
+    // no effect that adds to a save; tools/verify-character-saves.ts checks the game's routine itself).
+    const saves = await chrome.evaluate("savesLine.hidden ? '' : savesLine.textContent");
+    const bytes = recordOf[name];
+    const rolls = [0, 1, 2, 3, 4].map((kind) => Math.min(20, Math.max(2, bytes[0x6d + kind] - (bytes[0x101] << 24 >> 24))));
+    const halves = bytes[0xa1];
+    assert.equal(saves, `Saves: ${["Paralyze", "Petrify", "Wand", "Breath", "Spell"].map((n, i) => `${n} ${rolls[i]}`).join("  ")}  Attacks ${halves % 2 ? `${halves}/2` : halves / 2}`, `${name}'s saves`);
+    if (views === 0) {
+      log(`ok   ${name}: ${saves}`);
+      if (shots) await chrome.screenshot(join(shots, "view-saves.png"));
+    }
     const effects = await chrome.evaluate("effectsLine.hidden ? '' : effectsLine.textContent");
     effectLines[name] = effects;
     viewed.add(name);

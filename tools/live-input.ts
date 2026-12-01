@@ -1,5 +1,6 @@
 import type { RosterCharacter, SlotSummary } from "./save-slots.js";
 import { characterProgress, type CharacterProgress } from "./character-progress.js";
+import { characterSaves } from "./character-saves.js";
 import { linkedLeads } from "./automap-leads.js";
 import { openSpellPlans, type SpellPreparationView } from "./spell-plans.js";
 import { openBestiary, type Bestiary } from "./bestiary.js";
@@ -291,7 +292,8 @@ function menuTimeLimit(cpu: Cpu): boolean {
 /** The character View shows (data.actor): its classes' next levels, for the Enhanced sheet (#398). */
 function viewedProgress(cpu: Cpu): CharacterProgress | undefined {
   const member = { offset: cpu.read16(unit.data, data.actor), segment: cpu.read16(unit.data, data.actor + 2) };
-  return member.segment ? characterProgress(cpu, member) : undefined;
+  // Saving throws and attacks a round (#521): the game's own numbers, its effects' bonus worked out in a copy.
+  return member.segment ? { ...characterProgress(cpu, member), ...characterSaves(cpu, member) } : undefined;
 }
 
 /** The viewed character's kills and damage this campaign (#399). */

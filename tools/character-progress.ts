@@ -60,6 +60,9 @@ export interface CharacterProgress {
    * adds one per level taken; training (ovl16 2f48) and the restoring spell (slice 22 2c43) take one off.
    */
   drained?: number;
+  /** The d20 roll that saves for each of the five kinds, and half attacks a round (#521, tools/character-saves.ts). */
+  saves?: number[];
+  halfAttacks?: number;
 }
 
 /** The trainer's race limits, as ovl16 2a5e-2b6b tests them. */
