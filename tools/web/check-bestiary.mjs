@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, copyFileSync, rmSync } from "node:fs";
+import { mkdtempSync, copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:net";
@@ -38,6 +38,12 @@ try {
    assert.equal(await chrome.evaluate("JSON.stringify(state.bestiary)"), before);
    await chrome.key("f10");
    await chrome.until("Enhanced restores bestiary", "enhanced && !document.querySelector('#bestiary').hidden");
+ }
+ if (process.env.POR_UI_SHOTS) {
+   mkdirSync(process.env.POR_UI_SHOTS, { recursive: true });
+   await chrome.until("native bestiary font", 'getComputedStyle(document.querySelector("#bestiary")).fontFamily.includes("Game Web Font")');
+   await chrome.evaluate('document.querySelector("#bestiary").scrollIntoView({block:"nearest"})');
+   await chrome.screenshot(join(process.env.POR_UI_SHOTS, "bestiary.png"));
  }
  const sequence=await chrome.evaluate("state.sequence");
  const known=await chrome.evaluate("JSON.stringify(state.bestiary.entries)");

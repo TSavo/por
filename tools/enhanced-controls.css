@@ -239,3 +239,14 @@
   margin-bottom: 0;
   overflow: auto;
 }
+
+[data-presentation="enhanced"] #journal {
+  inset: 4% 2.5% 8%;
+  border: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-gold) var(--control-dark);
+}
+[data-presentation="enhanced"] #journal #leads li { border-color: #654c2d; }
+[data-presentation="enhanced"] #journal::-webkit-scrollbar { width: .45em; }
+[data-presentation="enhanced"] #journal::-webkit-scrollbar-thumb { background: var(--control-gold); }
+[data-presentation="enhanced"] #journal::-webkit-scrollbar-track { background: var(--control-dark); }
