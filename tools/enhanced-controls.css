@@ -402,6 +402,9 @@
 }
 [data-presentation="enhanced"] #character-record { background: var(--control-dark); color: var(--control-green); }
 [data-presentation="enhanced"] #combat-log { background: var(--control-dark); color: var(--control-green); }
+[data-presentation="enhanced"] #quick-load-ask { background: var(--control-dark); color: var(--control-green); font: 700 2.55cqw / 3cqw "Game Web Font", ui-monospace, monospace; letter-spacing: .3em; }
+[data-presentation="enhanced"] #quick-load-ask .command-label { color: var(--control-paper); }
+[data-presentation="enhanced"] #quick-load-ask button { letter-spacing: inherit; }
 [data-presentation="enhanced"] #combat-log :is(h2, button) { letter-spacing: inherit; }
 [data-presentation="enhanced"] #combat-log .command-label { color: var(--control-paper); }
 [data-presentation="enhanced"] #character-record .command-label { color: var(--control-paper); }

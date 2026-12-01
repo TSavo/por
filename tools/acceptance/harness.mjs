@@ -405,6 +405,7 @@ export async function startGame({ pregen = true, saves, env = {}, seconds = 240,
           return true;
         }
         if (value.startsWith("POR_PAUSE ")) pendingPauses.push(JSON.parse(value.slice("POR_PAUSE ".length)));
+        if (value.startsWith("POR_NOTICE ")) (game.notices ??= []).push(value.slice("POR_NOTICE ".length));
         if (value.startsWith("POR_TEXT ")) texts.push(JSON.parse(value.slice("POR_TEXT ".length)).message);
         if (value.startsWith("POR_NARRATION ")) narrations.push(JSON.parse(value.slice("POR_NARRATION ".length)));
         // The runner reports where the translation stopped on this pipe ("entry: ..."): keep it for the failure.

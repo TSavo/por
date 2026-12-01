@@ -406,6 +406,8 @@ export class PlaySession {
       copying[1] === "copy-save" ? copying[3] === undefined && (copied.party.length || copied.savedAt) && (copied.copies?.length ?? 0) < 5
         : copying[3] !== undefined && Boolean(copied.copies?.[+copying[3]])));
     const validSort = command === ":sort-items" && expected === String(sequence) && Boolean(frame.itemSort);
+    // Quick save and quick load (#513): the runner checks where each is allowed and says why not.
+    const validQuick = (command === ":quick-save" || command === ":quick-load") && expected === String(sequence);
     const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
     const validPower = Boolean(power && expected === String(sequence) && frame.paladinPowers &&
       (power[1] === "lay-on-hands" ? frame.paladinPowers.heal : frame.paladinPowers.cure) && +power[2] < frame.paladinPowers.party.length);
@@ -418,7 +420,7 @@ export class PlaySession {
     const validImport = rosterImport && expected === String(sequence) && Array.isArray(frame.rosterLibrary);
     if (command.length > 16 && !validLabel && !validPlan && !validLore && !validDescribe && !validCopy && !validImport) return 400;
     const gameKey = command.startsWith("key ") ? command.slice(4) : command;
-    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validRestore && !validCopy && !validDescribe && !validWeapon && !validPlan && !validPower && !validSort && !validLabel && !validLore && !validImport && getKey(gameKey) === undefined) ||
+    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validRestore && !validCopy && !validDescribe && !validWeapon && !validPlan && !validPower && !validSort && !validQuick && !validLabel && !validLore && !validImport && getKey(gameKey) === undefined) ||
         (frame.journal && command.toLowerCase() !== "j" && !validTrack && !validLore)) return 400;
     const enableCodeWheel = codeWheel && this.options.codeWheelAvailable &&
       command === "backspace" && expected === String(sequence) &&

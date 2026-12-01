@@ -159,6 +159,17 @@ export function openSaveSlots(directory: string | ResidentResources) {
     slots.set(letter, slot);
     files.push({ name: savePath(slot.name), data: Buffer.from(slot.data, "base64") });
   }
+  // The quick save (#513): one save beside the slots, made by the game's own Save in a copy of memory. It
+  // never touches A-J; a quick load hands the game its files under the letter it was made for.
+  let quick: Slot | undefined;
+  try {
+    const raw = readRecord(store, "quick");
+    const parsed = raw === undefined ? undefined : JSON.parse(raw) as Slot;
+    if (parsed?.version === 1 && saveSlotLetter(parsed.name) && typeof parsed.data === "string") quick = parsed;
+  } catch { /* A damaged quick save is not offered. */ }
+  let quickArmed = false;
+  const slotFor = (name: string) => quickArmed && quick && saveSlotLetter(quick.name) === saveSlotLetter(name) ? quick
+    : slots.get(saveSlotLetter(name) ?? "");
   const roster = new Map<string, string | null>();
   /** When the game wrote each roster character file, and which release wrote it (#404). */
   const provenance = new Map<string, RosterProvenance>();
@@ -269,14 +280,39 @@ export function openSaveSlots(directory: string | ResidentResources) {
       });
     },
     get(name: string) {
-      return slots.get(saveSlotLetter(name) ?? "");
+      return slotFor(name);
     },
+    /** Keep a quick save (#513); a failed write throws and leaves the earlier one. */
+    quickSave(name: string, data: Uint8Array, leads: JournalLead[], tracked: string | undefined, party: DosFile[],
+      automap?: AutomapData, enhancements?: SaveEnhancements, place?: { area: number; mapId?: number }) {
+      const letter = saveSlotLetter(name);
+      if (!letter) throw new Error(`Invalid Pool of Radiance save filename ${name}`);
+      const made = record(name, letter, data, leads, tracked, party, automap, enhancements, place, Date.now());
+      writeRecord(store, "quick", made);
+      quick = made;
+    },
+    /** The quick save for the save list (#513). */
+    quickSummary: () => quick && { letter: saveSlotLetter(quick.name)!, party: partyNames(quick.party),
+      ...(quick.savedAt ? { savedAt: quick.savedAt } : {}), ...(quick.place ? { place: quick.place } : {}) },
+    /**
+     * The next Load of the quick save's letter reads the quick save (#513), until that load is done. The
+     * letter, or nothing without a quick save. `files` gets the game file when no slot of that letter
+     * exists, so the game's own Load offers the letter.
+     */
+    armQuickLoad(files: DosFile[]): string | undefined {
+      if (!quick) return;
+      quickArmed = true;
+      const path = savePath(quick.name);
+      if (!files.some((file) => canonicalName(file.name) === path)) files.push({ name: path, data: Buffer.from(quick.data, "base64") });
+      return saveSlotLetter(quick.name);
+    },
+    quickLoaded() { quickArmed = false; },
     /**
      * What a Load reads with the slot's game file: the slot's own game file (so a restored backup is
      * what loads, never the game's older copy in memory) and its party files.
      */
     partyFiles(name: string): DosFile[] | undefined {
-      const slot = slots.get(saveSlotLetter(name) ?? "");
+      const slot = slotFor(name);
       if (!slot) return;
       return [{ name: savePath(slot.name), data: Buffer.from(slot.data, "base64") },
         ...Object.entries(slot.party ?? {}).map(([filename, data]) => ({ name: savePath(filename), data: Buffer.from(data, "base64") }))];

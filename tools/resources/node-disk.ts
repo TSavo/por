@@ -78,7 +78,7 @@ export class NodeDiskResources implements ResidentResources, ResourceProvider {
       return file && file !== id ? this.path(file) : undefined;
     }
     if (kind === "font") return this.first(this.dirs.font ?? [], "");
-    if (kind === "save") return /^(?:[A-J]|roster)$/.test(name) ? this.first(this.dirs.save ?? [], `${name}.json`) : undefined;
+    if (kind === "save") return /^(?:[A-J]|roster|quick)$/.test(name) ? this.first(this.dirs.save ?? [], `${name}.json`) : undefined;
     if (!safeName(name)) return;
     if (kind === "audio") {
       const colon = name.indexOf(":");
@@ -123,7 +123,7 @@ export class NodeDiskResources implements ResidentResources, ResourceProvider {
     if (kind === "save") {
       const base = this.dirs.save?.[0];
       if (!base) return [];
-      return [..."ABCDEFGHIJ", "roster"].filter((slot) => statSync(join(base, `${slot}.json`), { throwIfNoEntry: false })?.isFile())
+      return [..."ABCDEFGHIJ", "roster", "quick"].filter((slot) => statSync(join(base, `${slot}.json`), { throwIfNoEntry: false })?.isFile())
         .map((slot) => `save:${slot}`).filter((id) => id.startsWith(prefix));
     }
     const base = kind === "audio" ? this.dirs[`audio:${name.split(":")[0]}`]?.[0] : this.dirs[kind]?.[0];
