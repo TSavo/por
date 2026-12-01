@@ -43,6 +43,12 @@ game's kind table and native armor rule, and show nothing that identification hi
   stops it. Purchases, money and refusals stay the game's.
 - `npm run verify:shop-equipment` (Chrome) checks the keys, the new buyer and the same row.
 
+## Hands in use at a shop (2026-12-01, #407)
+- For a weapon or shield at a shop's Buy list, the line ends "Hands in use: N (Flail, Shield)": the
+  buyer's readied items whose kind table byte 1 (hands) is not 0, in list order. It states the tables'
+  facts only; the game's own Ready decides what can be readied. `check-shop-equipment.mjs` checks the
+  readied weapon is listed, armor gets no hands line, and the page line in Chrome.
+
 ## Next steps
 - Presentation-only sorting (readied first, then category), keeping native order and selection.
 - (Done 2026-12-01) The line sits at the frame's foot (bottom 9%), below the 16th row of a full list,

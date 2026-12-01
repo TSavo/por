@@ -43,6 +43,8 @@ export interface EquipmentInformation {
   /** At a shop's Buy list: who buys, and what that character has readied of the same kind. */
   buyer?: string;
   readied?: EquipmentInformation;
+  /** At a shop's Buy list: the buyer's readied items that take hands, by the kind table (#407). */
+  handsInUse?: { name: string; hands: number }[];
 }
 
 /** At a shop's Buy list: who buys (the game's actor) and the highlighted row, counted from 0 (#407). */
@@ -90,10 +92,34 @@ export function selectedEquipmentInformation(cpu: Cpu, menu: string): EquipmentI
   const info = equipmentInformation(cpu, selected.who, selected.item);
   if (!info) return;
   const readied = readiedLike(cpu, selected.who, info.kind);
+  const hands = info.kind === "weapon" || info.kind === "shield" ? readiedInHands(cpu, selected.who) : [];
   const buyer = Array.from({ length: Math.min(15, cpu.read8(selected.who.segment, selected.who.offset)) },
     (_, index) => String.fromCharCode(cpu.read8(selected.who.segment, (selected.who.offset + index + 1) & 0xffff))).join("").trim();
   // A stock record's name is its list row, price and all.
-  return { ...info, name: info.name.replace(/\s+\d+$/, ""), buyer, ...(readied ? { readied } : {}) };
+  return { ...info, name: info.name.replace(/\s+\d+$/, ""), buyer, ...(readied ? { readied } : {}), ...(hands.length ? { handsInUse: hands } : {}) };
+}
+
+/** The character's readied items that take hands (kind table byte 1), in its list's order. */
+function readiedInHands(cpu: Cpu, who: Character): { name: string; hands: number }[] {
+  const held: { name: string; hands: number }[] = [];
+  let link = { segment: who.segment, offset: who.offset + 0xc8 };
+  for (let count = 0; count < 64; count++) {
+    const offset = cpu.read16(link.segment, link.offset & 0xffff), seg = cpu.read16(link.segment, (link.offset + 2) & 0xffff);
+    if (!offset && !seg) break;
+    const item = { segment: seg, offset };
+    if (cpu.read8(seg, (offset + 0x34) & 0xffff)) {
+      const info = equipmentInformation(cpu, who, item);
+      const hands = cpu.read8(segment.data, data.itemKinds + cpu.read8(seg, (offset + 0x2e) & 0xffff) * 16 + 1);
+      if (hands) held.push({ name: info?.name ?? itemName(cpu, item), hands });
+    }
+    link = { segment: seg, offset: offset + 0x2a };
+  }
+  return held;
+}
+
+function itemName(cpu: Cpu, item: Character): string {
+  return Array.from({ length: Math.min(40, cpu.read8(item.segment, item.offset)) }, (_, index) =>
+    String.fromCharCode(cpu.read8(item.segment, (item.offset + index + 1) & 0xffff))).join("").replace(/^\s*(?:Yes|No)\s+/, "").trim();
 }
 
 /** What the character has readied of the same kind: a weapon (melee before missile), a shield, armor. */
