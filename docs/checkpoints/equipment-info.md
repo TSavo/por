@@ -45,5 +45,6 @@ game's kind table and native armor rule, and show nothing that identification hi
 
 ## Next steps
 - Presentation-only sorting (readied first, then category), keeping native order and selection.
-- A list of 15+ items may reach the line's place; move the line when it would cover a row.
+- (Done 2026-12-01) The line sits at the frame's foot (bottom 9%), below the 16th row of a full list,
+  so no list covers it; screenshots refreshed.
 - Packaged Electron not checked yet. Race limits on use (if any in the tables) not shown.
