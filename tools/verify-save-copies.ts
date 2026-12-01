@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { copiesPerSlot, openSaveSlots } from "./save-slots.js";
+import { autosavesPerSlot, copiesPerSlot, openSaveSlots } from "./save-slots.js";
 
 const directory = mkdtempSync(join(tmpdir(), "por-save-copies-"));
 try {
@@ -51,6 +51,30 @@ try {
   writeFileSync(join(directory, "E.json"), JSON.stringify(record));
   assert.equal(openSaveSlots(directory).catalog().find((slot) => slot.letter === "E")?.copies?.length, copiesPerSlot - 1);
   console.log("Verified copies of saves: Copy, the five-copy limit, Restore's swap, Forget, and new saves keep them.");
+
+  // Autosaves (#402 stage 3) are copies marked auto: at most two, the newest replacing the oldest, and
+  // never by dropping a copy the player kept.
+  const auto = (marker: number) => saves.autosave("SAVGAMF.DAT", Uint8Array.of(marker), [], undefined,
+    [{ name: "SAVE\\CHRDATF1.SAV", data: Uint8Array.of(marker) }], undefined, undefined, { area: marker });
+  assert.equal(auto(1), false, "an autosave needs a slot the party saved in");
+  saves.save("SAVGAMF.DAT", Uint8Array.of(9), [], undefined, [], undefined, undefined, { area: 9 });
+  assert.equal(saves.copy("F"), true);
+  for (const marker of [1, 2, 3]) assert.equal(auto(marker), true);
+  const copiesOfF = () => saves.catalog().find((slot) => slot.letter === "F")!.copies!;
+  assert.deepEqual(copiesOfF().map((copy) => [copy.place?.area, copy.auto ?? false]), [[9, false], [2, true], [3, true]],
+    `the player's copy stays; the ${autosavesPerSlot} newest autosaves are kept`);
+  assert.equal(byte(openSaveSlots(directory).get("SAVGAMF.DAT")!.data), 9, "an autosave never changes the slot's own save");
+  assert.equal(saves.restoreCopy("F", 2), true);
+  record = JSON.parse(readFileSync(join(directory, "F.json"), "utf8"));
+  assert.equal(byte(record.data), 3, "Restore puts the autosave in the slot");
+  assert.equal(record.auto, undefined, "as an ordinary save");
+  assert.equal(record.copies[2].auto, undefined, "and the save it replaced is kept as the player's copy");
+  for (let count = copiesOfF().length; count < copiesPerSlot; count++) assert.equal(saves.copy("F"), true);
+  assert.equal(auto(4), true, "a full slot still takes an autosave in place of its oldest one");
+  while (copiesOfF().some((copy) => copy.auto)) saves.forgetCopy("F", copiesOfF().findIndex((copy) => copy.auto));
+  for (let count = copiesOfF().length; count < copiesPerSlot; count++) assert.equal(saves.copy("F"), true);
+  assert.equal(auto(5), false, "five copies of the player's own and no autosave: nothing is dropped");
+  console.log("Verified autosaves: two kept per slot, the slot's save and the player's copies untouched, Restore as a save.");
 } finally {
   rmSync(directory, { recursive: true, force: true });
 }

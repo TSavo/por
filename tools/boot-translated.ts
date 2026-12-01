@@ -24,7 +24,7 @@ import { currentObjective, journalInventoryLeads, observeAdventureLog, questProg
 import { liveInput } from "./live-input.js";
 import { openJournalProfile } from "./journal-profile.js";
 import { stagePregenParty } from "./pregen-party.js";
-import { isPartyFile, openSaveSlots, saveSlotLetter } from "./save-slots.js";
+import { isPartyFile, openSaveSlots, saveSlotLetter, type SaveEnhancements } from "./save-slots.js";
 import { callTrace, exeByImage, farCall, farCallObservers, resetFarBudget, spMax, spMin } from "../src/runtime/far.js";
 import { installImage, installProgram, loadedSlices, overlayCallObservers } from "../src/runtime/overlay.js";
 import { authoredScriptPosition, behaviour, code, codeSegment, data, eclGlobalOffset, far, gameVersion, previousRandomSeed, isAt, isFar, isTitleClockRead, loadTranslation, procedure, returnsTo, segment as unit, panelFrameDraw, startupInput } from "../src/runtime/bindings.js";
@@ -431,6 +431,18 @@ function savedPlace(): { area: number } | undefined {
   if (!segment && !offset) return;
   return { area: cpu.read16(segment, offset + eclGlobalOffset(0x49f2)) };
 }
+/** The Enhanced state a save keeps beside the game's own files. */
+function enhancementsNow(m: Cpu): SaveEnhancements {
+  return {
+    spellPlans: openSpellPlans(m).snapshot(),
+    bestiary: openBestiary(m).snapshot(),
+    weapons: weaponSets(m).snapshot(),
+    statistics: characterStatistics(m).snapshot(),
+  };
+}
+/** The slot autosaves go to, and the script block of the last safe prompt (#402 stage 3). */
+let homeSlot: string | undefined;
+let autosaveArea: number | undefined;
 function noteNewJournalLeads(leads: JournalLead[]): void {
   if (seedJournalMarks) {
     for (const lead of leads) seenLeadIds.add(lead.id);
@@ -604,6 +616,29 @@ if (input && saves) {
     for (const file of files) diagnosticFiles().write(diagnosticFiles().join(snapshotOut, file.name.replace(/^.*\\/, "")), file.data);
     console.error(`POR_SNAPSHOT ${letter} ${files.map((file) => `${file.name}:${file.data.length}`).join(" ")}`);
   });
+  // Autosaves (#402 stage 3): at the first safe exploring prompt in a new area, the game's own Save
+  // runs in a copy of memory for the slot the party last loaded or saved, and the result is kept among
+  // that slot's copies. The first prompt after a load or a save only notes the area.
+  if (nativeSave) input.setAutosave(() => {
+    // The running script block names the place: New Phlan's quarters and the Slums share the area
+    // variable, not the block.
+    const place = savedPlace();
+    const block = cpu.read8(unit.data, data.eclBlock);
+    if (!place) return;
+    if (autosaveArea === undefined || autosaveArea === block) { autosaveArea = block; return; }
+    autosaveArea = block;
+    if (!homeSlot) return;
+    try {
+      const files = snapshotSave(cpu, nativeSave, homeSlot);
+      const game = files.find((file) => saveSlotLetter(file.name) === homeSlot);
+      if (!game) throw new Error("no game file");
+      const kept = saves.autosave(game.name, game.data, journal(), input.tracked(), files.filter((file) => file !== game),
+        automap?.snapshot(), enhancementsNow(cpu), place);
+      console.error(`POR_AUTOSAVE ${kept ? "kept" : "refused"} ${homeSlot} block ${block}`);
+    } catch (error) {
+      console.error(`POR_AUTOSAVE failed ${homeSlot} ${error instanceof Error ? error.message : error}`);
+    }
+  });
   // Load, save, and save-and-exit entry points in the original disk overlay.
   for (const entry of [code.loadGame, code.saveGame, code.saveAndLeave]) {
     const offset = entry.at;
@@ -640,14 +675,12 @@ if (input && saves) {
           weaponSets(m).restore(saved?.enhancements?.weapons);
           characterStatistics(m).restore(saved?.enhancements?.statistics);
         } else {
-          saves.save(slot.name, slot.data, journal(), input.tracked(), [...party.values()], automap?.snapshot(), {
-            spellPlans: openSpellPlans(m).snapshot(),
-            bestiary: openBestiary(m).snapshot(),
-            weapons: weaponSets(m).snapshot(),
-            statistics: characterStatistics(m).snapshot(),
-          }, savedPlace());
+          saves.save(slot.name, slot.data, journal(), input.tracked(), [...party.values()], automap?.snapshot(), enhancementsNow(m), savedPlace());
           committed = true;
         }
+        // Autosaves belong to the slot the party last loaded or saved, and start from where it is now.
+        if (letter) homeSlot = letter;
+        autosaveArea = undefined;
         if (letter) print(`POR_SAVE_SLOT ${loading ? "load" : "save"} ${letter}`);
       };
       // Save can wait inside the overlay at its Quit to DOS prompt. Commit before that prompt

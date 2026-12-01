@@ -181,14 +181,23 @@ let toldPresentation: string | undefined;
 function readCommand(): string | undefined {
   // POR_TRACE_STANDALONE: the runner is killed while it waits here, so the trace is written before each wait.
   standaloneTrace?.flush();
-  const line = engineHost().readCommand();
+  let line = engineHost().readCommand();
   const told = line === undefined ? null : /^:presentation (enhanced|classic)(?:\|(.*))?$/.exec(line);
-  if (!told) return line;
-  toldPresentation = told[1];
-  setQuickBandage(toldPresentation === "enhanced" && env.POR_QUICK_BANDAGE !== "off");
-  setAiRouting(toldPresentation === "enhanced" && env.POR_AI_ROUTING !== "off");
-  return told[2] ?? ":presentation";
+  if (told) {
+    toldPresentation = told[1];
+    setQuickBandage(toldPresentation === "enhanced" && env.POR_QUICK_BANDAGE !== "off");
+    setAiRouting(toldPresentation === "enhanced" && env.POR_AI_ROUTING !== "off");
+    line = told[2] ?? ":presentation";
+  }
+  // The page's Autosave setting (#402 stage 3), before a key or alone.
+  const autosave = line === undefined ? null : /^:autosave (on|off)(?:\|(.*))?$/.exec(line);
+  if (!autosave) return line;
+  autosaveOn = autosave[1] === "on";
+  return autosave[2] ?? ":presentation";
 }
+
+/** Autosaves at the first exploring prompt in a new place (#402 stage 3): the page's setting, else POR_AUTOSAVE. */
+let autosaveOn = env.POR_AUTOSAVE === "on";
 
 const fixCampMenuText = "CAMP:SAVEVIEWMAGICRESTALTEREXIT";
 const fixRestMenuText = "RESTDAYSHOURSMINSINCDECEXIT";
@@ -324,6 +333,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let copySaves: ((command: string) => boolean) | undefined;
   /** The game's Save run in a copy of memory (#402 stage 3): `:snapshot-save X`, for checks. */
   let snapshotSave: ((letter: string) => void) | undefined;
+  /** Called at each safe exploring prompt while autosaves are on (#402 stage 3). */
+  let autosaveHere: (() => void) | undefined;
   let spellPreparation: SpellPreparationView | undefined;
   let partyRefusal: string | undefined;
   let powersMessage: string | undefined;
@@ -1441,6 +1452,11 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         const joins = who.segment ? autoJoin(cpu, who) : 0;
         if (joins) console.error(`POR_AUTO_JOIN ${joins}`);
       }
+      // Enhanced autosaves at the exploring prompt, the one place the player could Encamp and Save,
+      // outside combat (#402 stage 3). The hook decides whether the place is new.
+      if (awaitsKey && autosaveOn && toldPresentation === "enhanced" &&
+          (menu === "AREACASTVIEWENCAMPSEARCHLOOK" || menu === "CASTVIEWENCAMPSEARCHLOOK") &&
+          cpu.read8(unit.data, data.gameState) !== 5) autosaveHere?.();
       sortOffered = awaitsKey && toldPresentation === "enhanced" && menu.startsWith("VIEW:") &&
         cpu.read8(unit.data, data.gameState) !== 5 && canSortViewed(cpu);
       weaponState = weaponControls(cpu, menu);
@@ -2167,6 +2183,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       };
     },
     setSaveSnapshot: (take: (letter: string) => void) => { snapshotSave = take; },
+    setAutosave: (here: () => void) => { autosaveHere = here; },
     setSaveCopies: (copies: { copy(letter: string): boolean; restoreCopy(letter: string, index: number): boolean; forgetCopy(letter: string, index: number): boolean }) => {
       copySaves = (command) => {
         const [verb, letter, index] = command.slice(1).split(" ");

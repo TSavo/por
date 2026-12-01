@@ -203,6 +203,7 @@ async function gameFetch(input: RequestInfo | URL, init: RequestInit = {}): Prom
       expected: headers.get("x-por-frame") ?? undefined, page: headers.get("x-por-page") ?? undefined,
       codeWheel: headers.get("x-por-code-wheel") === "enhanced",
       presentation: headers.get("x-por-presentation") === "enhanced" ? "enhanced" : headers.get("x-por-presentation") === "classic" ? "classic" : undefined,
+      autosave: headers.get("x-por-autosave") === "on" ? true : headers.get("x-por-autosave") === "off" ? false : undefined,
     }));
   }
   if (path === "/automap.json" && method === "GET") return json(session.automapJson());
