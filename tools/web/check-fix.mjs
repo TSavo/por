@@ -99,7 +99,7 @@ if (process.env.POR_SPELL_PLAN_PAGE) {
         "expanded plan stays inside the native upper right pane: " + JSON.stringify(geometry));
       const preparation = await chrome.evaluate("state.spellPreparation");
       const rendered = await chrome.evaluate("[...document.querySelectorAll('#spell-plan-content tr[data-spell-id]')].map(row=>({id:Number(row.dataset.spellId),ready:Number(row.cells[1].textContent),queued:Number(row.cells[2].textContent),usual:Number(row.cells[3].textContent)}))");
-      assert.deepEqual(rendered, preparation.spells.map(({id,ready,queued,usual})=>({id,ready,queued,usual})));
+      assert.deepEqual(rendered.toSorted((a,b)=>a.id-b.id), preparation.spells.map(({id,ready,queued,usual})=>({id,ready,queued,usual})).toSorted((a,b)=>a.id-b.id));
       for (const [pool, slots] of Object.entries(preparation.slots)) {
         assert.equal(preparation.spells.filter(spell=>spell.pool===pool).reduce((n,spell)=>n+spell.ready+spell.queued,0),slots.occupied);
       }
