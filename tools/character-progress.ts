@@ -84,6 +84,14 @@ const signed32 = (cpu: Cpu, segment: number, offset: number) =>
 
 export function characterProgress(cpu: Cpu, member: Character): CharacterProgress {
   const at = (field: number) => (member.offset + field) & 0xffff;
+  const experience = signed32(cpu, member.segment, at(record.experience));
+  const progress: CharacterProgress = { experience: experience >>> 0, classes: classProgress(cpu, member) };
+  return moreProgress(cpu, member, progress);
+}
+
+/** Each class's level and next level, by the trainer's own test. */
+export function classProgress(cpu: Cpu, member: Character): ClassProgress[] {
+  const at = (field: number) => (member.offset + field) & 0xffff;
   const byte = (field: number) => cpu.read8(member.segment, at(field));
   const experience = signed32(cpu, member.segment, at(record.experience));
   const free = cpu.read8(unit.data, data.freeTraining) !== 0;
@@ -100,7 +108,17 @@ export function characterProgress(cpu: Cpu, member: Character): CharacterProgres
     if (next <= 0) classes.push({ name, level, ready: false, closed: "class" });
     else classes.push({ name, level, next, ready: free || experience >= next });
   }
-  const progress: CharacterProgress = { experience: experience >>> 0, classes };
+  return classes;
+}
+
+/** True when the trainer would train one of the character's classes now (fee, health and school aside). */
+export function readyToTrain(cpu: Cpu, member: Character): boolean {
+  return classProgress(cpu, member).some(({ ready }) => ready);
+}
+
+function moreProgress(cpu: Cpu, member: Character, progress: CharacterProgress): CharacterProgress {
+  const at = (field: number) => (member.offset + field) & 0xffff;
+  const byte = (field: number) => cpu.read8(member.segment, at(field));
   const clericLevel = byte(record.levels + cleric);
   if (clericLevel > 0 && clericLevel < 128) {
     const column = clericLevel <= 8 ? clericLevel : clericLevel <= 13 ? 9 : 10;

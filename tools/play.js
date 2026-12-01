@@ -1,6 +1,9 @@
 // The game's own requests: the Node server answers them, or in the browser build the page beside the
 // engine's worker (tools/web/play-page.ts, #228).
 const gameFetch = window.porGameHost?.fetch ?? ((...request) => fetch(...request));
+// Members ready to train (#522): tools/ready-mark.mjs picks their names' cells on the party list.
+let readyMark;
+void import("/ready-mark.mjs").then((module) => { readyMark = module; });
 const screen = document.querySelector("#screen");
 const bootWheel = document.querySelector("#boot-wheel");
 let wheelStartup = false;
@@ -3799,12 +3802,14 @@ async function showScreen(retryEnhanced = true) {
   }
   gameText.hidden = !useEnhanced || Boolean(sceneArt);
   if (!gameText.hidden) {
+    // Members ready to train (#522): their names on the party list in the game's light magenta.
+    const ready = readyMark && view.readyToTrain ? readyMark.readyCells(view.text, view.readyToTrain) : undefined;
     gameText.replaceChildren(...(view.text ?? []).map(([cell, character, color]) => {
       const glyph = document.createElement("span");
       glyph.textContent = String.fromCharCode(character);
       glyph.style.left = `${(cell % 40) * 2.5}%`;
       glyph.style.top = `${Math.floor(cell / 40) * 4}%`;
-      glyph.style.color = `rgb(${state.textColors[color].join(",")})`;
+      glyph.style.color = `rgb(${state.textColors[ready?.has(cell) ? readyMark.readyColour : color].join(",")})`;
       return glyph;
     }), ...gameRunes(view));
   }

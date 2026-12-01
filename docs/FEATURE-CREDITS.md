@@ -37,5 +37,6 @@ The Enhanced improvements tracked in [#385](https://github.com/TSavo/por/issues/
 - Aim at enemies first was inspired by Talonius's [Brazen Crows](https://github.com/talonius/bc-pool-of-radiance/blob/HEAD/docs/CHANGELOG.md) (Next and Prev aim at enemies, as in SSI's Pools of Darkness); here only the order of the game's own target list changes, and the side comes from the game's own spell table.
 - Alt+number for a member's Items was inspired by Talonius's [Brazen Crows](https://github.com/talonius/bc-pool-of-radiance/blob/HEAD/docs/CHANGELOG.md) (Alt-1 to Alt-8); here the keys are the game's own Home, End, View and Items.
 - Saving throws and attacks a round on the sheet were inspired by Talonius's [Brazen Crows](https://github.com/talonius/bc-pool-of-radiance/blob/HEAD/docs/CHANGELOG.md) (saving throws viewable; Att/Rd under Damage); here they are the game's own record numbers and its own effects' bonus.
+- Marking characters ready to train in magenta follows Talonius's [Brazen Crows](https://github.com/talonius/bc-pool-of-radiance/blob/HEAD/docs/CHANGELOG.md) (characters ready to level are shown in magenta); here the test is the trainer's own.
 
 These credits describe the sources of the feature ideas. Implementation status and verification are tracked in the linked issues.
