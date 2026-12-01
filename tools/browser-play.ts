@@ -64,6 +64,7 @@ const mapPicturePage = resourceText("page:map-picture.mjs");
 const journalMapLinks = resourceText("page:journal-map-links.mjs");
 const saveCatalogPage = resourceText("page:save-catalog.mjs");
 const rosterLibraryPage = resourceText("page:roster-library.mjs");
+const combatLogPage = resourceText("page:combat-log-panel.mjs");
 const streetRenderer = resourceText("page:renderer.js");
 const wheelPage = resourceText("page:code-wheel");
 const wheelScript = resourceText("page:code-wheel.js");
@@ -200,6 +201,8 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(saveCatalogPage);
   } else if (req.method === "GET" && req.url === "/roster-library.mjs") {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(rosterLibraryPage);
+  } else if (req.method === "GET" && req.url === "/combat-log-panel.mjs") {
+    res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(combatLogPage);
   } else if (req.method === "GET" && /^\/code-wheel(?:\?|$)/.test(req.url ?? "")) {
     res.setHeader("content-security-policy", "default-src 'self'; style-src 'self' 'unsafe-inline'");
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(wheelPage);

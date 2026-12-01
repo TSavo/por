@@ -821,9 +821,11 @@ if (input && env.POR_BROWSER_PLAY === "1") {
       input.nativeBattleTerrain?.reset();
       input.resetBattleTerrain();
       input.nativeEffects?.reset();
+      input.combatBegins();
       const mode = cpu.read8(cpu.ds, data.soundMode);
       if (mode !== 0 || !behaviour.startsBattleMusicOnTandy) print(`POR_SOUND ${JSON.stringify({ index: 14, mode, step: cpu.steps, enhancedOnly: true })}`);
     }
+    if (isAt(cpu, cpu.ip, code.combatRound)) input.combatRound();
     if (isFar(segment, offset, far.showPicture)) {
       if (isAt(cpu, cpu.ip, code.titlePublisher)) input.setScene("scene:publisher");
       if (isAt(cpu, cpu.ip, code.titleTitle)) input.setScene("scene:title");

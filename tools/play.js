@@ -1210,6 +1210,54 @@ window.addEventListener("keydown", (event) => {
     event.preventDefault(); event.stopImmediatePropagation(); openRecord();
   }
 }, true);
+// The combat log (#512): F7 in a fight opens the fight's reports by round, from the frame's combatLog.
+// While it is open no key and no poll goes to the game, so the fight waits.
+const combatLogPanel = document.querySelector("#combat-log");
+const combatLogLines = document.querySelector("#combat-log-lines");
+const combatLogSetting = document.querySelector("#combat-log-setting");
+let combatLogView;
+void import("/combat-log-panel.mjs").then((module) => { combatLogView = module; });
+try { combatLogSetting.checked = localStorage.getItem("por.combat-log.v1") !== "off"; } catch {}
+combatLogSetting.addEventListener("input", () => {
+  try { localStorage.setItem("por.combat-log.v1", combatLogSetting.checked ? "on" : "off"); } catch {}
+  if (!combatLogSetting.checked) closeCombatLog();
+});
+const combatLogOffered = () => enhanced && combatLogSetting.checked && Boolean(state.combatLog) && !state.journal && !state.stopped;
+function closeCombatLog() {
+  if (combatLogPanel.hidden) return;
+  combatLogPanel.hidden = true;
+  screen.focus({ preventScroll: true });
+  // The fight goes on from where it waited.
+  if (state.automaticCombat || state.battleEntryPolling) void send(":poll");
+}
+function openCombatLog() {
+  if (!combatLogOffered() || !combatLogView) return;
+  combatLogView.renderCombatLog(combatLogLines, state.combatLog);
+  combatLogPanel.hidden = false;
+  combatLogLines.scrollTop = combatLogLines.scrollHeight;
+  document.querySelector("#combat-log-exit").focus({ preventScroll: true });
+}
+function renderCombatLogPanel() {
+  if (combatLogPanel.hidden) return;
+  if (!combatLogOffered()) { closeCombatLog(); return; }
+  const atEnd = combatLogLines.scrollTop + combatLogLines.clientHeight >= combatLogLines.scrollHeight - 2;
+  if (combatLogView?.renderCombatLog(combatLogLines, state.combatLog) && atEnd) combatLogLines.scrollTop = combatLogLines.scrollHeight;
+}
+document.querySelector("#combat-log-exit").addEventListener("click", closeCombatLog);
+window.addEventListener("keydown", (event) => {
+  if (!combatLogPanel.hidden) {
+    if (event.key === "F10") { closeCombatLog(); return; }
+    event.stopImmediatePropagation();
+    if (event.key === "Escape" || event.key === "F7" || event.key.toLowerCase() === "e") { event.preventDefault(); closeCombatLog(); return; }
+    // Enter on Exit closes it; no other key does anything but scroll.
+    if (event.key === "Enter" || event.key === "Tab") return;
+    event.preventDefault();
+    const step = combatLogView?.scrollStep(event.key, combatLogLines);
+    if (step !== undefined) combatLogLines.scrollBy({ top: step });
+    return;
+  }
+  if (event.key === "F7" && combatLogOffered()) { event.preventDefault(); event.stopImmediatePropagation(); openCombatLog(); }
+}, true);
 // Sort (#406): the viewed character's items, readied first and then by kind, for the game's Items list.
 const sortCommand = document.querySelector("#sort-command");
 const sortViewedItems = () => {
@@ -3519,6 +3567,7 @@ async function showScreen(retryEnhanced = true) {
   renderPaladinPowers(view);
   renderCharacterProgress(view);
   renderCharacterRecord(view);
+  renderCombatLogPanel();
   renderSaveCatalog(view);
   renderRosterLibrary(view);
   renderShopBuyer(view);
@@ -4255,7 +4304,7 @@ async function poll() {
     const shown = !animationFrame && performance.now() >= quickPollAfter;
     const battlePoll = (state.automaticCombat || state.battleEntryPolling) && shown;
     if ((battlePoll || state.presentationPolling) && !narrationHoldsView(animationFrame) &&
-      !narrationHoldsView(state) && !state.journal && !codeWheelTool() && state.ready) {
+      !narrationHoldsView(state) && !state.journal && !codeWheelTool() && state.ready && combatLogPanel.hidden) {
       void send(":poll");
     }
     if (!enhanced && state.titlePolling) scheduleTitlePoll();
