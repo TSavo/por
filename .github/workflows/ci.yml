@@ -38,6 +38,7 @@ jobs:
       - name: Script illustrations leave with their pose
         run: POR_PLAY_PORT=43217 npm run -s verify:illustration-left-behind
       - name: Enhanced Up and Down in the original's selection menus
+        timeout-minutes: 10
         run: |
           if [ -n "$POR_CHROME" ] || command -v google-chrome >/dev/null; then
             npm run -s verify:arrow-menus

@@ -1,18 +1,23 @@
 // A small headless-Chrome driver for the browser-engine checks (#223): opens a page, reads the page's
 // own `state` (tools/play.js), presses keys as the player types them and takes screenshots.
 // Chrome always runs --headless --mute-audio (AGENTS.md).
-import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { launchChrome } from "./chrome-launch.mjs";
 
 export async function openChrome(url, { chromePath = process.env.POR_CHROME ?? "/usr/bin/google-chrome", args = [], log, bypassCsp = false, profileDirectory } = {}) {
   const profile = profileDirectory ?? mkdtempSync(join(tmpdir(), "por-web-chrome-"));
-  if (profileDirectory) rmSync(join(profile, "DevToolsActivePort"), { force: true });
-  const chrome = spawn(chromePath, ["--headless", "--mute-audio", "--no-first-run", "--no-default-browser-check",
-    "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
-    "--window-size=1280,900", ...args, "about:blank"], { stdio: "ignore" });
+  let chrome, port;
+  try {
+    ({ chrome, port } = await launchChrome(chromePath, profile, ["--headless", "--mute-audio", "--no-first-run",
+      "--no-default-browser-check", "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--remote-debugging-port=0",
+      `--user-data-dir=${profile}`, "--window-size=1280,900", ...args, "about:blank"]));
+  } catch (error) {
+    if (!profileDirectory) rmSync(profile, { recursive: true, force: true });
+    throw error;
+  }
   let socket, id = 0;
   const pending = new Map();
   const listeners = [];
@@ -20,11 +25,6 @@ export async function openChrome(url, { chromePath = process.env.POR_CHROME ?? "
     pending.set(++id, { done, failed });
     socket.send(JSON.stringify({ id, method, params }));
   });
-  let port;
-  for (const deadline = Date.now() + 30_000; !port && Date.now() < deadline; await delay(50)) {
-    try { port = readFileSync(join(profile, "DevToolsActivePort"), "utf8").split(/\r?\n/)[0]; } catch { /* not yet */ }
-  }
-  if (!port) throw new Error("Chrome did not start");
   const pages = await fetch(`http://127.0.0.1:${port}/json/list`).then((response) => response.json());
   socket = new WebSocket(pages.find(({ type }) => type === "page").webSocketDebuggerUrl);
   await new Promise((done) => socket.addEventListener("open", done, { once: true }));
