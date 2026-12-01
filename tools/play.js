@@ -1325,6 +1325,55 @@ function renderQuickSaveLine(view) {
   const row = saveCatalogView.slotText(quick, (area) => geographyModel.areas?.find((entry) => entry.id === area)?.label ?? areaNames[area] ?? `Area ${area}`);
   line.textContent = `Quick save (F8): ${row.text}`;
 }
+// The mouse plays the game's own screens (#514), Enhanced: a click is the key the player would press,
+// from the text the game drew (tools/mouse-play.mjs). Right-click is Escape; the wheel moves a list.
+let mousePlay;
+void import("/mouse-play.mjs").then((module) => { mousePlay = module; });
+const playArea = document.querySelector("#play");
+const mouseWord = document.querySelector("#mouse-word");
+const mouseTargets = new Set([screen, gameText, tileArt, playArea]);
+let mouseSending = false;
+function mouseReady(event) {
+  return enhanced && mousePlay && (mouseTargets.has(event.target) || tileArt.contains(event.target)) && state.ready && !state.journal && !state.stopped &&
+    automap.hidden && !travelExpanded && combatLogPanel.hidden && recordPanel.hidden && quickLoadAsk.hidden;
+}
+function mouseCell(event) {
+  const rect = (gameText.hidden ? screen : gameText).getBoundingClientRect();
+  return mousePlay.cellAt(rect, event.clientX, event.clientY);
+}
+// The original moves a list's highlight with Home (the one before) and End (the next), on every list.
+function listKeys() {
+  return { up: "home", down: "end" };
+}
+async function sendMouseKeys(keys) {
+  if (mouseSending || !keys.length) return;
+  mouseSending = true;
+  try { for (const key of keys) if (!await sendToGameInTurn(key)) break; } finally { mouseSending = false; }
+}
+playArea.addEventListener("click", (event) => {
+  if (!mouseReady(event)) return;
+  const exploring = /(?:Area )?Cast View Encamp Search Look$/.test(commandRow());
+  const keys = mousePlay.clickKeys(state.text, mouseCell(event), { exploring, ...listKeys() });
+  if (keys.length) { event.preventDefault(); void sendMouseKeys(keys); }
+});
+playArea.addEventListener("contextmenu", (event) => {
+  if (!mouseReady(event)) return;
+  event.preventDefault();
+  void sendMouseKeys(["escape"]);
+});
+playArea.addEventListener("wheel", (event) => {
+  if (!mouseReady(event) || !mousePlay.highlightedList(state.text)) return;
+  event.preventDefault();
+  const { up, down } = listKeys();
+  void sendMouseKeys([event.deltaY > 0 ? down : up]);
+}, { passive: false });
+playArea.addEventListener("mousemove", (event) => {
+  const word = mouseReady(event) ? mousePlay.wordAt(state.text, mouseCell(event)) : undefined;
+  mouseWord.hidden = !word;
+  if (!word) return;
+  Object.assign(mouseWord.style, { left: `${word.start * 2.5}%`, width: `${(word.end - word.start) * 2.5}%` });
+});
+playArea.addEventListener("mouseleave", () => { mouseWord.hidden = true; });
 // Sort (#406): the viewed character's items, readied first and then by kind, for the game's Items list.
 const sortCommand = document.querySelector("#sort-command");
 const sortViewedItems = () => {

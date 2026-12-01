@@ -8,6 +8,7 @@
 
 - The map (Local, Region and Atlas) now opens inside the game's frame in the game's font, with a native `Map:` command line, instead of a separate full-window page.
 - Enhanced's own panels (the character library, the save list, the character Record and the shop buyer) are drawn in the game's font at the game's text size inside its frame, with native command lines, instead of web-styled text.
+- Play with the mouse: a click on a menu word, or on a row the game marks with a key letter, is that letter; a click on a list row moves the highlight there with the game's own Home and End, and a second click is Enter; the wheel moves a list; a click on the left, middle or right of the 3D view turns left, steps or turns right; right-click is Escape. The word under the pointer is outlined. Every click is a key the game already takes, read from the text the game drew ([#514](https://github.com/TSavo/por/issues/514)). Inspired by DrEvil-TitaniumHelix's [Gold Box Plus](https://github.com/DrEvil-TitaniumHelix/pool-of-radiance-remake#gold-box-plus-optional-additions-v020-alpha) (menu words, lists, party, 3D view, right-click), jjanow's [OpenGoldBox](https://github.com/jjanow/OpenGoldBox#status) (keyboard, mouse and gamepad on every screen) and retro-ware's [por-go](https://github.com/retro-ware/por-go) (mouse everywhere).
 
 #### Spells
 
