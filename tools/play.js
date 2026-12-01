@@ -19,6 +19,20 @@ const automapTitle = document.querySelector("#automap-title");
 const mapToggle = document.querySelector("#map-toggle");
 const closeMap = document.querySelector("#close-map");
 const markMap = document.querySelector("#mark-map");
+// The Local map's note editor (#396), tools/map-notes.mjs: a selected explored square takes a label and a note.
+let mapNoteView;
+let mapNotes;
+let mapSelection;
+void import("/map-notes.mjs").then((module) => {
+  mapNoteView = module;
+  const field = (id) => document.querySelector(`#map-note-${id}`);
+  mapNotes = module.createMapNoteEditor({
+    form: field("editor"), heading: field("heading"), label: field("label"), note: field("text"),
+    remove: field("remove"), cancel: field("cancel"), status: field("status"), commands: document.querySelector("#map-commands"),
+    send: (command) => sendToGameInTurn(command), explored: exploredMapSquare,
+    closed: () => { if (!automap.hidden) automapSvg.focus({ preventScroll: true }); },
+  });
+});
 const localMap = document.querySelector("#local-map");
 const regionMap = document.querySelector("#region-map");
 const atlasMap = document.querySelector("#atlas-map");
@@ -216,6 +230,13 @@ const failedEnhancedFrames = new WeakSet();
 function syncAudioControls() {
   for (const key of ["hardware", "master", "effects", "narration"])
     audioControls[key].value = String(audioPreferences[key]);
+  // Each volume reads like the game, "Master: 8", over a ten-segment meter.
+  for (const key of ["master", "effects", "narration"]) {
+    const level = Math.round(audioPreferences[key] * 10);
+    audioControls[key].style.setProperty("--level", `${level * 10}%`);
+    const output = audioControls[key].parentElement.querySelector("output");
+    if (output) output.value = String(level);
+  }
   audioControls.muted.checked = audioPreferences.muted;
   if (currentEffect) currentEffect.volume = audioPreferences.muted ? 0 : audioPreferences.master * audioPreferences.effects;
   if (currentVoice) currentVoice.volume = audioPreferences.muted ? 0 :
@@ -403,9 +424,11 @@ function toggleSettings() {
   settingsPanel.hidden = !settingsPanel.hidden;
   audioToggle.setAttribute("aria-expanded", String(!settingsPanel.hidden));
   if (settingsPanel.hidden) (journal.hidden ? screen : closeJournal).focus({ preventScroll: true });
+  else audioControls.hardware.focus({ preventScroll: true });
   resumeBlockedAudio();
 }
 audioToggle.addEventListener("click", toggleSettings);
+document.querySelector("#settings-exit").addEventListener("click", toggleSettings);
 if (window.porGameHost) {
   const panel = document.querySelector("#save-import");
   const button = document.querySelector("#save-import-button");
@@ -939,8 +962,8 @@ async function syncOriginalFiles() {
   originalFiles.path.placeholder = setting.example ?? "";
   // The browser build has the player pick the folder (#226): there is no path to type.
   if (setting.picker) {
-    originalFiles.path.closest("label").hidden = true;
-    originalFiles.use.textContent = "Choose the folder…";
+    originalFiles.path.closest("p").hidden = true;
+    originalFiles.use.textContent = "Choose";
   }
   describeOriginalFiles(setting);
   originalFiles.panel.hidden = false;
@@ -2058,6 +2081,8 @@ function renderAutomap() {
   atlasView.hidden = mapMode !== "atlas";
   automapSvg.toggleAttribute("hidden", mapMode === "atlas");
   markMap.hidden = mapMode !== "local";
+  if (mapMode !== "local" || !shownMapSelection()) mapNotes?.open && mapNotes.close();
+  automapSvg.tabIndex = mapMode === "local" ? 0 : -1;
   if (mapMode === "atlas") { renderAtlas(sheets, position); return; }
   if (mapMode === "region") { renderRegionMap(position); return; }
   automapSvg.setAttribute("viewBox", "-0.5 -0.5 17 19.3");
@@ -2075,6 +2100,7 @@ function renderAutomap() {
       lines.push(`<circle class="landmark" cx="${x + .5}" cy="${y + .5}" r=".18"/>`);
       lines.push(`<text class="landmark-label" x="${x + .75}" y="${y + .37}">${escapeMapText(cell.label)}</text>`);
     }
+    if (cell.note && mapNoteView) lines.push(mapNoteView.noteMarkup(cell));
   }
   for (const entrance of map.entrances ?? []) {
     const { x, y, to } = entrance;
@@ -2101,6 +2127,11 @@ function renderAutomap() {
   const p = movePose() ?? logical;
   const angle = p.facing * 45;
   lines.push(`<path class="party" d="M .5 .12 L .82 .82 L .5 .68 L .18 .82 Z" transform="translate(${p.x} ${p.y}) rotate(${angle} .5 .5)"/>`);
+  const selected = shownMapSelection();
+  if (selected && mapNoteView) lines.push(mapNoteView.selectionMarkup(selected, Boolean(map.cells[`${selected.x},${selected.y}`])));
+  automapSvg.setAttribute("aria-label", selected
+    ? `Discovered area map, square ${selected.x}, ${selected.y} selected${map.cells[`${selected.x},${selected.y}`] ? "" : " (unexplored)"}`
+    : "Discovered area map");
   lines.push(automapLegend());
   automapSvg.innerHTML = lines.join("");
 }
@@ -2185,16 +2216,68 @@ function escapeMapText(text) {
   return String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
+/** The explored cell of the party's current map at a square, or undefined (#396). */
+function exploredMapSquare({ x, y }) {
+  const position = state.exploration;
+  if (!enhanced || !position || mapMode !== "local") return;
+  return discoveredLocalMap(position)?.cells?.[`${x},${y}`];
+}
+
+/** Select a square of the Local map; a selection belongs to the map it was made on. */
+function selectMapSquare(square) {
+  const { area, mapId } = state.exploration ?? {};
+  mapSelection = square && { ...square, area, mapId };
+  renderAutomap();
+}
+
+function shownMapSelection() {
+  const position = state.exploration;
+  if (!mapSelection || !position || mapSelection.area !== position.area || mapSelection.mapId !== position.mapId) return;
+  return mapSelection;
+}
+
+/** Mark location: open the note editor on the party's own square. */
 function markCurrentLocation() {
   const position = state.exploration;
-  if (!position) return;
-  const current = discoveredLocalMap(position)?.cells?.[`${position.x},${position.y}`];
-  const label = window.prompt("Map label", current?.label ?? "");
-  if (label === null || !current) return;
-  const clean = label.replace(/[^\x20-\x7e]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
-  // The runner labels the tile and saves it with the slot.
-  void send(clean ? `:map-label ${clean}` : ":map-label");
+  if (!position || !mapNotes) return;
+  selectMapSquare({ x: position.x, y: position.y });
+  // The runner labels the square and saves it with the slot.
+  mapNotes.edit(position);
 }
+
+function editMapSquare(square) {
+  if (!square || !mapNotes) return;
+  selectMapSquare(square);
+  mapNotes.edit(square);
+}
+
+automapSvg.addEventListener("click", (event) => {
+  if (mapMode !== "local" || !mapNoteView) return;
+  editMapSquare(mapNoteView.squareAt(automapSvg, event.clientX, event.clientY));
+});
+automapSvg.addEventListener("keydown", (event) => {
+  if (mapMode !== "local" || !mapNoteView || event.altKey || event.ctrlKey || event.metaKey) return;
+  const position = state.exploration;
+  if (!position) return;
+  if (event.key.startsWith("Arrow")) {
+    // While the map itself has focus the arrows choose a square instead of walking.
+    event.preventDefault();
+    event.stopPropagation();
+    selectMapSquare(mapNoteView.stepSquare(shownMapSelection() ?? position, event.key));
+    return;
+  }
+  if (event.key === "Enter" && shownMapSelection()) {
+    event.preventDefault();
+    event.stopPropagation();
+    editMapSquare(shownMapSelection());
+    return;
+  }
+  if (event.key === "Escape" && shownMapSelection()) {
+    event.preventDefault();
+    event.stopPropagation();
+    selectMapSquare(undefined);
+  }
+});
 
 function toggleAutomap() {
   if (enhanced && state.travel && !animationFrame) {
@@ -2205,6 +2288,10 @@ function toggleAutomap() {
   }
   if (automap.hidden && (!enhanced || !state.exploration)) return;
   automap.hidden = !automap.hidden;
+  if (automap.hidden) {
+    mapNotes?.close();
+    mapSelection = undefined;
+  }
   mapToggle.setAttribute("aria-expanded", String(!automap.hidden));
   if (!automap.hidden) {
     atlasSheet.selectedIndex = -1;

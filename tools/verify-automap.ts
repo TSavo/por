@@ -6,6 +6,7 @@ import { parseDax } from "../src/lib/dax.js";
 import { parseGeo } from "../src/lib/world.js";
 import { cleanAutomap, openAutomap } from "./automap.js";
 import { findGameRoot, readGameFile } from "./gamedata.js";
+import { mapNoteCommand, parseMapNoteCommand } from "./map-note-command.js";
 import { openSaveSlots } from "./save-slots.js";
 
 // The discovered map belongs to the running game. It is recorded from the
@@ -67,6 +68,59 @@ strictEqual(map.snapshot()[0]!.cells["15,1"]!.label, undefined);
 ok(!map.label({ area: 0, x: 3, y: 3, facing: 0 }, "Unvisited"), "Only a discovered tile takes a label");
 ok(map.label(dock, "Passenger dock"));
 
+// Notes (#396): any explored square of a map takes a label and a longer note.
+const notes = openAutomap(root);
+notes.record(dock);
+notes.record(map.locate({ area: 0, x: 14, y: 1, facing: 6 }));
+notes.record(catacombs);
+const behind = { area: 0, x: 15, y: 1 };
+ok(notes.mark("shop", { ...dock }), "A shop marker on the dock");
+const markRevision = notes.revision;
+const entrancesBefore = notes.snapshot()[0]!.entrances;
+ok(entrancesBefore?.length, "Walking into the catacombs and back left entrances");
+ok(notes.annotate(behind, " Ferry\tdock ", "Boat to Sokal Keep\r\n\r\n  costs nothing  \n\n"));
+strictEqual(notes.revision, markRevision + 1);
+deepStrictEqual({ label: notes.snapshot()[0]!.cells["15,1"]!.label, note: notes.snapshot()[0]!.cells["15,1"]!.note },
+  { label: "Ferry dock", note: "Boat to Sokal Keep\n\ncosts nothing" });
+ok(notes.annotate(behind, "Ferry dock", "Boat to Sokal Keep\n\ncosts nothing"));
+strictEqual(notes.revision, markRevision + 1, "Writing the same text again changes nothing");
+ok(notes.annotate(behind, "", "y".repeat(500)));
+strictEqual(notes.snapshot()[0]!.cells["15,1"]!.note, "y".repeat(400), "A note keeps at most 400 characters");
+strictEqual(notes.snapshot()[0]!.cells["15,1"]!.label, undefined);
+ok(notes.annotate(behind, "Lines", Array.from({ length: 12 }, (_, n) => `line ${n}`).join("\n")));
+strictEqual(notes.snapshot()[0]!.cells["15,1"]!.note!.split("\n").length, 8, "A note keeps at most 8 lines");
+ok(!notes.annotate({ area: 0, x: 3, y: 3 }, "Unvisited", "secret"), "An unexplored square takes no note");
+ok(!notes.annotate({ area: 0, x: 16, y: 3 }, "Outside"), "Nothing outside the 16-by-16 map");
+ok(!notes.annotate({ area: 29, x: 4, y: 3 }, "Wrong floor"), "The catacombs square is on its own floor");
+ok(notes.annotate({ area: 29, mapId: 32, x: 4, y: 3 }, "Crypt stairs", "Undead below"));
+strictEqual(notes.snapshot()[0]!.cells["14,1"]!.label, undefined, "Other squares are untouched");
+strictEqual(notes.snapshot()[29]!.floors![32]!.cells["4,3"]!.note, "Undead below");
+ok(notes.annotate(behind, "", ""));
+deepStrictEqual(notes.snapshot()[0]!.cells["15,1"], { x: 15, y: 1, walls, passage: [0, 0, 0, 0] }, "Removing a note leaves the square");
+deepStrictEqual(notes.snapshot()[0]!.markers, [{ x: 15, y: 1, kind: "shop" }], "Removing a note keeps discovered markers");
+deepStrictEqual(notes.snapshot()[0]!.entrances, entrancesBefore, "Removing a note keeps entrances");
+// A slot written before notes existed keeps its labels and gains no note.
+const older = openAutomap(root);
+older.restore({ 0: { cells: { "15,1": { x: 15, y: 1, walls, label: "Old dock" } } } });
+deepStrictEqual(older.snapshot()[0]!.cells["15,1"], { x: 15, y: 1, walls, passage: [0, 0, 0, 0], label: "Old dock" });
+deepStrictEqual(cleanAutomap({ 0: { cells: { a: { x: 1, y: 1, walls: [0, 0, 0, 0], note: 5 } } } })[0]!.cells["1,1"], { x: 1, y: 1, walls: [0, 0, 0, 0] });
+
+// The page's command carries both texts on one line.
+for (const note of [{ x: 15, y: 1, label: "Ferry | dock", note: "Line one\nLine two: 100% sure?" },
+  { x: 0, y: 0, label: "", note: "" }, { x: 9, y: 12, label: "x".repeat(40), note: "~".repeat(400) }]) {
+  deepStrictEqual(parseMapNoteCommand(mapNoteCommand(note)), note);
+}
+const longest = mapNoteCommand({ x: 15, y: 15, label: "%".repeat(40), note: Array(8).fill("%".repeat(49)).join("\n") });
+ok(parseMapNoteCommand(longest), `The longest note fits the command (${longest.length} characters)`);
+// The runner's input line drops trailing spaces: an empty note, or both texts, may be missing.
+deepStrictEqual(parseMapNoteCommand(mapNoteCommand({ x: 4, y: 12, label: "Inn", note: "" }).trimEnd()), { x: 4, y: 12, label: "Inn", note: "" });
+deepStrictEqual(parseMapNoteCommand(mapNoteCommand({ x: 4, y: 12, label: "", note: "" }).trimEnd()), { x: 4, y: 12, label: "", note: "" });
+for (const bad of [":map-note 16 1 a b", ":map-note 1 1 a=", ":map-note 1 1 %ZZ b", ":map-note 1 1 a b c", `:map-note 1 1 a ${"b".repeat(1300)}`]) {
+  strictEqual(parseMapNoteCommand(bad), undefined, bad);
+}
+
+ok(map.annotate({ area: 0, x: 15, y: 1 }, "Passenger dock", "Ships leave at dawn"));
+
 // The save slot carries the map, and loading the slot restores it.
 const directory = mkdtempSync(join(tmpdir(), "por-automap-"));
 try {
@@ -75,6 +129,7 @@ try {
   const slot = openSaveSlots(directory).get("SAVGAMA.DAT");
   deepStrictEqual(slot?.automap, saved);
   strictEqual(JSON.parse(readFileSync(join(directory, "A.json"), "utf8")).automap[0].cells["15,1"].label, "Passenger dock");
+  strictEqual(JSON.parse(readFileSync(join(directory, "A.json"), "utf8")).automap[0].cells["15,1"].note, "Ships leave at dawn");
   const loaded = openAutomap(root);
   loaded.restore(slot?.automap);
   deepStrictEqual(loaded.snapshot(), saved);
@@ -107,4 +162,4 @@ deepStrictEqual(cleanAutomap({
 }), { 0: { cells: { "1,2": { x: 1, y: 2, walls: [1, 2, 3, 4] } }, position: { x: 1, y: 2, facing: 2 } } });
 deepStrictEqual(cleanAutomap("junk"), {});
 
-console.log("verified the discovered map records guest tiles, keeps labels, and round-trips through a save slot");
+console.log("verified the discovered map records guest tiles, keeps labels and notes, and round-trips through a save slot");

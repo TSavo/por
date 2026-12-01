@@ -7,7 +7,9 @@ import { hasResources, readJsonNow, resources } from "../src/resources/provider.
 
 /** The four wall types of one tile: north, east, south, west. */
 export type AutomapWalls = [number, number, number, number];
-export interface AutomapCell { x: number; y: number; walls: AutomapWalls; passage?: AutomapWalls; label?: string }
+export interface AutomapCell { x: number; y: number; walls: AutomapWalls; passage?: AutomapWalls; label?: string; note?: string }
+/** A square of one map: an area's own map, or one of its floors when `mapId` is given. */
+export interface AutomapSquare { area: number; mapId?: number; x: number; y: number }
 export interface AutomapEntrance {
   x: number;
   y: number;
@@ -39,6 +41,9 @@ export interface ExploredPosition {
 export interface DrawnMap { area: number; x: number; y: number; facing: number; mapId?: number; walls: string; extra?: string }
 
 const labelLimit = 40;
+/** A player's note: printable ASCII, up to 400 characters on up to 8 lines. */
+export const noteLimit = 400;
+export const noteLineLimit = 8;
 const insideMap = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 15;
 const sameSides = (a?: AutomapWalls, b?: AutomapWalls) =>
   a === b || (!!a && !!b && a.every((value, side) => value === b[side]));
@@ -166,14 +171,16 @@ function cleanFloor(input: unknown): AutomapFloor | undefined {
   const floor: AutomapFloor = { cells: {} };
   for (const cell of Object.values(cells as Record<string, unknown>)) {
     if (!cell || typeof cell !== "object") continue;
-    const { x, y, walls, passage, label } = cell as {
-      x?: unknown; y?: unknown; walls?: unknown; passage?: unknown; label?: unknown;
+    const { x, y, walls, passage, label, note } = cell as {
+      x?: unknown; y?: unknown; walls?: unknown; passage?: unknown; label?: unknown; note?: unknown;
     };
     if (!insideMap(x) || !insideMap(y) || !Array.isArray(walls) || walls.length !== 4 || !walls.every(insideMap)) continue;
     const text = typeof label === "string" ? cleanLabel(label) : "";
+    const notes = typeof note === "string" ? cleanNote(note) : "";
     const sides = Array.isArray(passage) && passage.length === 4 && passage.every(insideMap)
       ? { passage: passage as AutomapWalls } : {};
-    floor.cells[`${x},${y}`] = { x, y, walls: walls as AutomapWalls, ...sides, ...(text ? { label: text } : {}) };
+    floor.cells[`${x},${y}`] = { x, y, walls: walls as AutomapWalls, ...sides, ...(text ? { label: text } : {}),
+      ...(notes ? { note: notes } : {}) };
   }
   if (position && insideMap(position.x) && insideMap(position.y) && Number.isInteger(position.facing)) {
     floor.position = { x: position.x, y: position.y, facing: (position.facing as number) & 7 };
@@ -187,6 +194,15 @@ function cleanFloor(input: unknown): AutomapFloor | undefined {
 
 export function cleanLabel(label: string): string {
   return label.replace(/[^\x20-\x7e]/g, " ").replace(/\s+/g, " ").trim().slice(0, labelLimit);
+}
+
+/** A note keeps its line breaks; each line is cleaned like a label, blank lines at the ends dropped. */
+export function cleanNote(note: string): string {
+  const lines = note.replace(/\r\n?/g, "\n").split("\n")
+    .map(line => line.replace(/[^\x20-\x7e]/g, " ").replace(/\s+/g, " ").trim());
+  while (lines.length && !lines[0]) lines.shift();
+  while (lines.length && !lines[lines.length - 1]) lines.pop();
+  return lines.slice(0, noteLineLimit).join("\n").slice(0, noteLimit).trim();
 }
 
 function cleanName(label: string): string {
@@ -338,6 +354,22 @@ export function openAutomap(root: string) {
       if (!cell) return false;
       const text = cleanLabel(label);
       if (text) cell.label = text; else delete cell.label;
+      revision++;
+      return true;
+    },
+    /**
+     * Write the player's label and note on any square the party has explored. Empty text
+     * removes it; discovered markers and entrances on the square are left alone.
+     */
+    annotate(square: AutomapSquare, label: string, note = ""): boolean {
+      if (!insideMap(square.x) || !insideMap(square.y)) return false;
+      const cell = floorAt(square, false)?.cells[`${square.x},${square.y}`];
+      if (!cell) return false;
+      const text = cleanLabel(label);
+      const notes = cleanNote(note);
+      if (cell.label === (text || undefined) && cell.note === (notes || undefined)) return true;
+      if (text) cell.label = text; else delete cell.label;
+      if (notes) cell.note = notes; else delete cell.note;
       revision++;
       return true;
     },
