@@ -932,7 +932,8 @@ const sortViewedItems = () => {
 sortCommand.addEventListener("click", sortViewedItems);
 window.addEventListener("keydown", (event) => {
   if (!enhanced || sortCommand.hidden || !recordPanel.hidden) return;
-  if (event.key.toLowerCase() === "s" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+  // O, as the game marks a key inside a word: S is the game's own Spells on this menu.
+  if (event.key.toLowerCase() === "o" && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault(); event.stopImmediatePropagation(); sortViewedItems();
   }
 }, true);

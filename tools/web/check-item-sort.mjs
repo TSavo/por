@@ -2,7 +2,7 @@
 //
 // Sort (#406) in headless Chrome with the runner, from qa/fixtures/walk-grishnak-inn/after (slot H).
 // AELAR carries Long Sword, Shield, Banded Mail (readied) and Quarter Staff (readied). Requires:
-//   - View offers Sort; S sorts once, and Sort is no longer offered;
+//   - View offers Sort ("sOrt": S is the game's Spells); O sorts once, and Sort is no longer offered;
 //   - Items lists Banded Mail, Quarter Staff, Long Sword, Shield: readied first, then weapons, shields;
 //   - the party has not moved, and the save holds the items in that order with their own bytes.
 import assert from "node:assert/strict";
@@ -24,7 +24,7 @@ const fixture = JSON.parse(readFileSync(new URL("../../qa/fixtures/walk-grishnak
 const records = (base64) => { const bytes = Buffer.from(base64, "base64"), found = [];
   for (let at = 0; at + 63 <= bytes.length; at += 63) found.push(bytes.subarray(at, at + 63));
   return found; };
-const named = (record) => record.subarray(1, 1 + record[0]).toString("latin1").replace(/^(?:Yes|No)\s+/, "").trim();
+const named = (record) => record.subarray(1, 1 + record[0]).toString("latin1").trim().replace(/^(?:Yes|No)\s+/, "");
 const original = records(fixture.party["SAVE\\CHRDATH1.ITM"]);
 writeFileSync(join(saves, "H.json"), JSON.stringify(fixture));
 const log = (line) => console.log(line);
@@ -62,11 +62,11 @@ try {
   await page.press("v", /VIEW:/i);
   await chrome.until("the Sort command", "!document.querySelector('#sort-command').hidden", 10);
   if (shots) await chrome.screenshot(join(shots, "view-sort-command.png"));
-  await chrome.evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }))");
+  await chrome.evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'o' }))");
   for (let wait = 0; wait < 50 && !/POR_ITEM_SORT/.test(output); wait++) await new Promise((done) => setTimeout(done, 100));
-  assert.match(output, /POR_ITEM_SORT 4\b/, "S sorted AELAR's four items");
+  assert.match(output, /POR_ITEM_SORT 4\b/, "O sorted AELAR's four items");
   await chrome.until("Sort no longer offered", "document.querySelector('#sort-command').hidden && !state.itemSort", 10);
-  log("ok   View offers Sort, and S sorts once");
+  log("ok   View offers Sort, and O sorts once");
   const list = await page.press("i", /Ready Use Trade Drop/i);
   const order = ["Banded Mail", "Quarter Staff", "Long Sword", "Shield"];
   const shown = order.map((name) => list.indexOf(name));
@@ -84,7 +84,9 @@ try {
   await page.press("h", /Quit TO DOS Yes No/i);
   const saved = records(JSON.parse(readFileSync(join(saves, "H.json"), "utf8")).party["SAVE\\CHRDATH1.ITM"]);
   assert.deepEqual(saved.map(named), order, "the save holds the sorted order");
-  const sameBytes = (record) => Buffer.concat([record.subarray(0, 0x2a), record.subarray(0x2e)]).toString("hex");
+  // The name (with the "Yes"/"No" the game writes into it for Items) and the links are the game's to
+  // rewrite; every field from the kind on is the item's own.
+  const sameBytes = (record) => record.subarray(0x2e).toString("hex");
   assert.deepEqual(saved.map(sameBytes).sort(), original.map(sameBytes).sort(), "every item keeps its own bytes");
   log("ok   the save holds the sorted items, each unchanged");
 } catch (error) {
