@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "provider": "ElevenLabs",
+  "model": "eleven_v4",
+  "voiceId": "9UwacDmdjpXy5tUGJhDA",
+  "textSha256": "7639006bac455db0eab7b298cf96eb240af019e59d69ccef975f5a1c9a6f34b6",
+  "audioSha256": "9c30997fdb077fb5149d42efd2c112dcc06e2ebf94b29a1c128730925834c7f1",
+  "bytes": 49780,
+  "directionSent": "warm, assured",
+  "heardByWhisper": "The Fortune Teller shares the creature's lore.",
+  "generatedAt": "2026-12-01T05:24:02.002Z"
+}

@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "provider": "ElevenLabs",
+  "model": "eleven_v4",
+  "voiceId": "9UwacDmdjpXy5tUGJhDA",
+  "textSha256": "3fa0918233c0eee81088b2181d98525c001e5d2aa8809a690658da1bc2b596d8",
+  "audioSha256": "dfb5bc7576bb18fa4551741e3b098b008825a982215eccb29c53cec81258e675",
+  "bytes": 41838,
+  "directionSent": "matter-of-fact, clear",
+  "heardByWhisper": "The party needs 20 gold pieces.",
+  "generatedAt": "2026-12-01T05:24:17.606Z"
+}

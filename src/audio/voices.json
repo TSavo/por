@@ -49,7 +49,7 @@
       "file": "party-setup.mp3",
       "menu": "party-setup",
       "speaker": "narrator",
-      "subtitle": "Create up to six characters and add them to your party. When you’re ready, choose Begin Adventuring.",
+      "subtitle": "Create up to six characters and add them to your party. When you\u2019re ready, choose Begin Adventuring.",
       "status": "recorded"
     },
     {
@@ -113,6 +113,51 @@
       "classResponse": "Too many rangers in party.",
       "speaker": "narrator",
       "subtitle": "Too many rangers in party.",
+      "status": "recorded"
+    },
+    {
+      "id": "por.voice.bestiary-purchased",
+      "type": "narration",
+      "file": "bestiary-purchased.mp3",
+      "classResponse": "The fortune teller shares the creature's lore.",
+      "speaker": "narrator",
+      "subtitle": "The fortune teller shares the creature's lore.",
+      "status": "recorded"
+    },
+    {
+      "id": "por.voice.bestiary-known",
+      "type": "narration",
+      "file": "bestiary-known.mp3",
+      "classResponse": "You already know this lore.",
+      "speaker": "narrator",
+      "subtitle": "You already know this lore.",
+      "status": "recorded"
+    },
+    {
+      "id": "por.voice.bestiary-funds",
+      "type": "narration",
+      "file": "bestiary-funds.mp3",
+      "classResponse": "The party needs 20 gold pieces.",
+      "speaker": "narrator",
+      "subtitle": "The party needs 20 gold pieces.",
+      "status": "recorded"
+    },
+    {
+      "id": "por.voice.bestiary-unseen",
+      "type": "narration",
+      "file": "bestiary-unseen.mp3",
+      "classResponse": "Encounter this creature before asking about it.",
+      "speaker": "narrator",
+      "subtitle": "Encounter this creature before asking about it.",
+      "status": "recorded"
+    },
+    {
+      "id": "por.voice.bestiary-location",
+      "type": "narration",
+      "file": "bestiary-location.mp3",
+      "classResponse": "Lore can be purchased while speaking to the fortune teller.",
+      "speaker": "narrator",
+      "subtitle": "Lore can be purchased while speaking to the fortune teller.",
       "status": "recorded"
     }
   ],
