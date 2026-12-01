@@ -11,6 +11,7 @@
 - Notes on the Local map: select any explored square to write, edit or remove a label and a longer note ([#396](https://github.com/TSavo/por/issues/396)).
 - The map (Local, Region and Atlas) now opens inside the game's frame in the game's font, with a native `Map:` command line, instead of a separate full-window page.
 - Journal and map links: a journal lead learned on an explored square has a Map command that shows that square on its Local map, and the map's Journal command opens the journal with the square's leads marked ([#397](https://github.com/TSavo/por/issues/397)).
+- On the Enhanced View sheet, a "Next level" line gives each class's experience for its next level and whether the character can train for it, by the trainer's own rule including its race limits ([#398](https://github.com/TSavo/por/issues/398), first part).
 
 ## Feature idea credits
 

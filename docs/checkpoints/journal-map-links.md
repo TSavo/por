@@ -42,3 +42,6 @@ Later (not this PR): area-only clues and explicit quest locations, Atlas plate l
 - Lead titles sent with the map refresh only when the map changes; a commission turning in without a
   map change keeps its old "done" state until the next map change.
 - Packaged Electron check not yet run.
+
+Merged 2026-12-01 as PR #417. Found on the way and fixed in PR #418: a lost `}` in
+enhanced-controls.css had disabled the native header and status strips (#410) on main.
