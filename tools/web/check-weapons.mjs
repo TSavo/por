@@ -1,15 +1,15 @@
-// node tools/web/check-fix.mjs [--shots DIR]   (npm run verify:fix-page)
-//
-// Fix (#379) on the page, in headless Chrome with the runner: the party of
-// qa/fixtures/walk-grishnak-inn/after (slot H) is hurt (ELSPETH 17 of 26, the CURATE 22 of 26) and has
-// clerics. Requires, from the 1.3 files in POR_GAMEDATA (so Classic is available):
-//   - Enhanced: no Fix button while exploring; on the Camp menu the button stands after Exit;
-//   - Classic (F10): no button, and F leaves the party as it was;
-//   - Enhanced again: F heals, and with nobody hurt the button is gone;
-//   - a second game: clicking the button heals.
+// Verify native weapon designation and F10 from focused weapon controls.
+// Run with either source and POR_GAMEDATA pointing at 1.3 to unlock Classic.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -85,12 +85,11 @@ async function session(name, body) {
     );
     const page = gamePage(chrome);
     await page.settle(240);
-    if (process.env.POR_PALADIN_PAGE)
-      await chrome.until(
-        "the publisher splash to finish",
-        "!publisherSplashUp()",
-        30,
-      );
+    await chrome.until(
+      "the publisher splash to finish",
+      "!publisherSplashUp()",
+      30,
+    );
     let text = await page.text();
     for (
       let presses = 0;
@@ -152,15 +151,77 @@ await session(
       );
       await page.settle();
     }
-    await chrome.key("f10");
+    async function focusedRoundTrip(selector, description) {
+      const nativeText = await chrome.evaluate("JSON.stringify(state.text)");
+      const selected = await chrome.evaluate(
+        "JSON.stringify(state.weaponControls.choices.filter(choice=>choice.selected))",
+      );
+      await chrome.evaluate(
+        `weaponPanel.querySelector(${JSON.stringify(selector)}).focus()`,
+      );
+      assert.equal(
+        await chrome.evaluate(
+          `document.activeElement===weaponPanel.querySelector(${JSON.stringify(selector)})`,
+        ),
+        true,
+      );
+      await chrome.key("f10");
+      await chrome.until(
+        `${description}: Classic hides controls`,
+        "!enhanced && weaponPanel.hidden",
+      );
+      await chrome.key("f10");
+      await chrome.until(
+        `${description}: Enhanced returns`,
+        "enhanced && !weaponPanel.hidden",
+      );
+      await page.settle();
+      assert.equal(
+        await chrome.evaluate("JSON.stringify(state.text)"),
+        nativeText,
+        description + ": no native input",
+      );
+      assert.equal(
+        await chrome.evaluate(
+          "JSON.stringify(state.weaponControls.choices.filter(choice=>choice.selected))",
+        ),
+        selected,
+        description + ": designations retained",
+      );
+      log(`ok   focused ${description} F10 round trip`);
+    }
+    await focusedRoundTrip("select", "melee selector");
+    await focusedRoundTrip("label:last-of-type select", "missile selector");
+    await page.press("e");
+    const route = readFileSync(
+      new URL(
+        "../../qa/fixtures/visit-training-hall/commands.jsonl",
+        import.meta.url,
+      ),
+      "utf8",
+    )
+      .trim()
+      .split("\n")
+      .slice(0, 18)
+      .map(JSON.parse);
+    for (const key of route) await page.press(key);
+    if (/Press.*continue/i.test(await page.text())) await page.press("enter");
+    await page.press("y", /WHO WILL DUEL/i);
+    const { highlighted } = await import("../acceptance/harness.mjs");
+    for (
+      let i = 0;
+      highlighted({ text: await chrome.evaluate("state.text") }) !== "DORIAN";
+      i++
+    ) {
+      assert.ok(i < 8);
+      await page.press("end");
+    }
+    await page.press("enter");
     await chrome.until(
-      "Classic hides new controls",
-      "!enhanced && weaponPanel.hidden",
+      "combat weapon actions",
+      "state.weaponControls?.combat && weaponPanel.querySelectorAll('button').length===2",
     );
-    await chrome.key("f10");
-    await chrome.until(
-      "Enhanced restores designations",
-      "enhanced && !weaponPanel.hidden && state.weaponControls.choices.filter(choice=>choice.selected).length===2",
-    );
+    await focusedRoundTrip("button", "Fire button");
+    await focusedRoundTrip("button:last-of-type", "Melee button");
   },
 );
