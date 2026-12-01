@@ -1335,7 +1335,7 @@ const mouseTargets = new Set([screen, gameText, tileArt, playArea]);
 let mouseSending = false;
 function mouseReady(event) {
   return enhanced && mousePlay && (mouseTargets.has(event.target) || tileArt.contains(event.target)) && state.ready && !state.journal && !state.stopped &&
-    automap.hidden && !travelExpanded && combatLogPanel.hidden && recordPanel.hidden && quickLoadAsk.hidden;
+    automap.hidden && !travelExpanded && combatLogPanel.hidden && recordPanel.hidden && quickLoadAsk.hidden && keyCardPanel.hidden;
 }
 function mouseCell(event) {
   const rect = (gameText.hidden ? screen : gameText).getBoundingClientRect();
@@ -1386,6 +1386,52 @@ void import("/gamepad.mjs").then(({ startGamepad }) => startGamepad({
     target.dispatchEvent(new KeyboardEvent("keydown", { key, code: padCodes[key], bubbles: true, cancelable: true }));
   },
 }));
+// The keys for this screen (#516), Enhanced: F1 opens the card's tables that apply (tools/key-card.mjs).
+// While it is open no key and no poll reaches the game.
+const keyCardPanel = document.querySelector("#key-card");
+let keyCardModule;
+void import("/key-card.mjs").then((module) => { keyCardModule = module; });
+function keyCardScreen() {
+  const menu = commandRow();
+  return { menu, view: state, mapOpen: !automap.hidden, fighting: Boolean(state.combatLog) || /^(?:Move|Aim|Target)/.test(menu),
+    list: arrowSelects() || Boolean(mousePlay?.highlightedList(state.text)), modifying: modifyingCharacter(), asking: !quickLoadAsk.hidden };
+}
+function closeKeyCard() {
+  if (keyCardPanel.hidden) return;
+  keyCardPanel.hidden = true;
+  screen.focus({ preventScroll: true });
+  if (state.automaticCombat || state.battleEntryPolling) void send(":poll");
+}
+function openKeyCard() {
+  if (!enhanced || !keyCardModule) return;
+  const tables = keyCardModule.cardFor(keyCardScreen());
+  document.querySelector("#key-card-tables").replaceChildren(...tables.flatMap(({ title, keys }) => {
+    const heading = document.createElement("h3"), list = document.createElement("dl");
+    heading.textContent = title;
+    list.replaceChildren(...keys.flatMap(([key, what]) => {
+      const term = document.createElement("dt"), detail = document.createElement("dd");
+      term.textContent = key; detail.textContent = what;
+      return [term, detail];
+    }));
+    return [heading, list];
+  }));
+  keyCardPanel.hidden = false;
+  document.querySelector("#key-card-exit").focus({ preventScroll: true });
+}
+document.querySelector("#key-card-exit").addEventListener("click", closeKeyCard);
+window.addEventListener("keydown", (event) => {
+  if (!keyCardPanel.hidden) {
+    if (event.key === "F10") { closeKeyCard(); return; }
+    event.stopImmediatePropagation();
+    if (event.key === "Enter" || event.key === "Tab") return;
+    event.preventDefault();
+    if (event.key === "Escape" || event.key === "F1" || event.key.toLowerCase() === "e") { closeKeyCard(); return; }
+    const scroll = { ArrowUp: -40, ArrowDown: 40, PageUp: -200, PageDown: 200 }[event.key];
+    if (scroll) document.querySelector("#key-card-tables").scrollBy({ top: scroll });
+    return;
+  }
+  if (event.key === "F1" && enhanced) { event.preventDefault(); event.stopImmediatePropagation(); openKeyCard(); }
+}, true);
 // Sort (#406): the viewed character's items, readied first and then by kind, for the game's Items list.
 const sortCommand = document.querySelector("#sort-command");
 const sortViewedItems = () => {
@@ -4433,7 +4479,7 @@ async function poll() {
     const shown = !animationFrame && performance.now() >= quickPollAfter;
     const battlePoll = (state.automaticCombat || state.battleEntryPolling) && shown;
     if ((battlePoll || state.presentationPolling) && !narrationHoldsView(animationFrame) &&
-      !narrationHoldsView(state) && !state.journal && !codeWheelTool() && state.ready && combatLogPanel.hidden) {
+      !narrationHoldsView(state) && !state.journal && !codeWheelTool() && state.ready && combatLogPanel.hidden && keyCardPanel.hidden) {
       void send(":poll");
     }
     if (!enhanced && state.titlePolling) scheduleTitlePoll();
