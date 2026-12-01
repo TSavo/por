@@ -61,7 +61,9 @@ with its own definition.
   spell plans (`save:roster` -> `enhancements.statistics`). When the game reads a .CHA from the roster
   (Add), the Record comes with it unless this campaign already keeps one for that character.
 - `tools/verify-character-stats.ts` checks the round trip and that a campaign's own Record wins.
+- `tools/verify-record-roster.mjs` plays it through the game's menus (2026-12-01): BROTHER SEAN casts
+  Bless in camp, is removed at the magic-users' trainer (roster.json keeps his Record), and in a new
+  campaign with no save, Add at the opening menu brings his Spells cast 1 back to View's Record.
 
 ## Next steps
-- A Chrome check that removes a character at the training hall and adds it in another save.
 - A replay with a real kill in Chrome (this route's other fights are developer wins).
