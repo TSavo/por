@@ -575,6 +575,7 @@ const spellPreviewCanvas = document.querySelector("#spell-preview-cells");
 function renderSpellInformation(view) {
   const preview = enhanced && view.spellPreview;
   const info = enhanced && view.spellInformation;
+  spellInformationPanel.classList.toggle("combat-spell-info", Boolean(preview || info?.combat));
   spellPreviewCanvas.hidden = !preview;
   if (preview) {
     const context = spellPreviewCanvas.getContext("2d");

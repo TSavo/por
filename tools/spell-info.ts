@@ -66,6 +66,7 @@ export interface SpellInformationView {
   spell: SpellInfo;
   casterLevel: number;
   range: number;
+  combat: boolean;
   itemName?: string;
   itemSpells?: SpellInfo[];
 }
@@ -95,7 +96,7 @@ export function selectedSpellInformation(cpu: Cpu, glyphs: readonly (readonly nu
   const selected = matches.find(spell => available.some(known => known.id === spell.id)) ?? matches[0];
   if (!selected) return;
   const casterLevel = spellCasterLevel(cpu, member, selected);
-  return { spell: selected, casterLevel, range: spellRange(selected, casterLevel) };
+  return { spell: selected, casterLevel, range: spellRange(selected, casterLevel), combat: cpu.read8(segment.data,data.gameState) === 5 };
 }
 
 /** Only describe properties whose identification mask has been cleared by the game. */
@@ -127,5 +128,5 @@ export function selectedItemSpellInformation(cpu: Cpu): SpellInformationView | u
   const itemName = Array.from({length:Math.min(40,cpu.read8(itemSegment,offset))},
     (_,index)=>String.fromCharCode(cpu.read8(itemSegment,offset+index+1))).join("").replace(/^\s*(?:Yes|No)\s+/, "").trim();
   const spell = spells[0]!;
-  return { spell, casterLevel:spell.castingClass===2?12:6, range:spellRange(spell,6), itemName, itemSpells:spells };
+  return { spell, casterLevel:spell.castingClass===2?12:6, range:spellRange(spell,6), itemName, itemSpells:spells, combat: cpu.read8(segment.data,data.gameState) === 5 };
 }
