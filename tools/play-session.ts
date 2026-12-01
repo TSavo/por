@@ -88,6 +88,7 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   presentationPolling?: number;
   developerVictoryAvailable?: boolean;
   /** Fix (#379) would heal the party from this Camp menu. */
+  classPickerOpen?: boolean;
   fixAvailable?: boolean;
   /** A paladin's Heal and Cure on the View menu (#380). */
   paladinPowers?: { heal: boolean; cure: boolean; curesLeft: number; party: string[] };
@@ -356,6 +357,7 @@ export class PlaySession {
     const unlockCombat = command === ":idspispopd" && expected === String(sequence);
     const validDeveloperVictory = command === developerVictoryCommand && expected === String(sequence) &&
       frame.developerVictoryAvailable;
+    const refreshPicker = command === ":presentation" && presentation && frame.classPickerOpen && expected === String(sequence);
     const validFix = command === ":fix" && expected === String(sequence) && frame.fixAvailable;
     const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
     const validPower = Boolean(power && expected === String(sequence) && frame.paladinPowers &&
@@ -363,7 +365,7 @@ export class PlaySession {
     const validLabel = /^:map-label(?: [\x20-\x7e]{0,40})?$/.test(command) && Boolean(frame.exploration);
     if (command.length > 16 && !validLabel) return 400;
     const gameKey = command.startsWith("key ") ? command.slice(4) : command;
-    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !validFix && !validPower && !validLabel && getKey(gameKey) === undefined) ||
+    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validPower && !validLabel && getKey(gameKey) === undefined) ||
         (frame.journal && command.toLowerCase() !== "j" && !validTrack)) return 400;
     const enableCodeWheel = codeWheel && this.options.codeWheelAvailable &&
       command === "backspace" && expected === String(sequence) &&

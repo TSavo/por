@@ -94,6 +94,8 @@ export const data = resolve({
   incomingAffect: { "1.0": 0x6775, "1.3": 0x6817 },
   /** Pointer to the combatant whose turn it is. */
   actor: { "1.0": 0x5cf0, "1.3": 0x5d92 },
+  /** Damage of the current hit, including modifiers before the combat report. */
+  weaponDamage: { "1.0": 0x6776, "1.3": 0x6818 },
   /** Pointer to the first combatant. */
   combatRoster: { "1.0": 0x5cf4, "1.3": 0x5d96 },
   /** Four pointers to the wall glyph banks. */
@@ -138,8 +140,14 @@ export const data = resolve({
   randSeed: { "1.0": 0x438a, "1.3": 0x4428 },
   /** Each race's classes: a count, then class numbers, 12 bytes a race (human is race 7). Pick Class lists them. */
   raceClasses: { "1.0": 0x3d8f, "1.3": 0x3e17 },
+  /** Pascal-string names, 27 bytes per creation class. */
+  classNames: { "1.0": 0xd4c, "1.3": 0xd38 },
   /** Each class's minimum STR, INT, WIS, DEX, CON, CHA, 6 bytes a class; creation raises rolls to them. */
   classMinimums: { "1.0": 0x3ef9, "1.3": 0x3f81 },
+  /** Count and permitted alignment numbers, ten bytes per creation class. */
+  classAlignments: { "1.0": 0x3f5f, "1.3": 0x3fe7 },
+  /** Bit used to record each component's eligibility during training and its HP roll. */
+  classTrainingBits: { "1.0": 0x5f2, "1.3": 0x5de },
   /** Each class's experience to reach each level, 32-bit, 14 a class; -1 is no further. Training reads it. */
   classExperience: { "1.0": 0x4013, "1.3": 0x409b },
   /** Each class's saving throws, 45 bytes a class (slice 23 0255). */
@@ -409,6 +417,8 @@ export const code = resolve({
   eclOperand: { "1.0": { slice: 0x7, at: 0x0 }, "1.3": { slice: 0x7, at: 0x0 } },
   eclStore: { "1.0": { slice: 0x7, at: 0xc93 }, "1.3": { slice: 0x7, at: 0xc77 } },
   eclLoad: { "1.0": { slice: 0x7, at: 0x353 }, "1.3": { slice: 0x7, at: 0x341 } },
+  /** Store the weapon damage roll in slice 13, before attacker and defender effects. */
+  weaponDamageStore: { "1.0": { slice: 13, at: 0x1cf }, "1.3": { slice: 13, at: 0x1cf } },
   /** Apply damage to a combatant. */
   damageCombatant: { "1.0": { slice: 0x19, at: 0x2266 }, "1.3": { segment: 0xba, at: 0x2dc8 } },
   /**
@@ -426,6 +436,31 @@ export const code = resolve({
   redrawSheetStats: { "1.0": { slice: 19, at: 0x607 }, "1.3": { slice: 19, at: 0x608 } },
   /** True in AL when the item at the far pointer argument is a scroll (its type's class is 11 to 13). */
   isScroll: { "1.0": { slice: 0x16, at: 0x31f6 }, "1.3": { slice: 0x16, at: 0x323d } },
+  /** Pick Class reads a race's count, each label, then the selected ID. CX holds the one-based item index. */
+  pickClassReads: {
+    "1.0": [{ slice: 16, at: 0xa32 }, { slice: 16, at: 0xab9 }, { slice: 16, at: 0xb80 }],
+    "1.3": [{ slice: 16, at: 0xa47 }, { slice: 16, at: 0xace }, { slice: 16, at: 0xb94 }],
+  } as PerVersion<Where[]>,
+  /** Pick Class tests the selector's result and retries the list for keys other than Enter and Escape. */
+  classPickerResult: { "1.0": { slice: 16, at: 0xb52 }, "1.3": { slice: 16, at: 0xb68 } },
+  /** Allocate/free the 46-byte linked choices used by the native list selector. */
+  allocateChoices: { "1.0": { slice: 26, at: 0xb98 }, "1.3": { slice: 25, at: 0x1140 } },
+  freeChoices: { "1.0": { slice: 26, at: 0xc40 }, "1.3": { slice: 25, at: 0x11f3 } },
+  /** The class-specific CON adjustment lookup and the number-of-hit-dice lookup. */
+  constitutionAdjustment: { "1.0": { slice: 16, at: 0x3f39 }, "1.3": { slice: 16, at: 0x3f69 } },
+  hitDiceCount: { "1.0": { slice: 16, at: 0x4244 }, "1.3": { slice: 16, at: 0x4270 } },
+  /** The hall's advertised trainer mask, tested against present, eligible, and selected components. */
+  trainerMasks: {
+    "1.0": [{ slice: 16, at: 0x2c93 }, { slice: 16, at: 0x2cc1 }, { slice: 16, at: 0x2cf4 }],
+    "1.3": [{ slice: 16, at: 0x2cb7 }, { slice: 16, at: 0x2ce5 }, { slice: 16, at: 0x2d18 }],
+  } as PerVersion<Where[]>,
+  /** Return address from the training call that adds Constitution to the selected components' dice. */
+  trainingConReturn: { "1.0": { slice: 16, at: 0x2fc7 }, "1.3": { slice: 16, at: 0x2feb } },
+  /** These three item permission checks intersect the item mask with the character's saved class mask. */
+  itemClassChecks: {
+    "1.0": [{ slice: 9, at: 0x1502 }, { slice: 9, at: 0x15b6 }, { slice: 19, at: 0x162b }],
+    "1.3": [{ slice: 9, at: 0x14fa }, { slice: 9, at: 0x15b0 }, { slice: 19, at: 0x162a }],
+  } as PerVersion<Where[]>,
   /**
    * Where the rules read a character's fighter level (record +0x98) to give fighters something: 18/xx
    * Strength at creation and in the Modify editor, the Constitution hit-point bonus, the Strength spell,

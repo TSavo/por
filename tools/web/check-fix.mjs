@@ -13,7 +13,8 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { exploring } from "../acceptance/harness.mjs";
+import { pathToFileURL } from "node:url";
+import { exploring, items } from "../acceptance/harness.mjs";
 import { gamePage, openChrome } from "./chrome-check.mjs";
 
 const args = process.argv.slice(2);
@@ -73,6 +74,37 @@ async function session(name, body) {
 const shown = (chrome) => chrome.evaluate(`!document.querySelector("#fix-party").hidden && document.querySelector("#fix-party").offsetWidth > 0`);
 const hp = async (page, name) => +new RegExp(`${name}\\s+-?\\d+\\s+(\\d+)`).exec(await page.text())?.[1];
 
+
+if (process.env.POR_RANGER_PAGE) {
+  const { makeRangerTrainingFixture } = await import("../acceptance/ranger-fixture.mjs");
+  const folder = makeRangerTrainingFixture();
+  try {
+    fixtureOverride = pathToFileURL(folder + "/");
+    await session("F10 preserves a ranger and permits readying his long sword in Classic", async (chrome, page) => {
+      await page.press("v", /AELAR.*Ranger.*View:/i);
+      const sheet = await page.text();
+      await chrome.key("f10");
+      await chrome.until("Classic display", "enhanced === false", 60);
+      await page.settle();
+      assert.equal(await page.text(), sheet);
+      await page.press("i", /Ready Use Trade Drop/);
+      const inventory = async () => items({ text: await chrome.evaluate("state.text") });
+      for (let count = 0; !(await inventory()).some(item => item.selected && item.name === "Long Sword"); count++) {
+        assert.ok(count < (await inventory()).length, "AELAR carries a selectable long sword");
+        await page.press("end");
+      }
+      if ((await inventory()).find(item => item.selected).ready) await page.press("r", /No Long Sword/);
+      await page.press("r", /Yes Long Sword/);
+      await chrome.key("f10");
+      await chrome.until("Enhanced display", "enhanced === true", 60);
+      await page.settle();
+      assert.ok((await inventory()).some(item => item.name === "Long Sword" && item.ready));
+    });
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+  process.exit(0);
+}
 
 if (process.env.POR_PALADIN_PAGE) {
   // The paladin's Heal on the character sheet (#380), qa/fixtures/paladin-at-gate slot H.

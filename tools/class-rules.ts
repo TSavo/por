@@ -1,10 +1,11 @@
+import { installRangerDamage } from "./ranger-damage.js";
 import type { Cpu } from "../src/cpu/machine.js";
 import { code, codeSegment, data, segment as unit, type Where } from "../src/runtime/bindings.js";
 import { loadedSlices } from "../src/runtime/overlay.js";
 import { callOriginal, partyMembers } from "./original-call.js";
 
 /**
- * Classes POR's data names but does not offer: the paladin (#380) now, the ranger (#381) next. Their
+ * Classes POR's data names but does not offer: the paladin (#380) and ranger (#381). Their
  * rules come from Curse of the Azure Bonds (Simeon Pilgrim's coab: Classes/Gbl.cs, engine/ovr018.cs,
  * ovr026.cs), put into POR's own tables and rules:
  *
@@ -14,7 +15,7 @@ import { callOriginal, partyMembers } from "./original-call.js";
  * - Where the rules give fighters something by reading the fighter level (+0x98), a class that fights
  *   as a fighter counts with its own level (`fighterLevelChecks`).
  * - 3/2 attacks: the recompute (slice 23 0000) gives them to fighters above level 6; a fighting class
- *   gets them from its own level 7.
+ *   gets them at its own threshold.
  */
 
 /** A class this module adds, with the CotAB rules POR's tables lack. */
@@ -55,10 +56,27 @@ export const paladin: AddedClass = {
   immuneTo: [0x22, 0x2c],
 };
 
-export const addedClasses: AddedClass[] = [paladin];
+export const ranger: AddedClass = {
+  id: 4, name: "Ranger", races: [4, 7],
+  minimums: [13, 13, 14, 0, 14, 0],
+  experience: [2251, 4501, 10001, 20001, 40001, 90001, 150001],
+  savesBetterThanFighter: 0,
+  extraAttacksFrom: 8,
+  permanentAffects: [],
+  immuneTo: [],
+};
 
-const raceRow = (race: number) => data.raceClasses + race * 12;
-let originalRaceRows: Map<number, number[]> | undefined;
+// 10 is the composite ID on the sheet. Training, saves, and attack calculations read
+// the two component level bytes, cleric (0) and ranger (4).
+const clericRanger = 10;
+const halfElf = 4;
+// Training adds eligible bits, so cleric (2) and ranger must have disjoint bits.
+// Otherwise 2 + the original ranger's 10 becomes 12, which even loses cleric.
+const rangerTrainingBit = 0x80;
+export const addedClasses: AddedClass[] = [paladin, ranger];
+const enhancedCreation = new WeakMap<Cpu, boolean>();
+type Picker = { classic: number[]; enhanced: number[]; shown: number[]; open: boolean; refresh: boolean };
+const pickers = new WeakMap<Cpu, Picker>();
 
 /** Put the added classes' rules into the game's tables, and count them as fighters where the rules ask. */
 export function installClassRules(cpu: Cpu, classes = addedClasses): void {
@@ -76,27 +94,111 @@ export function installClassRules(cpu: Cpu, classes = addedClasses): void {
       cpu.write8(ds, data.classSaves + added.id * 45 + index, Math.max(1, save - added.savesBetterThanFighter));
     }
   }
-  countAsFighter(cpu, classes);
+  if (classes.some(added => added.id === ranger.id)) {
+    cpu.write8(ds, data.classTrainingBits + ranger.id, rangerTrainingBit);
+    ranger.minimums.forEach((value, index) => cpu.write8(ds, data.classMinimums + clericRanger * 6 + index, value));
+    for (const id of [ranger.id, clericRanger]) {
+      // LG, NG and CG, in the engine's alignment order.
+      [3, 0, 3, 6].forEach((value, index) => cpu.write8(ds, data.classAlignments + id * 10 + index, value));
+    }
+  }
+  installClassReads(cpu, classes);
   extraAttacks(classes);
+  installRangerDamage(cpu);
   installInnateEffects(cpu, classes);
 }
 
-/**
- * At each read of the fighter level listed in `fighterLevelChecks`, answer with the highest level the
- * character has in the fighter or a class that fights as one.
- */
-function countAsFighter(cpu: Cpu, classes: AddedClass[]): void {
-  const sites = code.fighterLevelChecks as Where[];
-  const byAt = new Map<number, Where[]>();
-  for (const site of sites) byAt.set(site.at, [...byAt.get(site.at) ?? [], site]);
+/** Supply the rules at native reads. Outside those particular instructions every byte is the game's own. */
+function installClassReads(cpu: Cpu, classes: AddedClass[]): void {
+  type ReadRule = (address: number) => number | undefined;
+  const rules = new Map<number, { site: Where; read: ReadRule }[]>();
+  const onRead = (site: Where, read: ReadRule) => rules.set(site.at, [...rules.get(site.at) ?? [], { site, read }]);
+  const byte = (segment: number, offset: number) => cpu.mem[cpu.linear(segment, offset)]!;
+  const word = (segment: number, offset: number) => byte(segment, offset) | byte(segment, offset + 1) << 8;
+
+  for (const site of code.fighterLevelChecks) onRead(site, address => {
+    const base = address - record.levels - fighter;
+    return Math.max(cpu.mem[address]!, ...classes.map(added => cpu.mem[base + record.levels + added.id]!));
+  });
+
+  // The half-elf list already fills its DS row. Let the native allocator size the
+  // on-screen list from the presentation without changing the bytes of any race.
+  const [count, label, selection] = code.pickClassReads;
+  onRead(count!, address => {
+    pickers.delete(cpu);
+    const race = (address - cpu.linear(unit.data, data.raceClasses)) / 12;
+    const added = classes.filter(kind => kind.races.includes(race)).map(kind => kind.id);
+    if (!added.length) return;
+    if (race === halfElf && added.includes(ranger.id)) added.push(clericRanger);
+    const classic = [...cpu.mem.slice(address + 1, address + 1 + cpu.mem[address]!)];
+    const enhanced = [...new Set([...classic, ...added])].sort((a, b) => a - b);
+    const shown = enhancedCreation.get(cpu) ? enhanced : classic;
+    pickers.set(cpu, { classic, enhanced, shown, open: true, refresh: false });
+    return shown.length;
+  });
+  for (const site of [label!, selection!]) onRead(site, () => pickers.get(cpu)?.shown[cpu.cx - 1]);
+  onRead(code.classPickerResult, address => {
+    const picker = pickers.get(cpu);
+    if (!picker || address !== cpu.linear(cpu.ss, cpu.bp - 0x16)) return;
+    if (picker.refresh) {
+      picker.refresh = false;
+      rebuildPicker(cpu, picker);
+      // Take the existing same-menu retry branch after the selector returned.
+      cpu.mem[address] = 1;
+    } else if ([0, 13].includes(cpu.mem[address]!)) {
+      picker.open = false;
+    }
+    return cpu.mem[address];
+  });
+
+  const hasRanger = classes.some(added => added.id === ranger.id);
+  if (hasRanger) {
+    for (const site of code.trainerMasks) onRead(site, address => {
+      // A ranger may train with either a cleric or fighter instructor. Translate
+      // those bits on the hall side; the ranger's own eligibility stays separate.
+      if (address !== cpu.linear(cpu.es, cpu.di + 0x550)) return;
+      const hall = cpu.mem[address]!;
+      return (hall & ~rangerTrainingBit) | ((hall & 0x0a) ? rangerTrainingBit : 0);
+    });
+    for (const site of code.itemClassChecks) onRead(site, address => {
+      // Add the same rights as a paladin at the actual test. Works for imported
+      // DOS characters, too, without rewriting a saved or exported class mask.
+      if (byte(cpu.es, cpu.di + record.levels + ranger.id)) return cpu.mem[address]! | 0x40;
+    });
+    onRead(code.hitDiceCount, () => {
+      if (cpu.di !== ranger.id) return;
+      const offset = word(cpu.ss, cpu.bp + 8), segment = word(cpu.ss, cpu.bp + 10);
+      return byte(segment, offset + record.levels + ranger.id) === 1 ? 2 : 1;
+    });
+  }
+  onRead(code.constitutionAdjustment, address => {
+    // The native routine loops the component levels (so a cleric/ranger still
+    // gets the cleric adjustment once). It caps the table at +2, then tests
+    // the raw class ID for fighter only. Extend that bonus per fighting die.
+    const component = byte(cpu.ss, cpu.bp - 3);
+    const offset = word(cpu.ss, cpu.bp + 6), segment = word(cpu.ss, cpu.bp + 8);
+    if (hasRanger && byte(segment, offset + 0x2f) === clericRanger &&
+        word(cpu.ss, cpu.bp + 2) === code.trainingConReturn.at) {
+      const trainerFrame = word(cpu.ss, cpu.bp);
+      const trained = byte(cpu.ss, trainerFrame - 0x0c);
+      if (!(trained & byte(unit.data, data.classTrainingBits + component))) return 0;
+    }
+    if (!classes.some(added => added.id === component)) return;
+    const con = cpu.di;
+    const base = cpu.mem[address]! << 24 >> 24;
+    const bonus = base + Number(con >= 17) + Number(con >= 18);
+    const twoDice = component === ranger.id && byte(segment, offset + record.levels + ranger.id) === 1;
+    return (bonus * (twoDice ? 2 : 1)) & 0xff;
+  });
+
   const previous = cpu.onMemoryRead;
-  cpu.onMemoryRead = (address) => {
-    const here = byAt.get(cpu.ip);
-    if (here && here.some(site => cpu.cs === codeSegment(site))) {
-      const base = address - (record.levels + fighter);
-      let level = cpu.mem[address] ?? 0;
-      for (const added of classes) level = Math.max(level, cpu.mem[base + record.levels + added.id] ?? 0);
-      return level;
+  cpu.onMemoryRead = address => {
+    const here = rules.get(cpu.ip);
+    if (here) for (const rule of here) {
+      if (cpu.cs === codeSegment(rule.site)) {
+        const value = rule.read(address);
+        if (value !== undefined) return value;
+      }
     }
     return previous?.(address);
   };
@@ -122,24 +224,54 @@ function extraAttacks(classes: AddedClass[]): void {
   slice.procs.set(where.at, wrapped);
 }
 
-/**
- * Offer the added classes at Pick Class (Enhanced), or put the race lists back as the game has them
- * (Classic).
- */
-export function offerEnhancedClasses(cpu: Cpu, offer: boolean, classes = addedClasses): void {
-  const ds = unit.data;
-  originalRaceRows ??= new Map();
-  for (const race of new Set(classes.flatMap(added => added.races))) {
-    const at = raceRow(race);
-    if (!originalRaceRows.has(race)) originalRaceRows.set(race, Array.from({ length: 12 }, (_, index) => cpu.read8(ds, at + index)));
-    const original = originalRaceRows.get(race)!;
-    const ids = original.slice(1, 1 + original[0]!);
-    if (offer) for (const added of classes) if (added.races.includes(race) && !ids.includes(added.id)) ids.push(added.id);
-    ids.sort((a, b) => a - b);
-    if (ids.length > 11) throw new Error(`Race ${race} would have more classes than its row holds`);
-    const row = [ids.length, ...ids, ...Array(11 - ids.length).fill(0)];
-    row.forEach((value, index) => cpu.write8(ds, at + index, value));
+/** The live class list can change under F10; other menus need no runner input. */
+export const classPickerOpen = (cpu: Cpu): boolean => pickers.get(cpu)?.open ?? false;
+
+export function offerEnhancedClasses(cpu: Cpu, offer: boolean): boolean {
+  enhancedCreation.set(cpu, offer);
+  const picker = pickers.get(cpu);
+  if (!picker?.open || picker.shown === (offer ? picker.enhanced : picker.classic)) return false;
+  picker.refresh = true;
+  return true;
+}
+
+/** Between native selector calls, replace its heap list using its own allocator.
+ * Pick Class retains the race/sex/character being created and re-enters the list
+ * normally. Keep a surviving class highlighted; otherwise select the first. */
+function rebuildPicker(cpu: Cpu, picker: Picker): void {
+  const { bp, ss } = cpu;
+  const head = bp - 0x0c;
+  const index = cpu.read16(ss, bp - 0x12) - 1;
+  const previous = picker.shown[index];
+  picker.shown = enhancedCreation.get(cpu) ? picker.enhanced : picker.classic;
+  const selected = Math.max(0, picker.shown.indexOf(previous!)) + 1;
+
+  let offset = cpu.read16(ss, head), segment = cpu.read16(ss, head + 2);
+  const title = Array.from({ length: 1 + cpu.read8(segment, offset) }, (_, i) => cpu.read8(segment, offset + i));
+  callOriginal(cpu, code.freeChoices, [ss, head]);
+  callOriginal(cpu, code.allocateChoices, [picker.shown.length + 1, ss, head]);
+  offset = cpu.read16(ss, head);
+  segment = cpu.read16(ss, head + 2);
+  title.forEach((value, i) => cpu.write8(segment, offset + i, value));
+  cpu.write8(segment, offset + 0x29, 1);
+  for (const [i, id] of picker.shown.entries()) {
+    const next = cpu.read16(segment, offset + 0x2a);
+    segment = cpu.read16(segment, offset + 0x2c);
+    offset = next;
+    const name = data.classNames + id * 27;
+    const length = cpu.read8(unit.data, name);
+    cpu.write8(segment, offset, 2 + length);
+    cpu.write8(segment, offset + 1, 32);
+    cpu.write8(segment, offset + 2, 32);
+    for (let j = 1; j <= length; j++) cpu.write8(segment, offset + 2 + j, cpu.read8(unit.data, name + j));
+    if (i + 1 === selected) {
+      cpu.write16(ss, bp - 0x10, offset);
+      cpu.write16(ss, bp - 0x0e, segment);
+    }
   }
+  cpu.write16(ss, bp - 0x12, selected);
+  cpu.write8(ss, bp - 0x1c, picker.shown.length);
+  cpu.write8(ss, bp - 0x23, 1);
 }
 
 /** Record: the effect list (far pointer); an effect node's type and next. */
@@ -300,11 +432,15 @@ export function alignmentRefusal(cpu: Cpu, candidate: string, classes = addedCla
   if (!file) return undefined;
   const paladinLevel = (read: (offset: number) => number) => classes.some(added => added.id === paladin.id && read(record.levels + added.id) > 0);
   const joining = { paladin: paladinLevel((offset) => file.data[offset] ?? 0), evil: evil.has(file.data[alignment] ?? 0) };
+  const joiningRanger = (file.data[0x9a] ?? 0) > 0;
+  let rangers = 0;
   for (const member of partyMembers(cpu)) {
     const read = (offset: number) => cpu.read8(member.segment, (member.offset + offset) & 0xffff);
     if (recordName(read) === candidate) continue;
+    if (read(0x9a)) rangers++;
     if (joining.paladin && evil.has(read(alignment))) return "Paladins do not join with evil scum.";
     if (joining.evil && paladinLevel(read)) return `${recordName(read)} will tolerate no evil!`;
   }
+  if (joiningRanger && rangers >= 3) return "Too many rangers in party.";
   return undefined;
 }

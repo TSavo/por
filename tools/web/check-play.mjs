@@ -1,6 +1,6 @@
 // The browser-engine acceptance check (#223), in headless Chrome, as a player plays:
 //
-//   node tools/web/check-play.mjs [--server runner|web|loose] [--original <folder>] [--shots <dir>] [--party-guide-only | --creation-picker-only | --temple-picker-only]
+//   node tools/web/check-play.mjs [--server runner|web|loose] [--original <folder>] [--shots <dir>] [--party-guide-only | --creation-picker-only | --class-toggle-only | --temple-picker-only]
 //   node tools/web/check-play.mjs --arrow-menus-only   (npm run verify:arrow-menus)
 //
 // --server runner  `tools/browser-play.ts`, the Node runner behind POST /key and GET /state
@@ -246,6 +246,27 @@ async function checkTemplePicker(page) {
   assert.match(await page.text(), /Cure Light Wounds will only cost 100 gold pieces/i);
   await page.press("n", /Heal Exit/);
   log("ok   arrow keys move the temple highlight and clicking Cure Light Wounds reaches its 100-gold confirmation");
+}
+
+async function checkOpenClassPicker(page) {
+  await page.press("c", /Half-Elf/);
+  await clickChoice("Half-Elf");
+  await chrome.until("Pick Gender", 'gameMenuText().includes("Male Female")');
+  await page.press("enter", /Cleric\/Ranger/);
+  await chrome.until("expanded half-elf list", 'state.classPickerOpen && gameMenuText().includes("Cleric/Ranger")');
+  // One actual F10 must renew the native text cells without a gameplay key.
+  await chrome.key("f10");
+  await chrome.until("original class list", '!enhanced && state.classPickerOpen && !gameMenuText().includes("Ranger")');
+  await chrome.key("f10");
+  await chrome.until("expanded class list again", 'enhanced && gameMenuText().includes("Cleric/Ranger")');
+  await clickChoice("Cleric/Ranger");
+  await chrome.until("good alignments", 'gameMenuText().includes("Chaotic Good") && !gameMenuText().includes("Lawful Evil")');
+  await chrome.until("the class click to finish", "!choosingMenuRow");
+  await clickChoice("Neutral Good");
+  const sheet = await chrome.until("matching rolled character", 'gameMenuText().includes("Keep this character") && gameMenuText()');
+  assert.match(sheet, /Cleric\/Ranger/);
+  assert.match(sheet, /Neutral Good/);
+  log("ok   F10 refreshes the open native class picker in both directions; clicked Cleric/Ranger rolls with the chosen alignment");
 }
 
 async function checkCreationPicker(page) {
@@ -570,6 +591,7 @@ async function checkGame() {
   expect("the display switch reflects Classic availability", await chrome.evaluate("!presentation.hidden") === classicAvailable);
   await screenshot("1-first-menu");
   if (arrowMenusOnly) return checkArrowMenus(page);
+  if (args.includes("--class-toggle-only")) return checkOpenClassPicker(page);
   if (args.includes("--creation-picker-only")) return checkCreationPicker(page);
 
   // 2. SSI's ready-made characters.
