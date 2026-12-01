@@ -9,6 +9,7 @@ import { weaponSets } from "./weapon-sets.js";
 // First: the artwork keys the server hands over in a file (#146), before any module reads them.
 import { installClassRules, useCharacterFiles } from "./class-rules.js";
 import { characterStatistics, installCharacterStatistics } from "./character-stats.js";
+import { installQuickBandage } from "./quick-bandage.js";
 import "./enhanced-art-env.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { Cpu } from "../src/cpu/machine.js";
@@ -344,6 +345,8 @@ function fresh(requestKey?: (cpu: Cpu, keys: BiosKey[], blocking: boolean) => vo
   if (env.POR_CLASS_RULES !== "off") installClassRules(cpu);
   // Each character's kills and damage (#399): counted around the native damage routine, which runs unchanged.
   installCharacterStatistics(cpu);
+  // Enhanced: a party member on Quick bandages a dying ally with the game's own Bandage (#403).
+  installQuickBandage(cpu);
   cpu.ss = boot.ss;
   cpu.sp = boot.sp || 0xfffe;
   cpu.ds = 0x2000;

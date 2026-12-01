@@ -476,6 +476,15 @@ export const code = resolve({
   /** A shop's Buy list: the stock at frame -0x13 (far), the highlighted row's index at frame -0x15 (#407). */
   shopBuy: { "1.0": { slice: 6, at: 0x34f, end: 0x460 }, "1.3": { slice: 6, at: 0x361, end: 0x474 } },
   inventorySelector: { "1.0": { slice: 19, at: 0xefb, end: 0x14ca }, "1.3": { slice: 19, at: 0xef8, end: 0x14d0 } },
+  /** A computer-run combatant's turn (monsters, and party members on Quick): (combatant far). */
+  combatAiTurn: { "1.0": { slice: 9, at: 0xf }, "1.3": { slice: 9, at: 0xf } },
+  /**
+   * The Done menu's Bandage (#403): (doIt) walks the party and returns 1 when a member is dying
+   * (status 5); with doIt it bandages the first one (status 4, "is bandaged").
+   */
+  bandageDying: { "1.0": { slice: 8, at: 0xfe9 }, "1.3": { slice: 8, at: 0xfff } },
+  /** What Done's Bandage, Quit and Guard run after their choice: the combatant's turn ends. (combatant far). */
+  endCombatTurn: { "1.0": { segment: 0x10a, at: 0x116a }, "1.3": { segment: 0xba, at: 0x31d7 } },
   /** A combatant's own Move loop: the combatant's far pointer at bp+0xa (#408). */
   combatMoveLoop: { "1.0": { slice: 8, at: 0x9c3, end: 0xd30 }, "1.3": { slice: 8, at: 0x9df, end: 0xd45 } },
   /**

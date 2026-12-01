@@ -7,6 +7,7 @@ import { parseMapNoteCommand } from "./map-note-command.js";
 import { weaponCommand, weaponControls } from "./weapon-sets.js";
 import { autoJoin } from "./auto-join.js";
 import { canSortItems, sortItems } from "./item-sort.js";
+import { setQuickBandage } from "./quick-bandage.js";
 import { characterStatistics, type CharacterRecord } from "./character-stats.js";
 import { selectedEquipmentInformation, type EquipmentInformation } from "./equipment-info.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
@@ -183,6 +184,7 @@ function readCommand(): string | undefined {
   const told = line === undefined ? null : /^:presentation (enhanced|classic)(?:\|(.*))?$/.exec(line);
   if (!told) return line;
   toldPresentation = told[1];
+  setQuickBandage(toldPresentation === "enhanced" && env.POR_QUICK_BANDAGE !== "off");
   return told[2] ?? ":presentation";
 }
 
