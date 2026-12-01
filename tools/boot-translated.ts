@@ -21,7 +21,7 @@ import { journalFrame, paletteObservers, screen, stampPanelFrame, videoSummary, 
 import { encodePng } from "./png.js";
 import { gameFiles as readGameFiles, isPortGameRoot, mountValjevoWallPieces, portGame, usePortPaths } from "./gamedata.js";
 import { currentObjective, journalInventoryLeads, observeAdventureLog, questProgress, type JournalLead } from "../src/runtime/adventure-log.js";
-import { liveInput } from "./live-input.js";
+import { arrivalArea, liveInput } from "./live-input.js";
 import { openJournalProfile } from "./journal-profile.js";
 import { stagePregenParty } from "./pregen-party.js";
 import { isPartyFile, openSaveSlots, saveSlotLetter, type SaveEnhancements } from "./save-slots.js";
@@ -429,7 +429,7 @@ function savedPlace(): { area: number } | undefined {
   const segment = cpu.read16(unit.data, data.eclGlobals + 2);
   const offset = cpu.read16(unit.data, data.eclGlobals);
   if (!segment && !offset) return;
-  return { area: cpu.read16(segment, offset + eclGlobalOffset(0x49f2)) };
+  return { area: arrivalArea(cpu.read16(segment, offset + eclGlobalOffset(0x49f2)), cpu.read8(unit.data, data.eclBlock)) };
 }
 /** The Enhanced state a save keeps beside the game's own files. */
 function enhancementsNow(m: Cpu): SaveEnhancements {

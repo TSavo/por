@@ -64,6 +64,13 @@ export interface CodeWheelQuestion { number: number; espruar: string; dethek: st
 const overlandArrivalAreas = new Set([0, 2, 10, 14, 18, 24, 31]);
 const travelRoadAreas = new Set([0, 2, 9, 18]);
 const travelRoadArrivals = new Map([[0, [8, 11, 20, 21]], [2, [15]], [8, [0]], [9, [6]], [18, [9, 29]], [20, [0]]]);
+/**
+ * The area the party is in: on the first prompt after a district road the area record can still name
+ * the district it left while the arrival's own script already runs (#402: the save lists' place).
+ */
+export function arrivalArea(area: number, block: number): number {
+  return travelRoadArrivals.get(area)?.includes(block) ? block : area;
+}
 const travelRoadScripts = new Set([...travelRoadAreas, ...[...travelRoadArrivals.values()].flat()]);
 const kutoWellLookFacing = new Map([["7,8", 0], ["6,7", 2], ["7,6", 4], ["8,7", 6]]);
 // The completed print cursors of captions the guest clears before its next usable prompt.
