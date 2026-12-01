@@ -51,7 +51,9 @@ Done, on the branch, PR open for review:
   `Note: Save Remove Exit` line that replaces the map's command line while editing.
 
 ### Next steps
-- Audit the other existing features for bolted-on UI (page header buttons Settings/Journal/Map/
+- Audit done (project files: map-notes/bolted-on-ui-audit.md). Each item gets its own thread and PR.
+  The header/status strip (items 1-2) was built as 2f44e66b and reverted here; cherry-pick it.
+- (Original note) Audit the other existing features for bolted-on UI (page header buttons Settings/Journal/Map/
   Enhanced display, settings panel, code wheel frame, original-files dialog, etc.) and list them
   for the owner.
 - Packaged Electron check of the editor (`check-packaged-qol.mjs` pattern) not yet run.
