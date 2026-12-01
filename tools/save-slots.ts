@@ -24,6 +24,8 @@ interface Slot {
   savedAt?: number;
   /** The area (and floor) the party was in when it saved (#402). */
   place?: { area: number; mapId?: number };
+  /** The save this slot held before it was last saved over (#402), kept until the next overwrite. */
+  backup?: Omit<Slot, "backup">;
 }
 
 /** What the save and load prompts list for a slot (#402): nothing from inside the game's own data. */
@@ -33,6 +35,8 @@ export interface SlotSummary {
   place?: { area: number; mapId?: number };
   /** The party's names, from its saved character files, in party order. */
   party: string[];
+  /** The save this slot held before it was last saved over, kept until the next overwrite. */
+  backup?: { savedAt?: number; place?: { area: number; mapId?: number }; party: string[] };
 }
 
 function partyNames(party: Record<string, string> | undefined): string[] {
@@ -82,6 +86,10 @@ export function openSaveSlots(directory: string | ResidentResources) {
           Object.entries(slot.party).some(([name, bytes]) => !isPartyFile(name, letter) || typeof bytes !== "string")))) {
       throw new Error(`Invalid Pool of Radiance save slot ${letter}`);
     }
+    const backup = slot.backup;
+    if (backup && (backup.version !== 1 || saveSlotLetter(backup.name) !== letter || typeof backup.data !== "string")) {
+      delete slot.backup; // An unreadable backup is not offered; the slot itself still loads.
+    }
     slots.set(letter, slot);
     files.push({ name: savePath(slot.name), data: Buffer.from(slot.data, "base64") });
   }
@@ -123,18 +131,38 @@ export function openSaveSlots(directory: string | ResidentResources) {
     get(name: string) {
       return slots.get(saveSlotLetter(name) ?? "");
     },
+    /**
+     * What a Load reads with the slot's game file: the slot's own game file (so a restored backup is
+     * what loads, never the game's older copy in memory) and its party files.
+     */
     partyFiles(name: string): DosFile[] | undefined {
       const slot = slots.get(saveSlotLetter(name) ?? "");
-      if (!slot?.party) return;
-      return Object.entries(slot.party).map(([filename, data]) => ({ name: savePath(filename), data: Buffer.from(data, "base64") }));
+      if (!slot) return;
+      return [{ name: savePath(slot.name), data: Buffer.from(slot.data, "base64") },
+        ...Object.entries(slot.party ?? {}).map(([filename, data]) => ({ name: savePath(filename), data: Buffer.from(data, "base64") }))];
+    },
+    /**
+     * Put a slot's backup back (#402). The slot's current save becomes the backup, so nothing is lost:
+     * Restore again swaps them back. Returns false when the slot has no backup.
+     */
+    restore(letter: string): boolean {
+      const current = slots.get(letter);
+      if (!current?.backup) return false;
+      const { backup: earlier, ...now } = current;
+      const restored: Slot = { ...earlier, backup: now };
+      writeRecord(store, letter, restored);
+      slots.set(letter, restored);
+      return true;
     },
     /** Every slot A-J, occupied or not, for the save and load prompts (#402). */
     catalog(): SlotSummary[] {
       return [..."ABCDEFGHIJ"].map((letter) => {
         const slot = slots.get(letter);
+        const summary = (record: Omit<Slot, "backup">) => ({ party: partyNames(record.party),
+          ...(record.savedAt ? { savedAt: record.savedAt } : {}), ...(record.place ? { place: record.place } : {}) });
         if (!slot) return { letter, party: [] };
-        return { letter, party: partyNames(slot.party),
-          ...(slot.savedAt ? { savedAt: slot.savedAt } : {}), ...(slot.place ? { place: slot.place } : {}) };
+        const backup = slot.backup;
+        return { letter, ...summary(slot), ...(backup ? { backup: summary(backup) } : {}) };
       });
     },
     save(name: string, data: Uint8Array, leads: JournalLead[], tracked: string | undefined, party: DosFile[],
@@ -151,6 +179,12 @@ export function openSaveSlots(directory: string | ResidentResources) {
         savedAt,
         ...(place ? { place } : {}),
       };
+      // The save it replaces is kept as the slot's backup until the next overwrite (#402).
+      const previous = slots.get(letter);
+      if (previous) {
+        const { backup: _older, ...kept } = previous;
+        slot.backup = kept;
+      }
       writeRecord(store, letter, slot);
       slots.set(letter, slot);
     },

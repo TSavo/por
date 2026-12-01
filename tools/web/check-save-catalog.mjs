@@ -6,6 +6,8 @@
 //   - choosing H's row loads slot H through the game's own prompt (the party is exploring after);
 //   - at "Save Which Game" every row is enabled; saving to E writes the real time and the party's area
 //     into slot E, and the next Load lists E with its place and time;
+//   - saving over E keeps the first save as E's backup; at Load, Restore swaps them, and loading E
+//     then returns the party to where the first save was made;
 //   - the panel is gone once the prompt is.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -13,6 +15,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { exploring } from "../acceptance/harness.mjs";
 import { gamePage, openChrome } from "./chrome-check.mjs";
 
 const args = process.argv.slice(2);
@@ -54,9 +57,6 @@ async function session(name, body) {
     await chrome.until("the catalog", "!saveCatalogPanel.hidden && document.querySelectorAll('#save-slots button').length > 0", 20);
     await body(chrome, page);
     log(`ok   ${name}`);
-  } catch (error) {
-    log(`  runner: ${output.split("\n").filter((line) => /POR_KEY|rror/.test(line)).slice(-20).join("\n  runner: ")}`);
-    throw error;
   } finally {
     await chrome?.close().catch(() => {});
     server.kill();
@@ -65,7 +65,8 @@ async function session(name, body) {
 
 const rows = (chrome) => chrome.evaluate(`JSON.stringify([...document.querySelectorAll("#save-slots button")].map((b) => [b.dataset.slot, b.textContent.trim(), b.disabled]))`).then(JSON.parse);
 
-let area;
+let area, firstPosition, secondPosition;
+const where = (chrome) => chrome.evaluate("JSON.stringify([state.exploration.area, state.exploration.mapId, state.exploration.x, state.exploration.y, state.exploration.facing])");
 await session("Load lists the slots, loads by its row, and Save stamps place and time", async (chrome, page) => {
   let list = await rows(chrome);
   // Load offers only H, as the game's own prompt does; H predates place and time.
@@ -91,15 +92,43 @@ await session("Load lists the slots, loads by its row, and Save stamps place and
   const slot = JSON.parse(readFileSync(join(saves, "E.json"), "utf8"));
   assert.ok(slot.savedAt >= before - 60_000 && slot.savedAt <= Date.now(), `E keeps the real time: ${slot.savedAt}`);
   assert.deepEqual(slot.place, { area }, "E keeps the party's area");
+
+  // Save over E after a step: the first save becomes E's backup (#402 stage 2).
+  await page.press("n", /Camp: Save View Magic Rest Alter Exit/);
+  await page.press("e", exploring);
+  firstPosition = await where(chrome);
+  for (let step = 0; step < 4 && await where(chrome) === firstPosition; step++) {
+    await page.settle();
+    for (const turn of [[], ["left"], ["right"], ["left", "left"]][step]) await page.press(turn);
+    await page.press("up");
+  }
+  secondPosition = await where(chrome);
+  assert.notEqual(secondPosition, firstPosition, "the party moved before the second save");
+  await page.settle();
+  await page.press("e", /Camp: Save View Magic Rest Alter Exit/);
+  await page.press("s", /Save Which Game/);
+  await page.press("e", /Quit TO DOS Yes No/i);
+  const backup = JSON.parse(readFileSync(join(saves, "E.json"), "utf8")).backup;
+  assert.equal(backup?.savedAt, slot.savedAt, "the first save of E is now its backup");
 });
 
-await session("the next Load lists E with its place and time", async (chrome) => {
+await session("the next Load lists E with its place and time", async (chrome, page) => {
   const list = await rows(chrome);
   const e = list.find(([letter]) => letter === "E");
   const place = await chrome.evaluate(`geographyModel.areas?.find((entry) => entry.id === ${area})?.label ?? areaNames[${area}] ?? "Area ${area}"`);
   assert.match(e[1], new RegExp(`^E AELAR, BRENNAN \\+5  ·  ${place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}  ·  \\d{1,2} [A-Z][a-z]{2} \\d{4}, \\d{2}:\\d{2}$`), e[1]);
   log(`ok   ${e[1]}`);
   if (shots) await chrome.screenshot(join(shots, "load-catalog-dated.png"));
+  // E's earlier save is offered with Restore; Restore swaps it in, and loading E returns to it.
+  const earlier = await chrome.evaluate(`document.querySelector('#save-slots button[data-restore="E"]')?.parentElement.textContent ?? ""`);
+  assert.match(earlier, /^Earlier: AELAR, BRENNAN \+5/, earlier);
+  await chrome.evaluate(`document.querySelector('#save-slots button[data-restore="E"]').click()`);
+  await chrome.until("the swapped slot", `state.saveCatalog?.find((slot) => slot.letter === "E")?.savedAt < state.saveCatalog?.find((slot) => slot.letter === "E")?.backup?.savedAt`, 20);
+  assert.match(await page.text(), /Load Which Game:/, "Restore leaves the game at its own prompt");
+  await chrome.evaluate(`document.querySelector('#save-slots button[data-slot="E"]').click()`);
+  await chrome.until("exploring after the load", "saveCatalogPanel.hidden && Boolean(state.exploration)", 60);
+  assert.equal(await where(chrome), firstPosition, "Loading E after Restore returns to the first save");
+  log("ok   Restore puts E's earlier save back, and the later one becomes its backup");
 });
 
 rmSync(work, { recursive: true, force: true });

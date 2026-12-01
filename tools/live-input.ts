@@ -286,6 +286,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   /** The save slots, listed in Enhanced beside the game's Save and Load prompts (#402). */
   let saveCatalog: (() => SlotSummary[]) | undefined;
   let slotCatalog: SlotSummary[] | undefined;
+  let restoreSave: ((letter: string) => boolean) | undefined;
   let spellPreparation: SpellPreparationView | undefined;
   let partyRefusal: string | undefined;
   let powersMessage: string | undefined;
@@ -1509,6 +1510,11 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         showFrame(undefined, undefined, false, automaticCombat);
         continue;
       }
+      if (/^:restore-save [A-J]$/.test(command)) {
+        if (restoreSave?.(command.slice(-1))) console.error(`POR_SAVE_SLOT restore ${command.slice(-1)}`);
+        showFrame(undefined, undefined, false, automaticCombat);
+        continue;
+      }
       if (command.startsWith(":map-label")) {
         if (mappedPosition) automap?.label(mappedPosition, command.slice(":map-label".length));
         showFrame(undefined, undefined, false, automaticCombat);
@@ -2045,6 +2051,13 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     setCodeWheel: (question: CodeWheelQuestion | undefined) => { codeWheel = question; },
     tracked: () => trackedId,
     restoreTracked: (id: string | undefined) => { trackedId = id; },
-    setSaveCatalog: (read: () => SlotSummary[]) => { saveCatalog = read; },
+    setSaveCatalog: (read: () => SlotSummary[], restore: (letter: string) => boolean) => {
+      saveCatalog = read;
+      restoreSave = (letter) => {
+        const restored = restore(letter);
+        if (restored) slotCatalog = read();
+        return restored;
+      };
+    },
   };
 }
