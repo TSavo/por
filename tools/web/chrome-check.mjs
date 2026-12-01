@@ -21,9 +21,10 @@ export async function openChrome(url, { chromePath = process.env.POR_CHROME ?? "
   let socket, id = 0;
   const pending = new Map();
   const listeners = [];
-  const command = (method, params = {}) => new Promise((done, failed) => {
+  // `sessionId` addresses an attached target (a worker) instead of the page.
+  const command = (method, params = {}, sessionId) => new Promise((done, failed) => {
     pending.set(++id, { done, failed });
-    socket.send(JSON.stringify({ id, method, params }));
+    socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
   });
   const pages = await fetch(`http://127.0.0.1:${port}/json/list`).then((response) => response.json());
   socket = new WebSocket(pages.find(({ type }) => type === "page").webSocketDebuggerUrl);
