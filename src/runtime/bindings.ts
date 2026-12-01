@@ -511,6 +511,8 @@ export const code = resolve({
   aiFacing: { "1.0": { slice: 13, at: 0x261b }, "1.3": { slice: 13, at: 0x263d } },
   /** Where `aiFacing` returns to inside the AI step: only that call is routed (#403). */
   aiStepFacingReturn: { "1.0": { slice: 9, at: 0x8c0 }, "1.3": { slice: 9, at: 0x8c2 } },
+  /** Whether a combatant has an effect: (combatant far, effect, record far out) gives AL nonzero if so. */
+  hasEffect: { "1.0": { slice: 25, at: 0x21dc }, "1.3": { segment: 0xba, at: 0x2d39 } },
   /** A combatant's own Move loop: the combatant's far pointer at bp+0xa (#408). */
   combatMoveLoop: { "1.0": { slice: 8, at: 0x9c3, end: 0xd30 }, "1.3": { slice: 8, at: 0x9df, end: 0xd45 } },
   /**

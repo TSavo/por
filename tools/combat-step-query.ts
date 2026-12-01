@@ -33,7 +33,7 @@ export function stepQuery(cpu: Cpu, actor: Combatant, row: number) {
   query.mem.set(cpu.mem);
   for (const key of ["ax", "bx", "cx", "dx", "si", "di", "bp", "sp", "cs", "ds", "ss", "es", "ip"] as const) query[key] = cpu[key];
   query.stepBudget = 5_000_000;
-  // Two bytes the probe fills, well below the live stack.
+  // Bytes the probe and the effect test fill, well below the live stack.
   const scratch = (query.sp - 0x400) & 0xffff;
   query.sp = (scratch - 0x10) & 0xffff;
   const location = data.combatLocations + row * 4;
@@ -52,6 +52,8 @@ export function stepQuery(cpu: Cpu, actor: Combatant, row: number) {
         to: [x + signed(query.read8(segment.data, data.stepDeltaX + direction)), y + signed(query.read8(segment.data, data.stepDeltaY + direction))] as [number, number],
       };
     },
+    /** Whether the combatant has `effect`, by the game's own test (the record it finds goes to scratch). */
+    hasEffect: (effect: number) => !!(callOriginal(query, code.hasEffect, [actor.segment, actor.offset, effect, query.ss, scratch + 2]) & 0xff),
     /** What the terrain costs to enter, by the game's table (`data.terrainCost`). */
     cost: (terrain: number) => query.read8(segment.data, data.terrainCost + terrain * 4),
   };

@@ -18,7 +18,7 @@ const version = await loadTranslation(overlays);
 const cpu = new Cpu();
 installImage(cpu, gameProgram(root), overlays);
 cpu.ss = 0x8000; cpu.sp = 0xfffe; cpu.ds = segment.data;
-const arena = 0x6000, floor = 5, wall = 1;
+const arena = 0x6000, floor = 5, wall = 1, cloud = 0x1e;
 const dx = [0, 1, 1, 1, 0, -1, -1, -1], dy = [-1, -1, 0, 1, 1, 1, 0, -1];
 const who = (row: number) => ({ segment: 0x7000 + row * 0x20, offset: 0 });
 
@@ -41,7 +41,8 @@ function scene(map: string[], sizes: Record<string, number> = {}) {
   });
   map.forEach((line, y) => [...line].forEach((cell, x) => {
     if (cell === "#") cpu.write8(arena, 7 + (y + 5) * 50 + x + 10, wall);
-    if (cell === ".") return;
+    if (cell === "~") cpu.write8(arena, 7 + (y + 5) * 50 + x + 10, cloud);
+    if (cell === "." || cell === "~") return;
     if (cell === "#") return;
     const row = cell === "A" ? 1 : cell === "T" ? 2 : next++;
     rows[cell] = row;
@@ -52,6 +53,7 @@ function scene(map: string[], sizes: Record<string, number> = {}) {
     cpu.write8(segment.data, data.combatLocations + row * 4 + 1, y + 5);
     cpu.write8(segment.data, data.combatLocations + row * 4 + 3, sizes[cell] ?? 1);
     // T and other capitals but A are the actor's enemies (team 0); lower case are its allies.
+    cpu.write16(record, 0x7f, 0); cpu.write16(record, 0x81, 0);
     cpu.write8(record, 0x10e, cell !== "A" && cell === cell.toUpperCase() ? 0 : 1);
     cpu.write8(segment.data, data.combatOccupancy + (y + 5) * 50 + x + 10, row);
   }));
@@ -60,6 +62,7 @@ function scene(map: string[], sizes: Record<string, number> = {}) {
 const at = (row: number) => [cpu.read8(segment.data, data.combatLocations + row * 4), cpu.read8(segment.data, data.combatLocations + row * 4 + 1)];
 const greedy = () => callOriginal(cpu, code.aiFacing, [who(1).segment, who(1).offset, who(2).segment, who(2).offset]) & 0xff;
 const wallAt = (x: number, y: number) => cpu.read8(arena, 7 + y * 50 + x) === wall;
+const cloudAt = (x: number, y: number) => cpu.read8(arena, 7 + y * 50 + x) === cloud;
 
 /** Walk the actor along the route until it stands next to the target; the squares it crossed. */
 function walk(limit = 40): [number, number][] {
@@ -152,4 +155,25 @@ const retarget = walk();
 const [ex, ey] = at(sealed.E!), [ax, ay] = at(1);
 assert.equal(Math.max(Math.abs(ax! - ex!), Math.abs(ay! - ey!)), 1, `the route reaches the enemy E instead: ${retarget}`);
 console.log(`${version}: locked target sealed off: the route goes to the reachable enemy in ${retarget.length} steps, not to the nearer ally`);
+// A Stinking Cloud between them (terrain 0x1e): the route goes around it, unless the combatant has an
+// effect the game's own step lets through clouds (0x20, the first the AI step tests).
+const clouded = [
+  "....T.....",
+  "..........",
+  "~~~~~~~~..",
+  "..........",
+  "....A.....",
+];
+scene(clouded);
+const aroundCloud = walk();
+assert.ok(!aroundCloud.some((square) => cloudAt(...square)), `the route stays out of the cloud: ${aroundCloud}`);
+assert.ok(adjacent(), "and still arrives");
+scene(clouded);
+const effect = 0x7f00;
+cpu.write8(effect, 0, 0x20); cpu.write16(effect, 5, 0); cpu.write16(effect, 7, 0);
+cpu.write16(who(1).segment, 0x7f, 0); cpu.write16(who(1).segment, 0x81, effect);
+const throughCloud = walk();
+assert.ok(throughCloud.some((square) => cloudAt(...square)), "a protected combatant walks straight through");
+assert.ok(throughCloud.length < aroundCloud.length, "which is shorter");
+console.log(`${version}: cloud: around it in ${aroundCloud.length} steps; protected, through it in ${throughCloud.length}`);
 console.log("Verified routing for computer-run combatants against the game's own step probe.");
