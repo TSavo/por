@@ -1021,7 +1021,7 @@ function renderCharacterRecord(view) {
   if (!record) { closeRecord(); return; }
   document.querySelector("#character-record-title").textContent = `${record.name}'s Record`;
   const lines = [["Kills", record.kills], ["Damage dealt", record.dealt], ["Damage taken", record.taken],
-    ["Healing given", record.healed], ["Healing received", record.mended], ["Spells cast", record.cast ?? 0]];
+    ["Healing given", record.healed], ["Healing received", record.mended], ["Spells cast", record.cast ?? 0], ["Items looted", record.looted ?? 0]];
   const list = document.querySelector("#character-record-lines");
   const text = lines.map(([label, value]) => `${label} ${value}`).join("|");
   if (list.dataset.shown === text) return;
