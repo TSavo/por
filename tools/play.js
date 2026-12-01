@@ -1419,6 +1419,36 @@ function openKeyCard() {
   document.querySelector("#key-card-exit").focus({ preventScroll: true });
 }
 document.querySelector("#key-card-exit").addEventListener("click", closeKeyCard);
+// Alt+1 to Alt+8 (Option on a Mac) open that member's Items (#520), Enhanced, with the game's own keys
+// (tools/alt-items.mjs): Home or End to the member, View, Items. Escape goes back with the game's own
+// Escape until the screen it was opened from is back.
+let altItems, altItemsOrigin, altItemsBusy = false;
+const panelsClosed = () => !state.journal && !state.stopped && automap.hidden && !travelExpanded && combatLogPanel.hidden &&
+  recordPanel.hidden && quickLoadAsk.hidden && keyCardPanel.hidden;
+void import("/alt-items.mjs").then((module) => { altItems = module; });
+window.addEventListener("keydown", (event) => {
+  if (!enhanced || !altItems || !panelsClosed()) return;
+  const member = altItems.altMember(event);
+  if (member !== undefined) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    const keys = altItemsBusy ? undefined : altItems.itemsKeys(state.text, member);
+    if (!keys) return;
+    const origin = commandRow();
+    altItemsBusy = true;
+    void sendMouseKeys(keys).then(() => { if (commandRow() !== origin) altItemsOrigin = origin; }).finally(() => { altItemsBusy = false; });
+    return;
+  }
+  if (event.key !== "Escape" || !altItemsOrigin || altItemsBusy) return;
+  if (commandRow() === altItemsOrigin) { altItemsOrigin = undefined; return; }
+  event.preventDefault(); event.stopImmediatePropagation();
+  altItemsBusy = true;
+  void (async () => {
+    for (let presses = 0; presses < 4 && altItemsOrigin && commandRow() !== altItemsOrigin; presses++) {
+      if (!await sendToGameInTurn("escape")) break;
+    }
+    altItemsOrigin = undefined;
+  })().finally(() => { altItemsBusy = false; });
+}, true);
 window.addEventListener("keydown", (event) => {
   if (!keyCardPanel.hidden) {
     if (event.key === "F10") { closeKeyCard(); return; }

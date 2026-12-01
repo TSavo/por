@@ -8,6 +8,7 @@ export const keyCard = [
     ["F10", "Switch between Enhanced and Classic"],
     ["J", "Journal"],
     ["M", "Map (Local, Region, Atlas)"],
+    ["Alt+1 to Alt+8", "That member's Items, wherever the game offers View (Option on a Mac); Escape goes back"],
     ["F5", "Quick save, where the game could save"],
     ["F8", "Quick load"],
     ["Escape", "Close a panel, or the game's own Escape"],

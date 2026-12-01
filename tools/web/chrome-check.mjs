@@ -69,6 +69,13 @@ export async function openChrome(url, { chromePath = process.env.POR_CHROME ?? "
   return {
     command, evaluate, until, consoleLines, listeners,
     async key(key) {
+      // "alt+4": Alt with a number-row digit (#520).
+      const alt = /^alt\+([0-9])$/.exec(key);
+      if (alt) {
+        for (const type of ["keyDown", "keyUp"]) await command("Input.dispatchKeyEvent", { type, key: alt[1], code: `Digit${alt[1]}`,
+          windowsVirtualKeyCode: 48 + Number(alt[1]), modifiers: 1 });
+        return;
+      }
       const special = { enter: ["Enter", "Enter", 13], escape: ["Escape", "Escape", 27], up: ["ArrowUp", "ArrowUp", 38],
         down: ["ArrowDown", "ArrowDown", 40], left: ["ArrowLeft", "ArrowLeft", 37], right: ["ArrowRight", "ArrowRight", 39],
         home: ["Home", "Home", 36], end: ["End", "End", 35], pageup: ["PageUp", "PageUp", 33], pagedown: ["PageDown", "PageDown", 34],
