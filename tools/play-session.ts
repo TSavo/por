@@ -97,6 +97,7 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   /** A paladin's Heal and Cure on the View menu (#380). */
   paladinPowers?: { heal: boolean; cure: boolean; curesLeft: number; party: string[] };
   weaponControls?: import("./weapon-sets.js").WeaponControls;
+  spellInspectionAvailable?: boolean;
   spellPreview?: SpellPreviewView;
   spellInformation?: SpellInformationView;
   paladinMessage?: string;
@@ -366,10 +367,10 @@ export class PlaySession {
     const unlockCombat = command === ":idspispopd" && expected === String(sequence);
     const validDeveloperVictory = command === developerVictoryCommand && expected === String(sequence) &&
       frame.developerVictoryAvailable;
-    const refreshPicker = command === ":presentation" && presentation && frame.classPickerOpen && expected === String(sequence);
     const validPlan = /^:plan (remember|restore|(?:add|remove) [1-9]\d?)$/.test(command) &&
       expected === String(sequence) && Boolean(frame.spellPreparation) && presentation === "enhanced";
     const validWeapon = expected === String(sequence) && frame.weaponControls && (/^:weapon \d{1,2}$/.test(command) || command === ":fire" && frame.weaponControls.missile && frame.weaponControls.combat || command === ":melee" && frame.weaponControls.melee && frame.weaponControls.combat);
+    const refreshPicker = command === ":presentation" && presentation && (frame.classPickerOpen || frame.spellInspectionAvailable) && expected === String(sequence);
     const validFix = command === ":fix" && expected === String(sequence) && frame.fixAvailable;
     const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
     const validPower = Boolean(power && expected === String(sequence) && frame.paladinPowers &&

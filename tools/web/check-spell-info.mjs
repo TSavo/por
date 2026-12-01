@@ -46,7 +46,12 @@ try {
  await page.press("m");await page.press("right");
  if(process.env.POR_SPELL_PREVIEW !== "off") assert.equal(await chrome.evaluate("state.spellPreview.spell.id"),21);
  if(await chrome.evaluate("state.classicAvailable ?? false")) {
-  await chrome.key("f10");await chrome.until("Classic hides preview","!enhanced && spellPreviewCanvas.hidden",20);
+  const nativeFrame = await chrome.evaluate("state.frame");
+  const aim = await chrome.evaluate("state.spellPreview.aim");
+  await chrome.key("f10");await chrome.until("Classic hides preview","!enhanced && spellPreviewCanvas.hidden && state.ready",20);
+  await chrome.key("f10");await chrome.until("Enhanced restores preview","enhanced && !spellPreviewCanvas.hidden && state.ready",20);
+  assert.equal(await chrome.evaluate("state.frame"),nativeFrame);
+  assert.deepEqual(await chrome.evaluate("state.spellPreview.aim"),aim);
  }
  console.log("Chrome native spell summary/Info and graphical targeting preview passed; inspection consumed no input.");
 } catch(error) {console.error(output);throw error;} finally {if(chrome)await chrome.close();server.kill();rmSync(saves,{recursive:true,force:true});}

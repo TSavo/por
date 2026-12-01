@@ -1,9 +1,10 @@
+import { callOriginal } from "./original-call.js";
 import assert from "node:assert/strict";
 import { Cpu } from "../src/cpu/machine.js";
-import { loadTranslation, segment } from "../src/runtime/bindings.js";
+import { code, codeSegment, data, loadTranslation, segment } from "../src/runtime/bindings.js";
 import { installImage } from "../src/runtime/overlay.js";
 import { gameProgram, readGameFile, requireBrowserGameRoot } from "./gamedata.js";
-import { spellInfo, spellCatalog, knownSpells, spellSlots, spellCasterLevel, spellRange } from "./spell-info.js";
+import { spellInfo, spellCatalog, knownSpells, spellSlots, spellCasterLevel, spellRange, selectedSpellInformation } from "./spell-info.js";
 const root = requireBrowserGameRoot();
 const overlays = readGameFile(root, "GAME.OVR");
 const version = await loadTranslation(overlays);
@@ -39,3 +40,33 @@ assert.equal(spellInfo(cpu, 68), undefined);
 const installed = cpu.mem.slice(cpu.linear(segment.data, 0), cpu.linear(segment.data, 0) + 0x10000);
 assert.deepEqual(installed, before.subarray(cpu.linear(segment.data, 0), cpu.linear(segment.data, 0) + 0x10000));
 console.log(`${version}: all 56 spell names/rows read, known spell and slot eligibility verified, no guest mutation.`);
+
+cpu.ss=0x8000;cpu.sp=0xfffe;cpu.ds=segment.data;
+cpu.write8(segment.data,data.usingSpellItem,1);
+const nativeItemRange=callOriginal(cpu,code.calculateSpellRange,[60]) & 255;
+assert.equal(nativeItemRange,28);
+assert.equal(nativeItemRange,spellRange(spellInfo(cpu,60)!,6));
+console.log("Native item targeting confirms Javelin range uses six, independently of its special caster level.");
+
+// A multiclass book can contain two differently cast spells with the same printed name.
+// The native list index, including its heading, must determine which ID is highlighted.
+const selectorSegment=codeSegment(code.spellSelector);
+assert.ok(selectorSegment!==undefined);
+cpu.cs=selectorSegment;cpu.ip=code.spellSelector.at;cpu.bp=0x200;
+cpu.write16(cpu.ss,cpu.bp+6,0x300);cpu.write16(cpu.ss,cpu.bp+8,cpu.ss);
+cpu.write16(segment.data,data.actor,member.offset);cpu.write16(segment.data,data.actor+2,member.segment);
+cpu.write8(member.segment,0x96,2);cpu.write8(member.segment,0x9b,5);
+cpu.write16(segment.data,data.activeSpellList,0);cpu.write16(segment.data,data.activeSpellList+2,0x7200);
+for(const index of [0,1,2]) {
+ cpu.write8(0x7200,index*100+0x29,index===0?1:0);
+ cpu.write16(0x7200,index*100+0x2a,index<2?(index+1)*100:0);
+ cpu.write16(0x7200,index*100+0x2c,index<2?0x7200:0);
+}
+cpu.write8(segment.data,data.activeSpellIds,5);cpu.write8(segment.data,data.activeSpellIds+1,11);
+cpu.write16(cpu.ss,0x300,1);
+assert.equal(selectedSpellInformation(cpu,[],"CHOOSESPELL:MEMORIZEEXIT")?.casterLevel,2);
+cpu.write16(cpu.ss,0x300,2);
+const mageDetection=selectedSpellInformation(cpu,[],"CHOOSESPELL:MEMORIZEEXIT");
+assert.equal(mageDetection?.spell.id,11);
+assert.equal(mageDetection?.casterLevel,5);
+console.log("Duplicate printed names retain their distinct native class, spell ID and caster level.");

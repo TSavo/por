@@ -108,6 +108,11 @@ export function nativeAreaCells(cpu: Cpu, x: number, y: number, radius: number):
 
 
 export interface SpellPreviewView { spell: SpellInfo; aim: [number, number]; cells: [number, number][]; targets: AreaPreviewTarget[]; viewportOrigin: [number, number] }
+/** True without executing a preview query, so F10 can request an observational redraw. */
+export function canInspectSpellAim(cpu: Cpu): boolean {
+  return cpu.read8(segment.data,data.gameState) === 5 && nativeFrame(cpu,code.castingSpell) !== undefined &&
+    nativeFrame(cpu,code.aimingSpell) !== undefined;
+}
 export function currentSpellPreview(cpu: Cpu): SpellPreviewView | undefined {
   if (cpu.read8(segment.data, data.gameState) !== 5) return;
   const cast = nativeFrame(cpu, code.castingSpell);
