@@ -38,7 +38,7 @@
     "verify:auto-join": "node --import tsx tools/verify-auto-join.ts && node tools/verify-auto-join-menus.mjs && node tools/web/check-auto-join.mjs",
     "verify:save-catalog": "node tools/verify-save-failure.mjs && node tools/web/check-save-catalog.mjs",
     "verify:save-copies": "tsx tools/verify-save-copies.ts",
-    "verify:roster-library": "node tools/verify-roster-library.mjs && node tools/verify-roster-import.mjs && node tools/web/check-roster-library.mjs",
+    "verify:roster-library": "node tools/verify-roster-library.mjs && node tools/verify-roster-vault.mjs && node tools/verify-roster-import.mjs && node tools/web/check-roster-library.mjs",
     "verify:travel-map": "node tools/web/check-travel-map.mjs",
     "verify:records-journal": "node tools/verify-records-journal.mjs",
     "verify:input": "node tools/verify-input.mjs",

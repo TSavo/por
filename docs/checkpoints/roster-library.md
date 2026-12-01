@@ -26,6 +26,16 @@ characters the game itself put on the roster; nothing copies a character out of 
   original's own vault: Trade items to a character, Remove it, and see them here before Add.
 - `verify:roster-library` checks one name per record on every row.
 
+## The vault round trip (#400, Sir chose "Roster as the vault", 2026-12-01)
+- `tools/verify-roster-vault.mjs` (in `verify:roster-library`), at the runner with the game's own menus:
+  a new party saved in camp (slot A); BROTHER SEAN removed at the training hall: the roster holds his
+  record (money included) byte for byte and his items byte for byte; in another campaign Add brings him
+  back and a camp save (slot B) holds the same items. Joining a party the game rewrites only memory links
+  (+0xc8, +0x104, each item's +0x2a) and +0xbf; the check allows exactly those.
+- Acceptance as the owner's choice reads it: no new service, so nothing to cancel half-way or refuse
+  (Trade, Remove and Add are the game's own, with its own rules on cursed and readied items and
+  capacity); the roster is the original's shared storage, so it is shared between campaigns by design.
+
 ## Import (2026-12-01)
 - Rule (recommended on a decision card, taken while it waits): refuse a character already here. "Here"
   is any .CHA on the roster as the game reads it (listed, or in a party: the game keeps its file) and any
