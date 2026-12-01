@@ -814,6 +814,8 @@ function renderSaveCatalog(view) {
     loading,
     placeName: (area) => geographyModel.areas?.find((entry) => entry.id === area)?.label ?? areaNames[area] ?? `Area ${area}`,
     choose: (letter) => void sendToGameInTurn(letter.toLowerCase(), () => Boolean(state.saveCatalog)),
+    // The runner swaps the slot and its backup; the game's prompt is unchanged and still takes the letter.
+    restore: (letter) => void sendToGameInTurn(`:restore-save ${letter}`, () => Boolean(state.saveCatalog)),
   });
 }
 

@@ -448,7 +448,7 @@ const input = liveAt === undefined ? undefined : liveInput(liveStep, () => {
   return leads;
 }, recording, automap, Boolean(port), port?.data.pictures, narrationManifest?.units);
 const saves = input && openSaveSlots(gameResources);
-if (saves) input.setSaveCatalog(() => saves.catalog());
+if (saves) input.setSaveCatalog(() => saves.catalog(), (letter) => saves.restore(letter));
 const rosterClosed: DosFileClosed = (name, data, written) => {
   if (written) {
     saves?.saveRoster(name, data);

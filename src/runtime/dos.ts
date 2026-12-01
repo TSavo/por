@@ -361,12 +361,20 @@ export function attachDos(m: Cpu, files: DosFile[], keyboard: BiosKey[] = [],
         cpu.cf = true;
         return;
       }
-      const count = Math.min(cpu.cx, Math.max(0, file.file.data.length - file.pos));
+      let count = Math.min(cpu.cx, Math.max(0, file.file.data.length - file.pos));
       const block = artBlocks.get(file.name)?.get(file.pos);
       if (count > 0 && block !== undefined) dosLog.push(`art ${file.name}#${block}`);
       if (count > 0 && !file.read) {
         const companions = readCompanions?.(file.name);
-        if (companions) mountCompanions(companions);
+        if (companions) {
+          mountCompanions(companions);
+          // A companion of the file being read replaces it from its first byte (a restored save, #402).
+          const self = canonical(file.name, "");
+          if (companions.some((companion) => canonical(companion.name, "") === self)) {
+            file.file = byName.get(self)!;
+            count = Math.min(cpu.cx, Math.max(0, file.file.data.length - file.pos));
+          }
+        }
       }
       file.read ||= count > 0;
       if (dosFileObservers.size) observeFile({ kind: "read", name: file.name, offset: file.pos, bytes: count });

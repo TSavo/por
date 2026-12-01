@@ -17,8 +17,18 @@ Save/Load prompts in the game font; a row only presses that slot's letter at the
   Save lists A-J with Empty ones. Place names from the geography model, else area number.
 - `npm run verify:save-catalog` (Chrome) passes. Screenshots docs/screenshots/save-catalog/.
 
-## Next steps (issue stages 2-4)
+## Stage 2 done (2026-12-01): overwrite backups and Restore
 
-- Overwrite backups with Restore; optional descriptions; autosaves at proven safe boundaries;
+- The overwritten save is kept inside the slot record (`save:E` -> `backup`), so every resource
+  provider (disk, IndexedDB, http) stores it with no new ids, in one write. One backup per slot.
+- Load shows an "Earlier: ..." line with Restore (`:restore-save X`, validated in play-session against
+  the catalog). Restore swaps slot and backup, so pressing it twice gets the later save back.
+- A Load serves the slot's own DAT file from the slot store (dos.ts read hook), so a restored save is
+  what loads, never the game's older copy in memory.
+- `npm run verify:save-catalog` covers save, overwrite, Restore, then Load to the first position.
+
+## Next steps (issue stages 3-4)
+
+- Optional descriptions; autosaves at proven safe boundaries;
   managed slots beyond A-J. Electron File menu uses the same prompts, so it gets the list too
   (not yet checked packaged).

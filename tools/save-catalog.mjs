@@ -20,8 +20,11 @@ export function slotText(slot, placeName) {
   return { letter: slot.letter, text: parts.join("  ·  ") || "Saved game", empty: false };
 }
 
-/** Draw the list into `list` (an <ol>); `choose(letter)` presses the slot's key. */
-export function renderCatalog(list, catalog, { loading, placeName, choose }) {
+/**
+ * Draw the list into `list` (an <ol>); `choose(letter)` presses the slot's key. At Load, a slot that
+ * was saved over shows the save it replaced on a second line with Restore, `restore(letter)`.
+ */
+export function renderCatalog(list, catalog, { loading, placeName, choose, restore }) {
   const key = JSON.stringify([catalog, loading]);
   if (list.dataset.key === key) return;
   list.dataset.key = key;
@@ -40,6 +43,19 @@ export function renderCatalog(list, catalog, { loading, placeName, choose }) {
     button.append(mark, ` ${text}`);
     button.addEventListener("click", () => choose(letter));
     item.append(button);
+    if (loading && slot.backup) {
+      const earlier = slotText({ letter, ...slot.backup }, placeName);
+      const line = document.createElement("p");
+      line.className = "slot-backup";
+      const restoreButton = document.createElement("button");
+      restoreButton.type = "button";
+      restoreButton.dataset.restore = letter;
+      restoreButton.textContent = "Restore";
+      restoreButton.setAttribute("aria-label", `Restore slot ${letter}'s earlier save: ${earlier.text}`);
+      restoreButton.addEventListener("click", () => restore(letter));
+      line.append(`Earlier: ${earlier.text} `, restoreButton);
+      item.append(line);
+    }
     return item;
   }));
 }
