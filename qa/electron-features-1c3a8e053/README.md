@@ -12,6 +12,8 @@ Passed:
   download, holding the roster's native files exactly (roster-library.png). The roster is the guide
   party's files with CHARLIST.TXT listing them (the fixture's list is empty, the six being in A's party);
 - Auto Join: loading H, Items lists one stack of 20 Arrows (items-joined.png);
+- at Items the Long Sword's rules line, "Long Sword · Damage 1d8 man-sized, 1d12 large · One hand ·
+  Weight 60" (items-long-sword.png), and View's Record page for AELAR (view-record.png);
 - Move in B's fight shows the reachable squares (move-preview.png);
 - Settings: Autosave No until chosen, then Yes (settings-autosave.png);
 - the map's Picture command downloads a PNG of the Local map (map-new-phlan-discovered-map.png, the file

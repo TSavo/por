@@ -5,6 +5,7 @@
 // at the New Phlan inn, the Grishnak inn party as H with AELAR's arrows split 12 and 8, and the spell-aim
 // fight as B. Requires:
 //   - Auto Join: loading H joins the arrows with the native Join, and Items lists 20 Arrows;
+//   - at Items the Long Sword has its rules line, and View offers the character's Record;
 //   - Move in B's fight shows the reachable squares;
 //   - Settings: Autosave No until chosen, then Yes;
 //   - the roster library's Export saves the character's file, the same native files as the roster's;
@@ -129,6 +130,25 @@ try {
   assert.deepEqual(items.match(/\b\d+ Arrows\b/g), ["20 Arrows"], items);
   await chrome.screenshot(join(output, "items-joined.png"));
   pass("Auto Join: AELAR's 12 and 8 arrows are one stack of 20 at Items");
+
+  // The equipment line at Items (#406), and the Record from View (#399).
+  await chrome.until("the information line", "!spellInformationPanel.hidden", 10);
+  let rules = "";
+  for (let presses = 0; presses < 12 && !rules.startsWith("Long Sword ·"); presses++) {
+    rules = await chrome.evaluate("spellInformationPanel.hidden ? '' : spellSummary.textContent");
+    if (!rules.startsWith("Long Sword ·")) await page.press("end");
+  }
+  assert.equal(rules, "Long Sword · Damage 1d8 man-sized, 1d12 large · One hand · Weight 60");
+  await chrome.screenshot(join(output, "items-long-sword.png"));
+  pass(`Items: "${rules}"`);
+  await page.press("e", /VIEW:/i);
+  assert.equal(await chrome.evaluate("document.querySelector('#record-command').hidden"), false, "View offers Record");
+  await chrome.evaluate("document.querySelector('#record-command').click()");
+  await chrome.until("the Record", "!document.querySelector('#character-record').hidden", 10);
+  const record = await chrome.evaluate("document.querySelector('#character-record').innerText");
+  assert.match(record, /AELAR/, record);
+  await chrome.screenshot(join(output, "view-record.png"));
+  pass(`View's Record opens: ${record.replace(/\s+/g, " ").slice(0, 80)}`);
 
   // The move preview in B's fight.
   await restart();
