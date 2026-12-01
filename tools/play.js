@@ -649,7 +649,7 @@ function renderWeaponControls(view) {
     button.addEventListener("click",()=>void sendToGameInTurn(command));weaponPanel.append(button);
   }
 }
-weaponPanel.addEventListener("keydown",event=>event.stopPropagation());
+weaponPanel.addEventListener("keydown",event=>{ if (event.key !== "F10") event.stopPropagation(); });
 const spellInformationPanel = document.querySelector("#spell-information");
 const spellSummary = document.querySelector("#spell-summary");
 const spellInfoToggle = document.querySelector("#spell-info-toggle");
@@ -689,8 +689,8 @@ window.addEventListener("keydown", event => {
 let spellInformationId;
 const spellPreviewCanvas = document.querySelector("#spell-preview-cells");
 function renderSpellInformation(view) {
-  const preview = enhanced && view.spellPreview;
-  const info = enhanced && view.spellInformation;
+  const preview = enhanced && !view.journal && view.spellPreview;
+  const info = enhanced && !view.journal && view.spellInformation;
   spellInformationPanel.classList.toggle("combat-spell-info", Boolean(preview || info?.combat));
   spellPreviewCanvas.hidden = !preview;
   if (preview) {

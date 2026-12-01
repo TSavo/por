@@ -55,7 +55,7 @@
   font-size: 1.12em;
 }
 [data-presentation="enhanced"] #spell-preparation summary::-webkit-details-marker { display: none; }
-[data-presentation="enhanced"] #spell-preparation[open] {
+[data-presentation="enhanced"] #spell-preparation[open]:not([hidden]) {
   top: 4%;
   bottom: 36%;
   max-height: none;
@@ -210,7 +210,7 @@
   visibility: hidden;
 }
 @container (max-width: 650px) {
-  [data-presentation="enhanced"] #spell-preparation[open] { left: 2.5%; padding: 1.2%; }
+  [data-presentation="enhanced"] #spell-preparation[open]:not([hidden]) { left: 2.5%; padding: 1.2%; }
   [data-presentation="enhanced"] #spell-information { left: 2.5%; }
 }
 
