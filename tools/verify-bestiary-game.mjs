@@ -61,6 +61,21 @@ try {
     const selected = teller.frame.bestiary.entries[0];
     await teller.send(":bestiary-buy " + selected.id);
     assert.ok(teller.frame.bestiary.entries[0].lore);
+    const gold = save => Object.entries(save.party).filter(([name]) => name.endsWith(".SAV"))
+      .reduce((sum, [, value]) => sum + Buffer.from(value, "base64").readUInt16LE(0x8e), 0);
+    await teller.send("j");
+    await teller.press("l");
+    for (let n = 0; !exploring.test(teller.menu()); n++) {
+      assert.ok(n < 6, teller.menu());
+      await teller.press("enter");
+    }
+    await makeCamp(teller);
+    await saveGame(teller, "J");
+    const paid = JSON.parse(readFileSync(teller.saves + "/J.json", "utf8"));
+    assert.equal(gold(relocated) - gold(paid), 20, "native party records lose exactly the quoted gold");
+    const paidAgain = await loadParty({ seconds: 300 }, teller.saves, "J");
+    try { assert.ok(paidAgain.frame.bestiary.entries.find(entry => entry.id === selected.id).lore); }
+    finally { paidAgain.close(); }
   } finally { teller.close(); }
   console.log("Native kobold combat populates observed bestiary entries visible in the journal.");
 } finally { game.close(); rmSync(dir, { recursive: true, force: true }); }
