@@ -550,6 +550,7 @@ function renderSpellPreparation(view) {
   const focusedCommand = content.contains(document.activeElement) ? document.activeElement.dataset.command : undefined;
   content.replaceChildren();
   if (!preparation) return;
+  spellPreparationPanel.querySelector("summary").textContent = preparation.character + "'s spell plan";
   const action = (label, command) => {
     const button = document.createElement("button");
     button.type = "button";
