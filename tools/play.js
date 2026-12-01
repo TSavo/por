@@ -552,6 +552,7 @@ spellPreparationPanel.addEventListener("toggle", updateSpellPlanOverflow);
 document.querySelector("#spell-plan-content").addEventListener("scroll", updateSpellPlanOverflow);
 new ResizeObserver(updateSpellPlanOverflow).observe(document.querySelector("#spell-plan-content"));
 spellPreparationPanel.addEventListener("keydown", event => {
+  if (!spellPreparationPanel.open && event.key !== "Enter" && event.key !== " ") return;
   if (event.key === "Escape") {
     event.preventDefault();
     event.stopPropagation();
@@ -561,7 +562,10 @@ spellPreparationPanel.addEventListener("keydown", event => {
   if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
   if (event.key !== "F10") event.stopPropagation();
 });
-spellPreparationPanel.addEventListener("keyup", event => { if (event.key !== "F10") event.stopPropagation(); });
+spellPreparationPanel.addEventListener("keyup", event => {
+  if (!spellPreparationPanel.open && event.key !== "Enter" && event.key !== " ") return;
+  if (event.key !== "F10") event.stopPropagation();
+});
 let lastPreparation;
 function renderSpellPreparation(view) {
   const preparation = enhanced && !view.journal ? view.spellPreparation : undefined;

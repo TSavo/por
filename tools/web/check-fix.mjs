@@ -122,6 +122,9 @@ if (process.env.POR_SPELL_PLAN_PAGE) {
     assert.equal(await chrome.evaluate("spellPreparationPanel.open"), false);
     assert.equal(await chrome.evaluate("document.activeElement === spellPreparationPanel.querySelector('summary')"), true);
     assert.equal(await chrome.evaluate("state.sequence"), inspectionFrame, "Return and Escape collapse only the host plan view");
+    await page.press("m");
+    assert.equal(await chrome.evaluate("Boolean(state.spellPreparation)"), false, "native Memorize works with collapsed plan focus");
+    await page.press("e", /Cast Memorize Scribe Display Rest Exit/);
     await chrome.evaluate("spellPreparationPanel.querySelector('summary').click()");
     const before = await page.text();
     await chrome.evaluate('[...document.querySelectorAll("#spell-plan-content button")].find(b=>b.textContent==="Remember current spells").click()');
