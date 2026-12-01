@@ -106,8 +106,10 @@ export function characterProgress(cpu: Cpu, member: Character): CharacterProgres
   }
   const effects = activeEffects(cpu, member);
   if (effects.length) progress.effects = effects;
+  // A drain can take at most the 13 levels the class tables hold. The Curate's record ships with
+  // 0xff in both drain bytes, a blank, not 255 levels taken.
   const drained = byte(record.drainedLevels);
-  if (drained) progress.drained = drained;
+  if (drained && drained <= 13) progress.drained = drained;
   if (byte(record.thiefLevel) > 0) progress.thiefSkills = Array.from({ length: 8 }, (_, skill) => byte(record.thiefSkills + skill));
   return progress;
 }
