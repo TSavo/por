@@ -233,8 +233,8 @@
     #wheel canvas { display: block; width: 100%; height: 100%; }
     #wheel.turning { cursor: grabbing; }
     #wheel-panel { align-self: stretch; display: grid; align-content: center; justify-items: center; gap: 1.2cqw; padding: 1.5cqw;
-      background: #17120d; font: 1.9cqw / 1.25 Georgia, serif; text-align: center; }
-    #wheel-panel h2 { margin: 0; font-size: 2.6cqw; }
+      background: #100e12; color: #fff0cf; font: 700 1.75cqw / 1.35 "Game Web Font", ui-monospace, monospace; text-align: center; }
+    #wheel-panel h2 { margin: 0; font: inherit; font-size: 2.2cqw; color: #fff0cf; }
     #wheel-panel p { margin: 0; }
     #wheel-question { display: grid; gap: .8cqw; justify-items: center; width: 100%; }
     #wheel-question img { display: block; height: 6cqw; max-width: 100%; object-fit: contain; image-rendering: pixelated; }
@@ -242,28 +242,31 @@
     /* The rune pictures are light strokes on black. On the dark panel only the strokes show. */
     #wheel-espruar, #wheel-dethek { mix-blend-mode: screen; }
     #wheel-word { display: block; min-height: 1.3em; min-width: 7ch; padding: .2em .4em; border-bottom: 2px solid #c7a36a;
-      font: 600 3cqw / 1.3 ui-monospace, monospace; letter-spacing: .15em; }
+      font: 700 3cqw / 1.3 "Game Web Font", ui-monospace, monospace; letter-spacing: .15em; color: #8cda8a; }
     #wheel-message { min-height: 2.5em; color: #ffb09d; }
-    #wheel-help { font-size: 1.5cqw; color: #cbbd9f; }
+    #wheel-help { font-size: 1.4cqw; color: #cbbd9f; }
     #wheel-ended { grid-column: 1 / -1; display: grid; place-content: center; gap: 1rem; padding: 2rem;
-      background: #17120de6; text-align: center; font: 1.25rem / 1.4 Georgia, serif; }
+      background: #100e12e6; color: #fff0cf; text-align: center; font: 700 2.2cqw / 1.4 "Game Web Font", ui-monospace, monospace; }
     #wheel-ended p { margin: 0; }
     /* Each part of the panel names the views it belongs to: the question, the question with the wheel put away, the tool. */
     #code-wheel[data-mode="question"] [data-in]:not([data-in~="question"]),
     #code-wheel[data-mode="away"] [data-in]:not([data-in~="away"]),
     #code-wheel[data-mode="tool"] [data-in]:not([data-in~="tool"]) { display: none; }
-    #wheel-panel button { padding: .35em .8em; border: 1px solid #c7a36a; border-radius: .3em; background: #2a2118;
-      color: inherit; font: inherit; cursor: pointer; }
-    #wheel-panel button:hover, #wheel-panel button:focus-visible { background: #3f3121; }
-    #wheel-tool-help { font-size: 1.5cqw; color: #cbbd9f; }
+    #wheel-panel .command-line { margin: 0; font-size: 1.2em; }
+    #wheel-panel .command-line > span { color: #fff0cf; }
+    #wheel-panel button { padding: .1em .25em; border: 1px solid transparent; border-radius: 0; background: transparent;
+      color: #8cda8a; font: inherit; cursor: pointer; min-height: 0; }
+    #wheel-panel button::first-letter { color: #fff0cf; }
+    #wheel-panel button:hover, #wheel-panel button:focus-visible { outline: 0; border-color: #ad8545; }
+    #wheel-tool-help { font-size: 1.4cqw; color: #cbbd9f; }
     /* Put away at the question, the question's card sits in the empty part of the game's own question screen. */
     /* Up beside runes, the wheel takes the party roster's corner so the picture and the text window, where the runes are, stay in view. */
-    #code-wheel[data-mode="tool"]:not([hidden]) { inset: 2% 2% 36% 42%; border: 1px solid #c7a36a; box-shadow: 0 6px 18px #000a; }
+    #code-wheel[data-mode="tool"]:not([hidden]) { inset: 2% 2% 36% 42%; border: 1px solid #654c2d; box-shadow: 0 6px 18px #000a; }
     #code-wheel[data-mode="tool"] #wheel { width: auto; height: 100%; max-width: 100%; justify-self: center; }
     #code-wheel[data-mode="away"]:not([hidden]) { inset: 62% 4% 9.5% 4%; display: block; background: none; overflow: visible; }
     #code-wheel[data-mode="away"] #wheel { display: none; }
     #code-wheel[data-mode="away"] #wheel-panel { height: 100%; box-sizing: border-box; display: flex; align-items: center;
-      justify-content: space-evenly; gap: 1.5cqw; padding: 1cqw 1.5cqw; border: 1px solid #c7a36a; background: #17120df2; }
+      justify-content: space-evenly; gap: 1.5cqw; padding: 1cqw 1.5cqw; border: 1px solid #654c2d; background: #100e12f2; }
     #code-wheel[data-mode="away"] #wheel-question { display: flex; align-items: center; width: auto; gap: 1.5cqw; }
     #code-wheel[data-mode="away"] #wheel-message { min-height: 0; max-width: 20cqw; }
     #objective { border-left: 3px solid #edca79; padding-left: 12px; }
@@ -425,9 +428,10 @@
           <p id="wheel-message" role="alert" data-in="question away"></p>
           <p id="wheel-help" data-in="question">Left and Right, the mouse wheel or a drag turn the inner disc. Type the word and press Enter.</p>
           <p id="wheel-tool-help" data-in="tool">Left and Right, the mouse wheel or a drag turn the inner disc. To translate a rune, bring it to its TRANSLATE FROM tab and read ring 1, the innermost window, under the dotted path. Type the word as usual: the game takes it with the wheel up. Escape puts the wheel away and brings it back.</p>
-          <button id="wheel-translate" type="button" data-in="tool" title="Line up the two TRANSLATE FROM tabs">Translate</button>
-          <button id="wheel-close" type="button" data-in="question tool" aria-keyshortcuts="Escape" title="Put the wheel away (Esc)">Put the wheel away</button>
-          <button id="wheel-open" type="button" data-in="away" aria-keyshortcuts="Escape" title="Show the wheel (Esc)">Show the wheel</button>
+          <p class="command-line" data-in="question tool away" role="group" aria-label="Wheel commands"><span>Wheel:</span>
+            <button id="wheel-translate" type="button" data-in="tool" title="Line up the two TRANSLATE FROM tabs">Translate</button>
+            <button id="wheel-close" type="button" data-in="question tool" aria-keyshortcuts="Escape" aria-label="Put the wheel away" title="Put the wheel away (Esc)">Away</button>
+            <button id="wheel-open" type="button" data-in="away" aria-keyshortcuts="Escape" aria-label="Show the wheel" title="Show the wheel (Esc)">Show</button></p>
         </div>
         <div id="wheel-ended" role="alert" hidden>
           <p>Sorry, that's incorrect.</p>
