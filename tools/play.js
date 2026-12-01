@@ -538,7 +538,10 @@ async function maximizeCharacter() {
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
 const spellPreparationPanel = document.querySelector("#spell-preparation");
-spellPreparationPanel.addEventListener("keydown", event => { if (event.key !== "F10") event.stopPropagation(); });
+spellPreparationPanel.addEventListener("keydown", event => {
+  if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+  if (event.key !== "F10") event.stopPropagation();
+});
 spellPreparationPanel.addEventListener("keyup", event => { if (event.key !== "F10") event.stopPropagation(); });
 let lastPreparation;
 function renderSpellPreparation(view) {
@@ -550,6 +553,7 @@ function renderSpellPreparation(view) {
   const focusedCommand = content.contains(document.activeElement) ? document.activeElement.dataset.command : undefined;
   content.replaceChildren();
   if (!preparation) return;
+  spellPreparationPanel.querySelector("summary").textContent = preparation.character + "'s spell plan";
   const action = (label, command) => {
     const button = document.createElement("button");
     button.type = "button";
