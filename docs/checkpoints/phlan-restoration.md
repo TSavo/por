@@ -17,5 +17,12 @@
   scene illustrations on the game's own river text, area 0 a113 / a129), Atlas plate variants for the
   Slums cleared (R4), New Phlan liberated (R5) and the temple restored to Ilmater (R6). Dirten's farewell
   already has art (bane-dirten-farewell.png); R6 adds no words beyond his original line.
-- Next: when the art lands, show the river pictures on those two texts, and pick each plate variant
-  once its commission is 255 (the same reader as R1). Until then nothing changes in the game.
+- R3 to R6 wired (2026-12-01, art from PR #500): the river pictures show on the game's own river text
+  at New Phlan (1,0) (the script's cursor sits on its EXIT, a128 / a13f, and the instruction after,
+  so the keys cover those too; the text picks barren or clean, as the original's 0x4ab3 >= 245 test
+  does). Atlas plates take `variants` in src/maps/atlas.json, each shown once its place is reclaimed
+  (R1's reader): Phlan with the Slums cleared (20), New Phlan liberated (castle, 7), the temple's
+  interior to Ilmater (24). `tools/web/check-restoration-art.mjs` (in verify:reclaimed-places): a new
+  party at the river sees the poisoned river; slot I (castle and Sokal Keep reported) shows the
+  liberated New Phlan and the other plates unchanged. Screenshot docs/screenshots/restoration.
+- Touch-ups asked of the art agent (PR #502): a gloomier poisoned river, a plainer Slums change.

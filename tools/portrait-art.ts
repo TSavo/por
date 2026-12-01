@@ -615,6 +615,10 @@ const kutoWellWaitingKobolds = `${kutoWellAmbush}:cue:waiting-kobolds`;
 const kutoWellKoboldsBehind = `${kutoWellAmbush}:cue:kobolds-climb-behind`;
 
 export const scriptIllustrations = new Map<string, string | RegExp>([
+  // Restoring Phlan (#401, R3): New Phlan's river walk, poisoned until Yarash falls (ECL 0x4ab3 >= 245).
+  // The text stays up at the script's EXIT (a128, a13f) and the instruction after it.
+  ...["a113", "a128", "a129"].map((at): [string, string] => [`scene-illustration:area:0:ecl:${at}:cue:river-barren`, "YOUWALKNEARTHEPOISONOUSBARRENRIVER"]),
+  ...["a129", "a13f", "a140"].map((at): [string, string] => [`scene-illustration:area:0:ecl:${at}:cue:river-clean`, "YOUWALKNEARTHEBEAUTIFULSTOJANOWRIVER"]),
   ["scene-illustration:area:11:ecl:9a0c:cue:indoors", "YOUAREROUSTEDBYTHECITYWATCHANDTOLDTOMOVEALONG"],
   ["scene-illustration:area:17:ecl:a97c", "PLEASETHINKABOUTITOVERNIGHT"],
   ["scene-illustration:area:17:ecl:9da2:caller:a980", "PLEASETHINKABOUTITOVERNIGHT"],

@@ -154,7 +154,9 @@ try {
   await chrome.evaluate(`document.querySelector('#leads .lead-atlas[data-atlas-lead-id="${otherLeads[0]}"]').click()`);
   await chrome.until("the other area's plate", `journal.hidden && !automap.hidden && mapMode === "atlas" && mapFocus?.area === ${otherArea}`, 20);
   assert.equal(await chrome.evaluate("atlasSheet.value"), plateOf(otherArea).file, "the plate of the lead's area");
-  assert.match(await chrome.evaluate("atlasImage.getAttribute('src')"), new RegExp(encodeURIComponent(plateOf(otherArea).file).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  // The plate as the city stands: a reclaimed place shows its restored variant (#401).
+  const shownFile = await chrome.evaluate(`atlasFile(${JSON.stringify(plateOf(otherArea))})`);
+  assert.match(await chrome.evaluate("atlasImage.getAttribute('src')"), new RegExp(encodeURIComponent(shownFile).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.equal(await chrome.evaluate("mapLeadLine.textContent"), `Learned here: ${otherLeads.map(titleOf).join("; ")}`, "the plate names the lead's square's leads");
   assert.equal(await chrome.evaluate("mapJournal.hidden"), false, "and offers the way back to the journal");
   if (shots) await chrome.screenshot(join(shots, "atlas-lead-plate.png"));

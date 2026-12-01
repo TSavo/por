@@ -98,8 +98,10 @@ const soundManifest = Buffer.from(JSON.stringify((() => {
 })()));
 const geographyModel = resourceText("map:geography-model.json");
 const atlasManifest = resourceText("map:atlas.json");
-const atlasSheets = JSON.parse(atlasManifest.toString("utf8")) as { file: string; areas: number[]; mapId?: number }[];
-const atlasFiles = new Set(atlasSheets.map(({ file }) => file));
+const atlasSheets = JSON.parse(atlasManifest.toString("utf8")) as
+  { file: string; areas: number[]; mapId?: number; variants?: { file: string; reclaimed: number }[] }[];
+// Each plate, and its variants once a place is reclaimed (#401).
+const atlasFiles = new Set(atlasSheets.flatMap(({ file, variants }) => [file, ...(variants ?? []).map((variant) => variant.file)]));
 const enhancedSoundFiles = new Set((JSON.parse(soundManifest.toString("utf8")) as
   { events: { enhancedFile?: string }[] }).events.flatMap(({ enhancedFile }) => enhancedFile ? [enhancedFile] : []));
 const artwork = loadUpgradeArt(undefined, gameRoot);
