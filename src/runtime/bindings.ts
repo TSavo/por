@@ -419,6 +419,8 @@ export const code = resolve({
    * and so does the rest's natural healing (slice 20, 1.3 08ab).
    */
   healCharacter: { "1.0": { slice: 0x18, at: 0x175d }, "1.3": { slice: 0x18, at: 0x175d } },
+  /** View's native character stat block, including current HP. */
+  redrawSheetStats: { "1.0": { slice: 19, at: 0x607 }, "1.3": { slice: 19, at: 0x608 } },
   /** True in AL when the item at the far pointer argument is a scroll (its type's class is 11 to 13). */
   isScroll: { "1.0": { slice: 0x16, at: 0x31f6 }, "1.3": { slice: 0x16, at: 0x323d } },
   /**

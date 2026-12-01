@@ -1,13 +1,17 @@
 // Ready a paladin's equipment, then use it in the Training Hall arena after a presentation switch.
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
-import { loadParty, selectMember } from "./acceptance/party.mjs";
+import { fullSheet, loadParty, selectMember } from "./acceptance/party.mjs";
 
 const fixture = fileURLToPath(new URL("../qa/fixtures/paladin-at-gate/", import.meta.url));
 const game = await loadParty({ seconds: 600 }, fixture, "H");
 try {
   await game.send(":presentation enhanced");
   await game.viewSheet("ELSPETH");
+  assert.equal(fullSheet(game.frame)?.hp, 17);
+  const target = game.frame.paladinPowers.party.indexOf("ELSPETH");
+  await game.send(`:lay-on-hands ${target}`);
+  assert.equal(fullSheet(game.frame)?.hp, 19, "self-Heal updates HP on the open character sheet");
   await game.press("i", /Ready Use Trade Drop Halve Join Exit/);
   for (const name of ["Flail", "Scale Mail"]) {
     const item = await game.selectItem(new RegExp(`^${name}$`));

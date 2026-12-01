@@ -24,7 +24,7 @@ import type { PictureRecord } from "../src/runtime/game-data.js";
 import { loadEncounterArt, type EncounterPlacement } from "./encounter-art.js";
 import { canWinDeveloperCombat, developerVictoryCommand, winDeveloperCombat } from "./developer-combat.js";
 import { affectTypes, alignmentRefusal, keepClassAffects, offerEnhancedClasses, paladin } from "./class-rules.js";
-import { partyMembers } from "./original-call.js";
+import { callOriginal, partyMembers } from "./original-call.js";
 import { cureDisease, layOnHands, memberName, paladinPowers, type PaladinPowers } from "./paladin-powers.js";
 import { finishFix, fixAvailable, fixCommand, fixPending, prepareFix } from "./fix-command.js";
 import type { Automap, ExploredPosition } from "./automap.js";
@@ -1393,6 +1393,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       if (power) {
         powersMessage = powers ? (power[1] === "lay-on-hands" ? layOnHands : cureDisease)(cpu, +power[2]) : undefined;
         if (powersMessage) console.error(`POR_PALADIN ${powersMessage}`);
+        if (powersMessage && power[1] === "lay-on-hands") callOriginal(cpu, code.redrawSheetStats, []);
         powers = paladinPowers(cpu);
         showFrame(undefined, undefined, false, automaticCombat);
         powersMessage = undefined;
