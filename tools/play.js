@@ -1218,6 +1218,7 @@ function togglePresentation() {
   mapToggle.hidden = !enhanced;
   renderTravelMap();
   journalToggle.hidden = !enhanced;
+  document.querySelector("#bestiary").hidden = !enhanced;
   if (!enhanced && !automap.hidden) toggleAutomap();
   if (!enhanced) stopVoice(true, "switched to Classic");
   if (!enhanced && enhancedScorePlaying) stopEffect();
@@ -2536,6 +2537,7 @@ async function showScreen(retryEnhanced = true) {
 }
 
 function renderBestiary() {
+  document.querySelector("#bestiary").hidden = !enhanced;
   const list = document.querySelector("#bestiary-entries");
   const book = state.bestiary;
   document.querySelector("#bestiary-status").textContent = state.partyRefusal ?? "";

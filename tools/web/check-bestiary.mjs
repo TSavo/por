@@ -31,6 +31,14 @@ try {
  await chrome.evaluate("journalToggle.click()");
  await page.settle();
  await chrome.until("journal bestiary","!journal.hidden && document.querySelector('#bestiary-entries').children.length === 2",30);
+ if (await chrome.evaluate("state.classicAvailable")) {
+   const before = await chrome.evaluate("JSON.stringify(state.bestiary)");
+   await chrome.key("f10");
+   await chrome.until("Classic hides bestiary", "!enhanced && document.querySelector('#bestiary').hidden");
+   assert.equal(await chrome.evaluate("JSON.stringify(state.bestiary)"), before);
+   await chrome.key("f10");
+   await chrome.until("Enhanced restores bestiary", "enhanced && !document.querySelector('#bestiary').hidden");
+ }
  const sequence=await chrome.evaluate("state.sequence");
  const known=await chrome.evaluate("JSON.stringify(state.bestiary.entries)");
  await chrome.evaluate("document.querySelector('#bestiary-entries button').click()");
