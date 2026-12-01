@@ -1,13 +1,15 @@
 {
   "binary": "/home/user/por/dist/stage/linux/pool-of-radiance-0.1.0-beta.4/pool-of-radiance",
-  "profile": "/tmp/por-electron-features-profile-TYwTqQ",
+  "profile": "/tmp/por-electron-features-profile-AHF45T",
   "passed": [
     "Settings: Autosave No until chosen, then Yes",
     "roster Export downloaded AELAR.por-character.json with AELAR.CHA, AELAR.SPC",
     "Auto Join: AELAR's 12 and 8 arrows are one stack of 20 at Items",
-    "Move preview: 73 reachable squares with 18 half-moves",
+    "Items: \"Long Sword · Damage 1d8 man-sized, 1d12 large · One hand · Weight 60\"",
+    "View's Record opens: AELAR's Record Kills 0 Damage dealt 0 Damage taken 0 Healing given 0 Healing rec",
+    "Move preview: 77 reachable squares with 18 half-moves",
     "map Picture downloaded map-new-phlan-discovered-map.png (66279 bytes)",
-    "walking into the Slums kept an autosave: \"Autosave 1 Dec 2026, 16:11: AELAR, BRENNAN +4  ·  The Slums  ·  1 Dec 2026, 16:11 Forget\""
+    "walking into the Slums kept an autosave: \"Autosave 1 Dec 2026, 16:19: AELAR, BRENNAN +4  ·  The Slums  ·  1 Dec 2026, 16:19 Forget\""
   ],
   "page": {
     "url": "por://localhost/",

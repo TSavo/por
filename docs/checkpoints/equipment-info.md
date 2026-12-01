@@ -53,4 +53,4 @@ game's kind table and native armor rule, and show nothing that identification hi
 - Presentation-only sorting (readied first, then category), keeping native order and selection.
 - (Done 2026-12-01) The line sits at the frame's foot (bottom 9%), below the 16th row of a full list,
   so no list covers it; screenshots refreshed.
-- Packaged Electron not checked yet. Race limits on use (if any in the tables) not shown.
+- Packaged: the Items line passes in the staged Linux app (tools/web/check-packaged-features.mjs). Race limits on use (if any in the tables) not shown.
