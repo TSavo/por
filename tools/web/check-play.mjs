@@ -683,11 +683,11 @@ async function checkGame() {
     const beforeChange = await currentGame();
     const requestChange = async (action) => {
       await chrome.evaluate(`document.querySelector("#original-files-${action}").click()`);
-      await chrome.until("the restart warning", 'document.querySelector("#original-files-restart").open');
+      await chrome.until("the restart warning", '!document.querySelector("#original-files-restart").hidden');
     };
     const cancelChange = async () => {
       await chrome.key("escape");
-      await chrome.until("the restart warning to close", '!document.querySelector("#original-files-restart").open');
+      await chrome.until("the restart warning to close", 'document.querySelector("#original-files-restart").hidden');
     };
     const continueChange = () => chrome.evaluate('document.querySelector("#original-files-continue").click()');
 

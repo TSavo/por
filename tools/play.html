@@ -369,6 +369,24 @@
     html.electron-app.code-wheel-open body, html.electron-app.code-wheel-open main { overflow: auto; height: auto; min-height: 100%; display: block; }
     html.electron-app.code-wheel-open #play { width: min(32rem, 100vw); height: auto; margin-inline: auto; }
     html.electron-app #original-files p:has(> label), html.electron-app #original-files-use { display: none; }
+    /* Message boxes (#original-files-restart, #storage-error) sit over the game's text window in its font,
+       with a native command line, like the game's own prompts. */
+    .message-box { position: absolute; z-index: 8; left: 2.5%; right: 2.5%; bottom: 4%; min-height: 20%; margin: 0;
+      display: grid; align-content: space-between; gap: .6em; padding: 1% 1.2%; background: #000; color: #fff;
+      font: 700 2.55cqw / 1.35 "Game Web Font", ui-monospace, monospace; }
+    .message-box[hidden] { display: none; }
+    .message-box p { margin: 0; }
+    .message-box .command-line > span { color: #fff; }
+    .message-box button { font: inherit; color: #55ff55; background: transparent; border: 1px solid transparent;
+      border-radius: 0; padding: 0 .2em; min-height: 0; }
+    .message-box button::first-letter { color: #fff; }
+    .message-box button:is(:hover, :focus-visible) { outline: 0; border-color: currentColor; }
+    [data-presentation="enhanced"] .message-box { background: #100e12; color: #fff0cf;
+      box-shadow: inset 0 0 0 1px #654c2d; }
+    [data-presentation="enhanced"] .message-box .command-line > span,
+    [data-presentation="enhanced"] .message-box button::first-letter { color: #fff0cf; }
+    [data-presentation="enhanced"] .message-box button { color: #8cda8a; }
+    [data-presentation="enhanced"] .message-box button:is(:hover, :focus-visible) { border-color: #ad8545; }
   </style>
   <link rel="stylesheet" href="/enhanced-controls.css">
   <script src="/play.js" defer></script>
@@ -448,6 +466,17 @@
           <p>Sorry, that's incorrect.</p>
           <p>That was the third wrong word, and the game has ended. Reload the page to start again.</p>
         </div>
+      </section>
+      <section id="original-files-restart" class="message-box" role="alertdialog" aria-labelledby="original-files-restart-title" aria-describedby="original-files-restart-text" hidden>
+        <p id="original-files-restart-text">Changing the original files restarts the game. Choose No and save first to keep your progress.</p>
+        <p class="command-line"><span id="original-files-restart-title">Restart the game?</span>
+          <button id="original-files-continue" type="button" aria-keyshortcuts="Y">Yes</button>
+          <button id="original-files-cancel" type="button" aria-keyshortcuts="N Escape">No</button></p>
+      </section>
+      <section id="storage-error" class="message-box" role="alertdialog" aria-labelledby="storage-error-title" aria-describedby="storage-message" hidden>
+        <p id="storage-message"></p>
+        <p class="command-line"><span id="storage-error-title">Save failed:</span>
+          <button type="button" id="retry-storage" aria-keyshortcuts="R Enter">Retry</button></p>
       </section>
       <!-- Settings open inside the game's frame like the journal and the map, in the game's font (audit item 3). -->
       <section id="settings" aria-label="Settings" hidden>
@@ -581,18 +610,6 @@
     <iframe id="boot-wheel" title="Code word translation wheel" style="width:100%;height:46rem;border:0" hidden></iframe>
     <p id="status" role="status">Starting the game…</p>
     <p id="storage-status" role="status" hidden></p>
-    <dialog id="original-files-restart" aria-labelledby="original-files-restart-title">
-      <form method="dialog">
-        <h2 id="original-files-restart-title">Restart the game?</h2>
-        <p>Changing the original files restarts the game. Cancel and save first to keep your progress.</p>
-        <button type="submit" autofocus>Cancel</button>
-        <button id="original-files-continue" type="button">Continue</button>
-      </form>
-    </dialog>
-    <dialog id="storage-error" aria-labelledby="storage-message">
-      <p id="storage-message"></p>
-      <button type="button" id="retry-storage" autofocus>Retry save</button>
-    </dialog>
   </main>
 </body>
 </html>
