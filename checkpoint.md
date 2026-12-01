@@ -52,7 +52,10 @@ Done, on the branch, PR open for review:
 
 ### Next steps
 - Audit done (project files: map-notes/bolted-on-ui-audit.md). Each item gets its own thread and PR.
-  The header/status strip (items 1-2) was built as 2f44e66b and reverted here; cherry-pick it.
+  Items 1-2 done in PR #410: in Enhanced the page header is a native command strip above the frame
+  (title hidden visually) and the status line a native strip below it (enhanced-controls.css).
+  Next: items 3-7 (Settings pane, Moonsea map + Phlan destinations, browser dialogs, code wheel,
+  character helpers), one PR each.
 - (Original note) Audit the other existing features for bolted-on UI (page header buttons Settings/Journal/Map/
   Enhanced display, settings panel, code wheel frame, original-files dialog, etc.) and list them
   for the owner.
