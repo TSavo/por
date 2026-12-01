@@ -13,6 +13,7 @@ import { installQuickBandage } from "./quick-bandage.js";
 import { parseRosterImport, rosterImportFiles, rosterImportRefusal } from "./roster-import.js";
 import { installAiRouting } from "./ai-routing.js";
 import { installAimOrder } from "./aim-order.js";
+import { installSpellCounts } from "./spell-counts.js";
 import "./enhanced-art-env.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { Cpu } from "../src/cpu/machine.js";
@@ -357,6 +358,8 @@ function fresh(requestKey?: (cpu: Cpu, keys: BiosKey[], blocking: boolean) => vo
   installAiRouting(cpu);
   // Enhanced: Aim's Next and Prev step through the enemies first, or the party for a helpful spell (#518).
   installAimOrder(cpu);
+  // Enhanced: a spell listed again shows once, "Bless (x3)" (#523).
+  installSpellCounts(cpu);
   cpu.ss = boot.ss;
   cpu.sp = boot.sp || 0xfffe;
   cpu.ds = 0x2000;

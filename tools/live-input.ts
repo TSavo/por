@@ -12,6 +12,7 @@ import { canSortItems, sortItems } from "./item-sort.js";
 import { setQuickBandage } from "./quick-bandage.js";
 import { setAiRouting } from "./ai-routing.js";
 import { setAimOrder } from "./aim-order.js";
+import { setSpellCounts } from "./spell-counts.js";
 import { characterStatistics, type CharacterRecord } from "./character-stats.js";
 import { selectedEquipmentInformation, shopBuyState, type EquipmentInformation } from "./equipment-info.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
@@ -217,6 +218,7 @@ function readCommand(): string | undefined {
     line = options[2] ?? ":presentation";
   }
   setAimOrder(toldPresentation === "enhanced" && !optionsOff.has("aim-enemies") && env.POR_AIM_ORDER !== "off");
+  setSpellCounts(toldPresentation === "enhanced" && env.POR_SPELL_COUNTS !== "off");
   return line;
 }
 
