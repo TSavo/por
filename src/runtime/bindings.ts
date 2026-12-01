@@ -52,6 +52,10 @@ export const segment = resolve({
 
 /** Offsets in the data segment. A pointer is an offset word followed by a segment word. */
 export const data = resolve({
+  /** Sixteen-byte spell rows indexed by spell ID (row zero is unused). */
+  spellTable: { "1.0": 0x3194, "1.3": 0x31fa },
+  /** Pascal string[40] spell names indexed by ID. */
+  spellNames: { "1.0": 0x2883, "1.3": 0x28e9 },
   /** Pointer to the ECL global variables, which hold the party's position and the quest flags. */
   eclGlobals: { "1.0": 0x4933, "1.3": 0x49d2 },
   /** Pointer to the ECL string variables. */
