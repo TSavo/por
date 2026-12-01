@@ -18,5 +18,6 @@ is driven over its DevTools port, with a private profile and the saves imported 
   xvfb-run -a npm run verify:packaged`).
 - `chrome-check.mjs`'s `command` takes an optional sessionId for an attached target.
 
-## Next steps
-- Shop comparisons (#407) and the save list's backups (#402) in the packaged app.
+- `tools/web/check-packaged-shop-saves.mjs` (#402, #407): a runner-made save at the silver shop door
+  imported as A; the Load list's Copy, Restore on the copy and Forget; at Buy, the buyer's line and
+  next bUyer through the game's own shop menu. Evidence: qa/electron-shop-saves.
