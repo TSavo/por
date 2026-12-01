@@ -32,3 +32,12 @@
 
 ## Next steps
 - Ally bottleneck: when allies close every route, wait at the opening (now the game's own direction).
+
+## Ally bottleneck (plan, 2026-12-01)
+- Native step (slice 9 07f2 / 07e8): before asking the way it checks the moves left (combat +6); none
+  left goes to the native end of movement (0f56: the turn's end, as when the moves run out). Asked a
+  way that allies block, it tries five directions and then wanders or drops its target.
+- Plan: when no route reaches any enemy but one would with allies passable (each ally square costing
+  extra), take that route's first step when it is free; when an ally stands on it, wait: wrap the step
+  itself (a near call in slice 9, so the module's own table) and set the moves left to 0 before it
+  runs, so the step takes the game's own no-moves path. Unit check with a stand-in step.
