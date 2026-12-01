@@ -2,7 +2,8 @@
 //
 // Auto Join (#405) in headless Chrome with the runner, from qa/fixtures/walk-grishnak-inn/after (slot H)
 // with AELAR's quiver split into two stacks of arrows, 12 and 8. Requires:
-//   - opening View joins them with the game's own Join: Items lists one stack of 20 Arrows;
+//   - the exploring prompt after loading joins them with the game's own Join (any member could be
+//     picked there, then View, Items, Join): Items lists one stack of 20 Arrows;
 //   - the party has not moved, and Save and Load keep the joined stack.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -57,11 +58,11 @@ try {
   await page.press("l", /Load Which Game:/);
   await page.press("h", exploring);
   const where = await chrome.evaluate("JSON.stringify(state.exploration)");
-  assert.doesNotMatch(output, /POR_AUTO_JOIN/, "nothing joins before View");
+  for (let wait = 0; wait < 50 && !/POR_AUTO_JOIN/.test(output); wait++) await new Promise((done) => setTimeout(done, 100));
+  assert.match(output, /POR_AUTO_JOIN 1\b/, "the exploring prompt joined AELAR's arrows once");
 
   await page.press("v", /VIEW:/i);
-  for (let wait = 0; wait < 50 && !/POR_AUTO_JOIN/.test(output); wait++) await new Promise((done) => setTimeout(done, 100));
-  assert.match(output, /POR_AUTO_JOIN 1\b/, "View joined AELAR's arrows once");
+  assert.equal(output.match(/POR_AUTO_JOIN/g).length, 1, "and View found nothing more to join");
   const list = await page.press("i", /Ready Use Trade Drop/i);
   assert.deepEqual(arrowStacks(list), ["20 Arrows"], list);
   log("ok   Items lists one stack of 20 Arrows");

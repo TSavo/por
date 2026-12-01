@@ -23,6 +23,14 @@ overflow past 255 in its own stack.
   - `tools/web/check-auto-join.mjs` (Chrome) shows split arrows as one stack at Items, and the save
     holds 20.
 
+## At menus that offer View (2026-12-01)
+- Plan: the player can pick any member and View, Items, Join from the exploring prompt, Camp and a shop
+  or temple menu, which hold no item pointers. So Auto Join runs there for the whole party
+  (`offersView` in tools/live-input.ts), and a purchase, a trade or loot is joined as soon as the game
+  is back at one of those menus.
+- Check: `tools/verify-auto-join-menus.mjs` buys 10 Arrows twice at the arms shop: Enhanced shows one
+  stack of 20 at the shop menu, Classic two of 10, the same money spent. The Chrome check now sees the
+  split arrows joined at the exploring prompt after loading.
+
 ## Next steps
-- Trades and shop Sell lists outside View are not joined until the next View.
 - Packaged Electron not checked.

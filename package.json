@@ -34,7 +34,7 @@
     "verify:autosave": "node tools/verify-autosave.mjs && node tools/web/check-autosave.mjs",
     "verify:move-preview": "node tools/verify-move-preview.mjs && node tools/web/check-move-preview.mjs",
     "verify:item-sort": "node --import tsx tools/verify-item-sort.ts && node tools/web/check-item-sort.mjs",
-    "verify:auto-join": "node --import tsx tools/verify-auto-join.ts && node tools/web/check-auto-join.mjs",
+    "verify:auto-join": "node --import tsx tools/verify-auto-join.ts && node tools/verify-auto-join-menus.mjs && node tools/web/check-auto-join.mjs",
     "verify:save-catalog": "node tools/web/check-save-catalog.mjs",
     "verify:save-copies": "tsx tools/verify-save-copies.ts",
     "verify:roster-library": "node tools/verify-roster-library.mjs && node tools/web/check-roster-library.mjs",
