@@ -478,6 +478,8 @@ export const code = resolve({
   redrawSheetStats: { "1.0": { slice: 19, at: 0x607 }, "1.3": { slice: 19, at: 0x608 } },
   /** Native inventory Ready toggle; selected character is data.actor. */
   readyItem: { "1.0": { slice: 19, at: 0x14ca }, "1.3": { slice: 19, at: 0x14d0 } },
+  /** Native Items Join: every other stack that matches the selected item joins it, up to 255 (#405). */
+  joinItems: { "1.0": { slice: 19, at: 0x18a2 }, "1.3": { slice: 19, at: 0x189d } },
   /** Rebuild ready slots and equipment-derived statistics after an inventory change. */
   rebuildEquipment: { "1.0": { slice: 25, at: 0xbbe }, "1.3": { segment: 0xba, at: 0x1758 } },
   /** True in AL when the item at the far pointer argument is a scroll (its type's class is 11 to 13). */

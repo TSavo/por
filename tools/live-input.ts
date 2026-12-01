@@ -5,6 +5,7 @@ import { openSpellPlans, type SpellPreparationView } from "./spell-plans.js";
 import { openBestiary, type Bestiary } from "./bestiary.js";
 import { parseMapNoteCommand } from "./map-note-command.js";
 import { weaponCommand, weaponControls } from "./weapon-sets.js";
+import { autoJoin } from "./auto-join.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { canInspectSpellAim, currentSpellPreview, type SpellPreviewView } from "./spell-preview.js";
 import { selectedSpellInformation, type SpellInformationView } from "./spell-info.js";
@@ -1376,6 +1377,13 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       if (awaitsKey && !fixPending() && menu === "CASTMEMORIZESCRIBEDISPLAYRESTEXIT") {
         const member = {offset:cpu.read16(unit.data,data.actor),segment:cpu.read16(unit.data,data.actor+2)};
         spellPreparation = openSpellPlans(cpu).view(member);
+      }
+      // Enhanced joins identical stacks with the native Join while View waits for a key (#405).
+      if (awaitsKey && toldPresentation === "enhanced" && env.POR_AUTO_JOIN !== "off" && menu.startsWith("VIEW:") &&
+          cpu.read8(unit.data, data.gameState) !== 5) {
+        const who = { offset: cpu.read16(unit.data, data.actor), segment: cpu.read16(unit.data, data.actor + 2) };
+        const joins = who.segment ? autoJoin(cpu, who) : 0;
+        if (joins) console.error(`POR_AUTO_JOIN ${joins}`);
       }
       weaponState = weaponControls(cpu, menu);
       pickingClass = classPickerOpen(cpu);
