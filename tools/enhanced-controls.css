@@ -276,18 +276,27 @@
 }
 /* The save catalog (#402): a framed page over the game window, like the map, above the game's text. */
 [data-presentation="enhanced"] #save-catalog { background: var(--control-dark); z-index: 6; }
-/* The character library (#404) sets its text exactly as the game's own 40-column text grid beside it. */
-[data-presentation="enhanced"] #roster-library {
-  background: var(--control-dark);
+/* Pages over the game window set their text exactly as the game's own 40-column text grid: the character
+   library (#404), the save lists (#402), a character's Record (#399) and the shop's buyer line (#407). */
+[data-presentation="enhanced"] :is(#roster-library, #save-catalog, #character-record, #shop-buyer) {
   font: 700 2.55cqw / 3cqw "Game Web Font", ui-monospace, monospace; letter-spacing: .3em;
 }
+[data-presentation="enhanced"] :is(#save-catalog, #character-record) h2 { font-size: 1em; letter-spacing: inherit; }
+[data-presentation="enhanced"] :is(#save-catalog, #character-record) :is(button, input, label) { letter-spacing: inherit; }
+[data-presentation="enhanced"] #roster-library { background: var(--control-dark); }
 [data-presentation="enhanced"] #roster-library :is(.library-commands, .library-commands button) { font: inherit; letter-spacing: inherit; padding: 0 .2em; min-height: 0; }
 [data-presentation="enhanced"] #roster-library .command-label { color: #d58bd6; }
 [data-presentation="enhanced"] #roster-library .command-key { color: var(--control-paper); }
 [data-presentation="enhanced"] #save-slots li { border: 0; margin: 0; padding: 0; }
 [data-presentation="enhanced"] #save-slots button { padding: .05em .3em; min-height: 0; border-color: transparent; }
 [data-presentation="enhanced"] #save-slots button:disabled .slot-letter { color: inherit; }
-[data-presentation="enhanced"] #save-slots .slot-backup { margin: 0 0 .2em 1.7em; color: var(--control-paper); opacity: .85; }
+/* A copy's line wraps under its slot like the game's own text, indented, never past the frame. */
+[data-presentation="enhanced"] #save-catalog { overflow-x: hidden; }
+[data-presentation="enhanced"] #save-slots { grid-template-columns: minmax(0, 1fr); }
+[data-presentation="enhanced"] #save-slots .slot-backup {
+  box-sizing: border-box; min-width: 0; margin: 0 0 .2em; padding-left: 1.7em; white-space: normal; overflow-wrap: anywhere;
+  color: var(--control-paper); opacity: .85;
+}
 /* A slot whose file could not be read: the game's warning red, never chosen at Load. */
 [data-presentation="enhanced"] #save-slots .slot-unreadable button { color: #e07a5f; }
 /* Character helpers (#380 paladin powers, MaX's progress, party refusals): a native command line and
@@ -384,13 +393,12 @@
   font: 700 clamp(10px, 1.65cqw, 24px) / 1.4 "Game Web Font", ui-monospace, monospace;
 }
 [data-presentation="enhanced"] #sort-command .command-key { color: var(--control-paper); }
-[data-presentation="enhanced"] #shop-buyer {
-  color: var(--control-green); font: 700 clamp(10px, 1.65cqw, 24px) / 1.4 "Game Web Font", ui-monospace, monospace;
-}
+[data-presentation="enhanced"] #shop-buyer { color: var(--control-green); }
 [data-presentation="enhanced"] #shop-buyer .command-label, [data-presentation="enhanced"] #shop-buyer-name,
 [data-presentation="enhanced"] #buyer-command .command-key { color: var(--control-paper); }
 [data-presentation="enhanced"] #buyer-command {
   padding: 0 .1em; min-height: 0; border: 0; border-radius: 0; color: var(--control-green); background: transparent; font: inherit;
+  letter-spacing: inherit;
 }
 [data-presentation="enhanced"] #character-record { background: var(--control-dark); color: var(--control-green); }
 [data-presentation="enhanced"] #character-record .command-label { color: var(--control-paper); }
