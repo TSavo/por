@@ -56,12 +56,13 @@ try {
   for (const [field, minimum] of [["STR", 12], ["INT", 9], ["WIS", 13], ["CON", 9], ["CHA", 17]]) {
     if (score(field) < minimum) game.fail(`The paladin's ${field} is ${rolled[field]}, under ${minimum}.`);
   }
-  const constitutionBonus = Math.max(0, Math.min(2, score("CON") - 14));
+  const constitutionBonus = Math.max(0, Math.min(4, score("CON") - 14));
   if (+rolled.hp < 1 || +rolled.hp > 10 + constitutionBonus) game.fail(`The paladin has ${rolled.hp} hit points, more than a d10 and ${constitutionBonus}.`);
   console.log(`Rolled: ${["STR", "INT", "WIS", "DEX", "CON", "CHA"].map((field) => `${field} ${rolled[field]}`).join(", ")}, HP ${rolled.hp}.`);
   await addToParty(game, ["GALAHAD"]);
-  const maxed = await modifyToMaximum(game, "GALAHAD", ["STR"]);
+  const maxed = await modifyToMaximum(game, "GALAHAD", ["STR", "CON", "HP"]);
   if (String(maxed.STR) !== "18(00)") game.fail(`Max brings the paladin's Strength to ${maxed.STR}, not 18(00), the game's 18/100.`);
+  if (maxed.CON !== "18" || maxed.hp !== 14) game.fail(`A human paladin at maximum has CON ${maxed.CON} and ${maxed.hp} HP; expected CON 18 and 14 HP.`);
   console.log(`Max brings the paladin's Strength to ${maxed.STR}.`);
 } finally {
   game.close();
