@@ -103,4 +103,6 @@ Save/Load prompts in the game font; a row only presses that slot's letter at the
   over the next turns, and Restore loads back to the exploring prompt before the step.
 
 ## Next steps
-- Name list places by the script block where the area value is stale or shared (the Slums).
+- (Done 2026-12-01) The place a save records goes through `arrivalArea(area, block)` (live-input's
+  district-road arrivals table): on the first prompt after a road the record still names the district
+  left, while the arrival's script runs. An autosave on entering the Slums now lists as the Slums.

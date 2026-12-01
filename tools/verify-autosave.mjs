@@ -40,6 +40,7 @@ try {
   assert.equal(record.data, original.data, "the slot's own save is untouched");
   assert.equal(record.copies?.length, 1);
   assert.equal(record.copies[0].auto, true, "the copy is marked as an autosave");
+  assert.equal(record.copies[0].place?.area, 20, "its place is the Slums (area 20), not the district the party left");
   console.log(`verified one autosave on entering the Slums (${made[0]}), the slot's save untouched`);
 } finally {
   game.close();
