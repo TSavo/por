@@ -66,3 +66,22 @@ The coordinator flagged the panel as web-looking. It is now lines of game text a
 size (2.55cqw, letter-spacing .3em; pinned in enhanced-controls.css, which otherwise set 1.65cqw), showing
 only the character highlighted in the game's own Add list (the white row), with a `Library: Import eXport`
 command line (I and X; the party menu has neither letter). check-roster-library follows the highlight.
+
+## Curse of the Azure Bonds transfer (2026-12-01, issue stage 3)
+- Finding (jjanow / OpenGoldBox at 63e72a9, MIT: docs/re/cotab-por-import.md, CotabPorImport.cs): Curse's own
+  party menu Add, in Pool mode, scans its save folder for `*.cha` (285 bytes), reads `NAME.SPC`, and converts
+  with its own rules (LoadChar tpov_00a1:22a0, conversion :14b3, then the item and class recalculations).
+  Items are dropped, money becomes 300 platinum, memorized spells cleared (known spells 1-56 kept, 36
+  forgotten), only effects {18, 26, 47, 48, 97, 107, 124} kept, abilities clamped to the race's limits,
+  THAC0/saves/slots/thief skills rebuilt from Curse's own tables. NAME = the name without
+  ` .*,?/\:;|`, 8 characters, upper case (root:61ea).
+- So the faithful transfer is the character's own Pool files under that NAME; Curse converts them itself.
+  `cUrse` (U) in the library previews those rules for the highlighted character; Save (S) hands over
+  NAME.CHA and NAME.SPC byte for byte; Cancel (C, Escape) goes back. Nothing of Curse is needed or shipped.
+- Not done here: OpenGoldBox's converter reads Curse's tables (race limits DS:3F88, THAC0 DS:3E3A, saves
+  DS:45BE, ...) from the player's START.EXE; the values are not in its repository. A preview with the exact
+  converted numbers needs that file.
+
+## Next steps
+- With Sir's Curse copy in por-assets (he has one): check in DOSBox or the original that Curse's Add lists
+  and takes the exported files; then, optionally, the exact preview by porting CotabPorImport (MIT, credit).

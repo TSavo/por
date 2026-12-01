@@ -1047,6 +1047,7 @@ rosterImportFile.addEventListener("change", async () => {
 });
 // Export saves the character the game's own Add list highlights.
 const rosterExportButton = document.querySelector("#roster-export");
+const rosterLibraryLabel = document.querySelector("#roster-library .command-label");
 let rosterHighlighted;
 rosterExportButton.addEventListener("click", () => {
   if (rosterHighlighted) saveTextFile(`${rosterHighlighted.file}.por-character.json`, rosterLibraryView.exportFile(rosterHighlighted));
@@ -1063,21 +1064,56 @@ function highlightedListName(view) {
   const white = [...rows.values()].filter((row) => row.white).map((row) => row.text.slice(0, 17).join("").trim());
   return white.length === 1 ? white[0].split(/\s+/)[0] : undefined;
 }
+// Curse of the Azure Bonds (#404): cUrse previews what Curse's own import does with the highlighted character;
+// Save then hands over its Pool files under the name Curse looks for, and Cancel goes back.
+const rosterCurseButton = document.querySelector("#roster-curse");
+const rosterCurseSave = document.querySelector("#roster-curse-save");
+const rosterCurseCancel = document.querySelector("#roster-curse-cancel");
+let rosterCursing, rosterLastView;
+function saveBinaryFile(name, bytes) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+const showCurse = (file) => { rosterCursing = file; if (rosterLastView) renderRosterLibrary(rosterLastView); };
+rosterCurseButton.addEventListener("click", () => { if (rosterHighlighted) showCurse(rosterHighlighted.file); });
+rosterCurseCancel.addEventListener("click", () => showCurse(undefined));
+rosterCurseSave.addEventListener("click", () => {
+  if (!rosterHighlighted || rosterCursing !== rosterHighlighted.file) return;
+  for (const [name, bytes] of Object.entries(rosterLibraryView.curseFiles(rosterHighlighted))) saveBinaryFile(name, bytes);
+  showCurse(undefined);
+});
 function renderRosterLibrary(view) {
+  rosterLastView = view;
   const library = enhanced && rosterLibraryView && !view.stopped && !view.journal ? view.rosterLibrary : undefined;
   rosterLibraryPanel.hidden = !library;
-  if (!library) { rosterImportStatus.hidden = true; rosterHighlighted = undefined; return; }
+  if (!library) { rosterImportStatus.hidden = true; rosterHighlighted = undefined; rosterCursing = undefined; return; }
   const atList = /Add a character: Add Exit/.test(gameMenuText(view));
+  const highlighted = atList ? highlightedListName(view) : undefined;
   rosterHighlighted = rosterLibraryView.renderLibrary(document.querySelector("#roster-characters"), library,
-    { highlighted: atList ? highlightedListName(view) : undefined });
-  rosterExportButton.hidden = !rosterHighlighted;
+    { highlighted, curse: Boolean(rosterCursing) && library.some((entry) => entry.file === rosterCursing && (entry.file === highlighted || entry.name.startsWith(highlighted ?? "\0"))) });
+  if (rosterCursing && rosterHighlighted?.file !== rosterCursing) rosterCursing = undefined;
+  const cursing = Boolean(rosterCursing);
+  rosterExportButton.hidden = !rosterHighlighted || cursing;
+  rosterCurseButton.hidden = !rosterHighlighted || cursing;
+  rosterImportButton.hidden = cursing;
+  rosterCurseSave.hidden = rosterCurseCancel.hidden = !cursing;
+  rosterLibraryLabel.textContent = cursing ? "Curse:" : "Library:";
 }
-// I and X at the library, as the game's own command letters; the game's Add list keeps A and E.
+// I, X and U at the library (S and C at Curse's preview), as the game's own command letters; the game's Add
+// list keeps A and E.
 window.addEventListener("keydown", (event) => {
   if (rosterLibraryPanel.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
   const key = event.key.toLowerCase();
-  if (key === "i") { event.preventDefault(); event.stopImmediatePropagation(); rosterImportButton.click(); }
-  else if (key === "x" && !rosterExportButton.hidden) { event.preventDefault(); event.stopImmediatePropagation(); rosterExportButton.click(); }
+  const button = rosterCursing
+    ? { s: rosterCurseSave, c: rosterCurseCancel, escape: rosterCurseCancel }[key]
+    : { i: rosterImportButton, x: rosterExportButton, u: rosterCurseButton }[key];
+  if (!button || button.hidden) return;
+  event.preventDefault(); event.stopImmediatePropagation(); button.click();
 }, true);
 function renderSaveCatalog(view) {
   const catalog = enhanced && saveCatalogView && !view.stopped && !view.journal ? view.saveCatalog : undefined;

@@ -69,6 +69,24 @@ try {
   assert.deepEqual(file.files, library[0].files, "the export holds the roster's native files exactly");
   assert.ok(file.files[`${library[0].file}.CHA`], "including the character record");
   console.log(`ok   Export gives ${exported.name} with ${Object.keys(file.files).join(", ")}`);
+  // Curse of the Azure Bonds (#404): U previews what Curse's own import does; S saves the character's own
+  // Pool files under the name Curse looks for (CHA and SPC, byte for byte); the panel then goes back.
+  await chrome.key("u");
+  await chrome.until("Curse's preview", `document.querySelector("#roster-characters p:nth-child(2)")?.textContent === "For Curse:"`, 10);
+  const preview = await sheet();
+  assert.ok(preview.includes("Money: 300 platinum") && preview.some((line) => /stays? behind|Nothing to leave/.test(line)), preview.join(" | "));
+  assert.equal(await chrome.evaluate("document.querySelector('#roster-curse-save').hidden"), false, "Save is offered");
+  if (shots) await chrome.screenshot(join(shots, "roster-curse.png"));
+  await chrome.evaluate(`window.curseSaved = {}; saveBinaryFile = (name, bytes) => { window.curseSaved[name] = btoa(String.fromCharCode(...bytes)); }`);
+  await chrome.key("s");
+  const curse = JSON.parse(await chrome.evaluate("JSON.stringify(window.curseSaved)"));
+  const stem = library[0].name.replace(/[ .*,?/\\:;|]/g, "").slice(0, 8).toUpperCase();
+  assert.equal(curse[`${stem}.CHA`], library[0].files[`${library[0].file}.CHA`], "the Pool record, byte for byte, as Curse looks for it");
+  const spc = library[0].files[`${library[0].file}.SPC`];
+  if (spc) assert.equal(curse[`${stem}.SPC`], spc, "and its effects");
+  assert.deepEqual(Object.keys(curse).sort(), [`${stem}.CHA`, ...(spc ? [`${stem}.SPC`] : [])].sort());
+  await chrome.until("the sheet again", `document.querySelector("#roster-characters p:nth-child(2)")?.textContent !== "For Curse:"`, 10);
+  console.log(`ok   cUrse previews ${preview.length - 1} lines and saves ${Object.keys(curse).join(", ")}`);
   // Import: the file just exported is refused (that character is on this roster); a new character joins,
   // and the page reopens the game's own list, which then shows it.
   const importFile = async (name, text) => {

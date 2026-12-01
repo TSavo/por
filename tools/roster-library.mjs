@@ -50,14 +50,66 @@ export function exportFile(entry) {
     ...(entry.savedAt ? { savedAt: entry.savedAt, release: entry.version } : {}), files: entry.files }, null, 1);
 }
 
+// Curse of the Azure Bonds transfer (#404, Curse half). Curse's own party menu Add, in Pool mode, reads a Pool
+// of Radiance character from its save folder (NAME.CHA, and NAME.SPC for its effects) and converts it with its
+// own rules (LoadChar tpov_00a1:22a0, conversion tpov_00a1:14b3). So the faithful transfer is the character's
+// own Pool files under the name Curse looks for, and Curse does the rest exactly as SSI shipped it. The preview
+// says what that import does, from jjanow / OpenGoldBox's study of the routine (docs/re/cotab-por-import.md at
+// 63e72a9, MIT): items stay behind, money becomes 300 platinum, memorized spells are forgotten, only the racial
+// abilities among the effects go along, and abilities are held to the race's limits.
+
+/** Effect ids Curse keeps from a Pool character's .SPC (the set at tpov_00a1:2280): the racial abilities. */
+export const curseKeptEffects = new Set([18, 26, 47, 48, 97, 107, 124]);
+
+/** The file stem Curse looks for (root:61ea): no space or . * , ? / \ : ; |, the first 8 characters, upper case. */
+export function curseStem(name) {
+  return name.replace(/[ .*,?/\\:;|]/g, "").slice(0, 8).toUpperCase();
+}
+
+const bytesOf = (base64) => Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+const fileOf = (entry, extension) => Object.keys(entry.files ?? {}).find((name) => name.toUpperCase().endsWith(`.${extension}`));
+
+/** The files to put in Curse's save folder: the character's own .CHA and .SPC, byte for byte, as STEM.CHA / STEM.SPC. */
+export function curseFiles(entry) {
+  const stem = curseStem(entry.name);
+  const files = {};
+  for (const extension of ["CHA", "SPC"]) {
+    const file = fileOf(entry, extension);
+    if (file) files[`${stem}.${extension}`] = bytesOf(entry.files[file]);
+  }
+  return files;
+}
+
+/** What Curse's import will do to this character, one line each, in the game's words. */
+export function cursePreview(entry, carried) {
+  const spc = fileOf(entry, "SPC");
+  const effects = [];
+  if (spc) { const bytes = bytesOf(entry.files[spc]); for (let at = 0; at + 9 <= bytes.length; at += 9) effects.push(bytes[at]); }
+  const kept = effects.filter((id) => curseKeptEffects.has(id)).length;
+  const stem = curseStem(entry.name);
+  return [
+    "For Curse:",
+    "  Keeps levels, XP, HP",
+    carried.length ? `  ${carried.length === 1 ? "1 item stays" : `${carried.length} items stay`} behind` : "  Nothing to leave",
+    "  Money: 300 platinum",
+    "  Memorized spells lost",
+    effects.length ? `  ${kept} of ${effects.length} effects kept` : "  No effects",
+    "  Abilities held to race",
+    `Save gives ${stem}.CHA${spc ? ` and ${stem}.SPC` : ""} for Curse's save folder; Add them there.`,
+  ];
+}
+
 /**
  * The library as the game draws a sheet (#404, native look): at the game's Add list, the character the
  * list highlights, its name in white and the rest in the game's green, one fact a line; at the party
- * menu, the roster's names one a line, as the game lists them. `highlighted` is the list's white row.
+ * menu, the roster's names one a line, as the game lists them. `highlighted` is the list's white row;
+ * `curse` shows instead what Curse of the Azure Bonds' own import will do with it.
  */
-export function renderLibrary(container, library, { highlighted }) {
+export function renderLibrary(container, library, { highlighted, curse }) {
   const entry = highlighted && library.find((candidate) => candidate.file === highlighted || candidate.name.startsWith(highlighted));
-  const lines = entry
+  const lines = entry && curse
+    ? [[entry.name, "name"], ...cursePreview(entry, carriedItems(entry)).map((text, index) => [text, index === 0 ? "name" : ""])]
+    : entry
     ? [[entry.name, "name"], [classesText(entry.levels), ""], [provenanceText(entry), ""],
       ...(carriedItems(entry).length ? [["Carries:", "name"], ...carriedItems(entry).map((item) => [`  ${item}`, ""])] : [["Carries nothing", ""]])]
     : [["On the roster:", "name"], ...library.map((candidate) => [`  ${candidate.name}`, ""])];
