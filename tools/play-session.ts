@@ -103,6 +103,8 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   /** Each class's next level on the View sheet (#398). */
   characterProgress?: import("./character-progress.js").CharacterProgress;
   characterRecord?: import("./character-stats.js").CharacterRecord & { name: string };
+  /** Sort (#406) is offered: the viewed character's items are not yet in the sorted order. */
+  itemSort?: boolean;
   weaponControls?: import("./weapon-sets.js").WeaponControls;
   spellInspectionAvailable?: boolean;
   spellPreview?: SpellPreviewView;
@@ -389,6 +391,7 @@ export class PlaySession {
     const describe = /^:describe-save ([A-J]) ?([\x20-\x7e]{0,40})$/.exec(command);
     const validDescribe = Boolean(describe && expected === String(sequence) &&
       frame.saveCatalog?.some((slot) => slot.letter === describe[1] && (slot.party.length || slot.savedAt)));
+    const validSort = command === ":sort-items" && expected === String(sequence) && Boolean(frame.itemSort);
     const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
     const validPower = Boolean(power && expected === String(sequence) && frame.paladinPowers &&
       (power[1] === "lay-on-hands" ? frame.paladinPowers.heal : frame.paladinPowers.cure) && +power[2] < frame.paladinPowers.party.length);
@@ -399,7 +402,7 @@ export class PlaySession {
       mapNote && expected === String(sequence) && Boolean(parseMapNoteCommand(command))) && Boolean(frame.exploration);
     if (command.length > 16 && !validLabel && !validPlan && !validLore && !validDescribe) return 400;
     const gameKey = command.startsWith("key ") ? command.slice(4) : command;
-    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validRestore && !validDescribe && !validWeapon && !validPlan && !validPower && !validLabel && !validLore && getKey(gameKey) === undefined) ||
+    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validRestore && !validDescribe && !validWeapon && !validPlan && !validPower && !validSort && !validLabel && !validLore && getKey(gameKey) === undefined) ||
         (frame.journal && command.toLowerCase() !== "j" && !validTrack && !validLore)) return 400;
     const enableCodeWheel = codeWheel && this.options.codeWheelAvailable &&
       command === "backspace" && expected === String(sequence) &&

@@ -6,6 +6,7 @@ import { openBestiary, type Bestiary } from "./bestiary.js";
 import { parseMapNoteCommand } from "./map-note-command.js";
 import { weaponCommand, weaponControls } from "./weapon-sets.js";
 import { autoJoin } from "./auto-join.js";
+import { canSortItems, sortItems } from "./item-sort.js";
 import { characterStatistics, type CharacterRecord } from "./character-stats.js";
 import { selectedEquipmentInformation, type EquipmentInformation } from "./equipment-info.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
@@ -257,6 +258,11 @@ function viewedProgress(cpu: Cpu): CharacterProgress | undefined {
 }
 
 /** The viewed character's kills and damage this campaign (#399). */
+function canSortViewed(cpu: Cpu): boolean {
+  const who = { offset: cpu.read16(unit.data, data.actor), segment: cpu.read16(unit.data, data.actor + 2) };
+  return who.segment !== 0 && canSortItems(cpu, who);
+}
+
 function viewedRecord(cpu: Cpu): (CharacterRecord & { name: string }) | undefined {
   const member = { offset: cpu.read16(unit.data, data.actor), segment: cpu.read16(unit.data, data.actor + 2) };
   if (!member.segment) return;
@@ -297,6 +303,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let powers: PaladinPowers | undefined;
   let sheetProgress: CharacterProgress | undefined;
   let sheetRecord: ReturnType<typeof viewedRecord>;
+  /** Sort (#406): offered on the Enhanced View sheet, out of battle, when it would change the order. */
+  let sortOffered = false;
   /** The save slots, listed in Enhanced beside the game's Save and Load prompts (#402). */
   let saveCatalog: (() => SlotSummary[]) | undefined;
   let slotCatalog: SlotSummary[] | undefined;
@@ -1148,6 +1156,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         paladinPowers: !leads && powers || undefined,
         characterProgress: !leads && sheetProgress || undefined,
         characterRecord: !leads && sheetRecord || undefined,
+        itemSort: !leads && sortOffered || undefined,
         saveCatalog: !leads && slotCatalog || undefined,
         paladinMessage: powersMessage,
         weaponControls: weaponState,
@@ -1401,6 +1410,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         const joins = who.segment ? autoJoin(cpu, who) : 0;
         if (joins) console.error(`POR_AUTO_JOIN ${joins}`);
       }
+      sortOffered = awaitsKey && toldPresentation === "enhanced" && menu.startsWith("VIEW:") &&
+        cpu.read8(unit.data, data.gameState) !== 5 && canSortViewed(cpu);
       weaponState = weaponControls(cpu, menu);
       pickingClass = classPickerOpen(cpu);
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
@@ -1504,6 +1515,14 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       if (weaponAction && weaponResult !== "aim") {
         weaponState = weaponControls(cpu,menuText(visibleGameText()));
         showFrame(undefined,undefined,false,automaticCombat);
+        continue;
+      }
+      if (command === ":sort-items") {
+        const who = { offset: cpu.read16(unit.data, data.actor), segment: cpu.read16(unit.data, data.actor + 2) };
+        const sorted = sortOffered && who.segment ? sortItems(cpu, who) : 0;
+        if (sorted) console.error(`POR_ITEM_SORT ${sorted}`);
+        sortOffered = sortOffered && canSortViewed(cpu);
+        showFrame(undefined, undefined, false, automaticCombat);
         continue;
       }
       const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
