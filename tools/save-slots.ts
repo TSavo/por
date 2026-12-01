@@ -32,6 +32,22 @@ interface Slot {
   description?: string;
 }
 
+export interface RosterProvenance { savedAt: number; version: "1.0" | "1.3" }
+
+/** A roster character for the Enhanced library (#404): its native files byte for byte, and what is known of them. */
+export interface RosterCharacter {
+  /** The file name the game gave it, without SAVE\\ and .CHA. */
+  file: string;
+  name: string;
+  race: number;
+  /** Class levels, the record's +0x96 to +0x9d. */
+  levels: number[];
+  /** The native files, NAME.CHA, .ITM, .SPC, as base64 of their exact bytes. */
+  files: Record<string, string>;
+  savedAt?: number;
+  version?: "1.0" | "1.3";
+}
+
 /** What the save and load prompts list for a slot (#402): nothing from inside the game's own data. */
 export interface SlotSummary {
   letter: string;
@@ -100,23 +116,34 @@ export function openSaveSlots(directory: string | ResidentResources) {
     files.push({ name: savePath(slot.name), data: Buffer.from(slot.data, "base64") });
   }
   const roster = new Map<string, string | null>();
+  /** When the game wrote each roster character file, and which release wrote it (#404). */
+  const provenance = new Map<string, RosterProvenance>();
   let rosterEnhancements: SaveEnhancements | undefined;
   const savedRoster = readRecord(store, "roster");
   if (savedRoster !== undefined) {
     const data = JSON.parse(savedRoster);
     if (data.version !== 1 || !data.files || typeof data.files !== "object") throw new Error("Invalid saved character roster");
     rosterEnhancements = data.enhancements;
+    for (const [name, entry] of Object.entries(data.provenance ?? {})) {
+      const { savedAt, version } = (entry ?? {}) as Partial<RosterProvenance>;
+      if (rosterName.test(name) && Number.isSafeInteger(savedAt) && (version === "1.0" || version === "1.3")) provenance.set(name, { savedAt: savedAt!, version });
+    }
     for (const [name, bytes] of Object.entries(data.files)) {
       if (!rosterName.test(name) || (bytes !== null && typeof bytes !== "string")) throw new Error("Invalid saved roster file");
       roster.set(name, bytes);
     }
   }
+  const writeRoster = (files: Map<string, string | null>) => writeRecord(store, "roster", {
+    version: 1, files: Object.fromEntries(files),
+    ...(rosterEnhancements ? { enhancements: rosterEnhancements } : {}),
+    ...(provenance.size ? { provenance: Object.fromEntries(provenance) } : {}),
+  });
   return {
     files,
     rosterEnhancements: () => rosterEnhancements,
     saveRosterEnhancements(enhancements: SaveEnhancements) {
       rosterEnhancements = structuredClone(enhancements);
-      writeRecord(store, "roster", {version:1, files:Object.fromEntries(roster), enhancements:rosterEnhancements});
+      writeRoster(roster);
     },
     mountRoster(base: DosFile[]): DosFile[] {
       const mounted = new Map(base.map((file) => [canonicalName(file.name), file]));
@@ -126,13 +153,55 @@ export function openSaveSlots(directory: string | ResidentResources) {
       }
       return [...mounted.values()];
     },
-    saveRoster(name: string, bytes?: Uint8Array) {
+    saveRoster(name: string, bytes?: Uint8Array, version?: "1.0" | "1.3") {
       if (!rosterName.test(name)) return;
       const data = bytes === undefined ? null : Buffer.from(bytes).toString("base64");
       if (roster.get(name) === data) return;
       const next = new Map(roster).set(name, data);
-      writeRecord(store, "roster", { version: 1, files: Object.fromEntries(next), ...(rosterEnhancements ? {enhancements:rosterEnhancements} : {}) });
+      const before = provenance.get(name);
+      if (data === null) provenance.delete(name);
+      else if (version && /\.CHA$/.test(name)) provenance.set(name, { savedAt: Date.now(), version });
+      try { writeRoster(next); } catch (error) {
+        if (before) provenance.set(name, before); else provenance.delete(name);
+        throw error;
+      }
       roster.set(name, data);
+    },
+    /**
+     * The roster's characters as the game will read them (`base` with this store's files over it),
+     * each with its native files' exact bytes and, for files the game wrote here, when and by which
+     * release (#404). Nothing is written.
+     */
+    rosterLibrary(base: DosFile[]): RosterCharacter[] {
+      const mounted = this.mountRoster(base);
+      const byName = new Map(mounted.map((file) => [canonicalName(file.name), file]));
+      // The characters the game's Add lists, in its order: CHARLIST.TXT, one name a line. A
+      // character file it does not list (the first release ships one) is not on the roster.
+      const listed = Buffer.from(byName.get("SAVE\\CHARLIST.TXT")?.data ?? []).toString("latin1")
+        .split(/\r?\n/).map((line) => line.trim().toUpperCase()).filter(Boolean);
+      // A line is the character's name; its file is named from the name's first eight letters.
+      const stems = listed.map((line) => [line.split(" ")[0]!.slice(0, 8), line.replace(/[^A-Z0-9_]/g, "").slice(0, 8)]);
+      const position = (stem: string) => stems.findIndex((names) => names.includes(stem));
+      const order = (name: string) => { const at = position(name.slice(5, -4)); return at < 0 ? listed.length : at; };
+      return [...byName.keys()].filter((name) => /^SAVE\\[A-Z0-9_]{1,8}\.CHA$/.test(name) && (!listed.length || position(name.slice(5, -4)) >= 0))
+        .sort((a, b) => order(a) - order(b) || a.localeCompare(b)).map((name) => {
+        const stem = name.slice(5, -4);
+        const record = byName.get(name)!.data;
+        const files: Record<string, string> = {};
+        for (const extension of ["CHA", "ITM", "SPC"]) {
+          const file = byName.get(`SAVE\\${stem}.${extension}`);
+          if (file) files[`${stem}.${extension}`] = Buffer.from(file.data).toString("base64");
+        }
+        const known = provenance.get(name);
+        return {
+          file: stem,
+          name: Buffer.from(record.subarray(1, 1 + Math.min(15, record[0] ?? 0))).toString("latin1").trim(),
+          race: record[0x2e] ?? 0,
+          levels: Array.from(record.subarray(0x96, 0x9e)),
+          files,
+          ...(known ? { savedAt: known.savedAt, version: known.version } : {}),
+        };
+      });
     },
     get(name: string) {
       return slots.get(saveSlotLetter(name) ?? "");

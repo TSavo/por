@@ -185,6 +185,16 @@
     /* The map opens inside the game's frame like the journal, in the game's font, with a native command line (#396). */
     #save-catalog { position: absolute; inset: 4% 2.5% 8%; z-index: 4; overflow: auto; padding: .6em 1em; }
     #save-catalog[hidden] { display: none; }
+    /* The character library (#404): the roster beside the game's own Add list, which stays usable on the left. */
+    #roster-library { position: absolute; top: 4%; bottom: 12%; left: 40%; right: 2.5%; z-index: 4; overflow: auto; padding: .4em .8em; }
+    #roster-library[hidden] { display: none; }
+    #roster-library h2 { margin: 0 0 .4em; font: inherit; font-size: 1.3em; color: #fff0cf; }
+    #roster-characters { list-style: none; margin: 0; padding: 0; display: grid; gap: .35em; }
+    #roster-characters li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6em; }
+    #roster-characters .library-name { color: #fff0cf; }
+    #roster-characters .library-classes { flex: 1 1 auto; }
+    #roster-characters button { width: auto; flex: none; }
+    #roster-characters .library-origin { flex-basis: 100%; margin: 0 0 0 1em; opacity: .85; font-size: .9em; }
     /* A character's record (#399): a page over the View sheet, like the save list. */
     #character-record { position: absolute; inset: 4% 2.5% 8%; z-index: 6; overflow: auto; padding: .6em 1em; }
     #character-record[hidden], #record-command[hidden] { display: none; }
@@ -656,6 +666,10 @@
         <h2 id="character-record-title">Record</h2>
         <dl id="character-record-lines"></dl>
         <p class="record-commands"><span class="command-label">Record:</span> <button id="record-exit" type="button">Exit</button></p>
+      </section>
+      <section id="roster-library" class="enhanced-controls" aria-label="Character library" hidden>
+        <h2>Character library</h2>
+        <ol id="roster-characters"></ol>
       </section>
       <section id="save-catalog" class="enhanced-controls" aria-label="Saved games" hidden>
         <h2 id="save-catalog-title">Saved games</h2>

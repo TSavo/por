@@ -1,4 +1,4 @@
-import type { SlotSummary } from "./save-slots.js";
+import type { RosterCharacter, SlotSummary } from "./save-slots.js";
 import { characterProgress, type CharacterProgress } from "./character-progress.js";
 import { linkedLeads } from "./automap-leads.js";
 import { openSpellPlans, type SpellPreparationView } from "./spell-plans.js";
@@ -315,6 +315,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   /** The save slots, listed in Enhanced beside the game's Save and Load prompts (#402). */
   let saveCatalog: (() => SlotSummary[]) | undefined;
   let slotCatalog: SlotSummary[] | undefined;
+  let rosterLibrary: (() => RosterCharacter[]) | undefined;
+  let rosterShown: RosterCharacter[] | undefined;
   let restoreSave: ((letter: string) => boolean) | undefined;
   let describeSave: ((letter: string, text: string) => boolean) | undefined;
   let spellPreparation: SpellPreparationView | undefined;
@@ -1166,6 +1168,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         characterRecord: !leads && sheetRecord || undefined,
         itemSort: !leads && sortOffered || undefined,
         saveCatalog: !leads && slotCatalog || undefined,
+        rosterLibrary: !leads && rosterShown || undefined,
         paladinMessage: powersMessage,
         weaponControls: weaponState,
         partyRefusal,
@@ -1427,6 +1430,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       sheetProgress = awaitsKey && menu.startsWith("VIEW:") ? viewedProgress(cpu) : undefined;
       sheetRecord = awaitsKey && menu.startsWith("VIEW:") ? viewedRecord(cpu) : undefined;
       slotCatalog = awaitsKey && /^(?:LOAD|SAVE) ?WHICH ?GAME/.test(menu) ? saveCatalog?.() : undefined;
+      // The roster beside the game's own Add list (#404): read only, Enhanced only.
+      rosterShown = awaitsKey && toldPresentation === "enhanced" && /^ADD ?A ?CHARACTER/.test(menu) ? rosterLibrary?.() : undefined;
       // Added classes keep their lasting effects (#380): a paladin's Protection from Evil.
       if (awaitsKey && cpu.read8(unit.data, data.gameState) !== 5) {
         if (keepClassAffects(cpu)) console.error("POR_CLASS_AFFECTS added");
@@ -2111,6 +2116,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     setCodeWheel: (question: CodeWheelQuestion | undefined) => { codeWheel = question; },
     tracked: () => trackedId,
     restoreTracked: (id: string | undefined) => { trackedId = id; },
+    setRosterLibrary: (read: () => RosterCharacter[]) => { rosterLibrary = read; },
     setSaveCatalog: (read: () => SlotSummary[], restore: (letter: string) => boolean,
       describe?: (letter: string, text: string) => boolean) => {
       saveCatalog = read;

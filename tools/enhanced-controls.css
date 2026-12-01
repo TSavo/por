@@ -276,6 +276,8 @@
 }
 /* The save catalog (#402): a framed page over the game window, like the map, above the game's text. */
 [data-presentation="enhanced"] #save-catalog { background: var(--control-dark); z-index: 6; }
+[data-presentation="enhanced"] #roster-library { background: var(--control-dark); }
+[data-presentation="enhanced"] #roster-characters button { padding: .05em .3em; min-height: 0; }
 [data-presentation="enhanced"] #save-slots li { border: 0; margin: 0; padding: 0; }
 [data-presentation="enhanced"] #save-slots button { padding: .05em .3em; min-height: 0; border-color: transparent; }
 [data-presentation="enhanced"] #save-slots button:disabled .slot-letter { color: inherit; }
