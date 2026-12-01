@@ -1079,6 +1079,39 @@ window.addEventListener("keydown", (event) => {
   }
 }, true);
 
+// The buyer at a shop's Buy list (#407): next bUyer goes back to the shop menu, picks the next
+// character there as the game's own roster choice does (End), opens Buy again and returns to the
+// same row: the keys a player would press, one at a time, so the game's own rules decide everything.
+const shopBuyerLine = document.querySelector("#shop-buyer");
+let switchingBuyer = false;
+async function nextBuyer() {
+  const shop = state.shopBuy;
+  if (!enhanced || !shop || switchingBuyer) return;
+  switchingBuyer = true;
+  try {
+    const atMenu = () => /Buy View Pool Appraise Exit\s*$/.test(gameMenuText());
+    if (!await sendToGameInTurn("e") || !atMenu()) return;
+    if (!await sendToGameInTurn("end") || !atMenu()) return;
+    if (!await sendToGameInTurn("b") || !state.shopBuy) return;
+    for (let row = 0; row < shop.index && state.shopBuy && state.shopBuy.index < shop.index; row++) {
+      if (!await sendToGameInTurn("end", () => Boolean(state.shopBuy))) return;
+    }
+  } finally {
+    switchingBuyer = false;
+  }
+}
+document.querySelector("#buyer-command").addEventListener("click", () => void nextBuyer());
+window.addEventListener("keydown", (event) => {
+  if (!enhanced || shopBuyerLine.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+  // U, as the game marks a key inside a word: the Buy list's own keys are B, N, P and E.
+  if (event.key.toLowerCase() === "u") { event.preventDefault(); event.stopImmediatePropagation(); void nextBuyer(); }
+}, true);
+function renderShopBuyer(view) {
+  const shop = enhanced && !state.journal && !view.stopped && !view.journal ? view.shopBuy : undefined;
+  shopBuyerLine.hidden = !shop;
+  if (shop) document.querySelector("#shop-buyer-name").textContent = shop.buyer;
+}
+
 function renderCharacterRecord(view) {
   sortCommand.hidden = !(enhanced && !state.journal && !view.stopped && !view.journal && view.itemSort);
   const record = enhanced && !state.journal && !view.stopped && !view.journal ? view.characterRecord : undefined;
@@ -3277,6 +3310,7 @@ async function showScreen(retryEnhanced = true) {
   renderCharacterRecord(view);
   renderSaveCatalog(view);
   renderRosterLibrary(view);
+  renderShopBuyer(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;
   if (choices.length || choiceMenu.childElementCount) choiceMenu.replaceChildren(...choiceButtons(choices));

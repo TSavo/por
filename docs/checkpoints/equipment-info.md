@@ -34,6 +34,15 @@ game's kind table and native armor rule, and show nothing that identification hi
     game's own roster;
   - then Chrome from a save at the door. Screenshot: docs/screenshots/equipment-info/shop-buy.png.
 
+## Buyer at the Buy list (#407, 2026-12-01)
+- `shopBuyState` (equipment-info.ts): the actor's name and the Buy list's row (frame -0x15); frame
+  field `shopBuy` at `ITEMS:BUY`, Enhanced only.
+- Page: `#shop-buyer` over the list, "Buyer: NAME  next bUyer". U or a click presses the game's own
+  keys one at a time: E (back to the shop menu), End (the game's roster choice: next character),
+  B (Buy), then End once per row back to the same row. Each key waits for the game; any other screen
+  stops it. Purchases, money and refusals stay the game's.
+- `npm run verify:shop-equipment` (Chrome) checks the keys, the new buyer and the same row.
+
 ## Next steps
 - Presentation-only sorting (readied first, then category), keeping native order and selection.
 - A list of 15+ items may reach the line's place; move the line when it would cover a row.

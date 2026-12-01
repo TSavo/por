@@ -7,7 +7,8 @@
 //     buyer (the character the shop menu has selected), beside what that buyer has readied of its kind;
 //   - switching the buyer at the shop menu (the game's own roster choice) switches the line;
 //   - shop goods show only their kind's rules, never an identified bonus;
-//   - in Chrome, from slot A, the line shows in the game font under the stock list.
+//   - in Chrome, from slot A, the line shows in the game font under the stock list;
+//   - the buyer is named over the list, and U (next bUyer) switches it through the game's own shop menu.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -115,6 +116,22 @@ try {
   assert.match(line, / looks at .* · /, line);
   log(`ok   ${line}`);
   if (shots) await chrome.screenshot(join(shots, "shop-buy.png"));
+  // The buyer is named over the list; U hands the purchase to the next character through the game's
+  // own shop menu and comes back to the same row.
+  const before = JSON.parse(await chrome.evaluate("JSON.stringify(state.shopBuy)"));
+  assert.equal(await chrome.evaluate("shopBuyerLine.hidden"), false, "the buyer line shows at Buy");
+  assert.equal(await chrome.evaluate("document.querySelector('#shop-buyer-name').textContent"), before.buyer);
+  const keysBefore = output.match(/^POR_KEY .*$/gm)?.length ?? 0;
+  await chrome.key("u");
+  await chrome.until("the next buyer", `!switchingBuyer && state.shopBuy && state.shopBuy.buyer !== ${JSON.stringify(before.buyer)}`, 60);
+  const after = JSON.parse(await chrome.evaluate("JSON.stringify(state.shopBuy)"));
+  assert.equal(after.index, before.index, "back on the same row");
+  const keys = (output.match(/^POR_KEY .*$/gm) ?? []).slice(keysBefore).map((entry) => JSON.parse(entry.slice(8).split(" ")[0])).filter((key) => !key.startsWith(":"));
+  assert.deepEqual(keys.slice(0, 3), ["e", "end", "b"], `the game's own keys: ${keys.join(" ")}`);
+  assert.ok(keys.slice(3).every((key) => key === "end") && keys.length <= 3 + before.index, `then only row keys back to the row: ${keys.join(" ")}`);
+  assert.match(await chrome.evaluate("spellSummary.textContent"), new RegExp(`^${after.buyer} looks at `));
+  log(`ok   next bUyer: ${before.buyer} to ${after.buyer} on row ${after.index} with ${keys.join(" ")}`);
+  if (shots) await chrome.screenshot(join(shots, "shop-next-buyer.png"));
 } catch (error) {
   log(`  runner: ${output.split("\n").filter((entry) => /POR_KEY|rror/.test(entry)).slice(-20).join("\n  runner: ")}`);
   throw error;

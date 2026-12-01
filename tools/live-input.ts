@@ -10,7 +10,7 @@ import { canSortItems, sortItems } from "./item-sort.js";
 import { setQuickBandage } from "./quick-bandage.js";
 import { setAiRouting } from "./ai-routing.js";
 import { characterStatistics, type CharacterRecord } from "./character-stats.js";
-import { selectedEquipmentInformation, type EquipmentInformation } from "./equipment-info.js";
+import { selectedEquipmentInformation, shopBuyState, type EquipmentInformation } from "./equipment-info.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { canInspectSpellAim, currentSpellPreview, type SpellPreviewView } from "./spell-preview.js";
 import { currentMovePreview, type MovePreviewView } from "./move-preview.js";
@@ -307,6 +307,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let movePreview: MovePreviewView | undefined;
   let spellInformation: SpellInformationView | undefined;
   let equipmentInformation: EquipmentInformation | undefined;
+  let shopBuy: { buyer: string; index: number } | undefined;
   let powers: PaladinPowers | undefined;
   let sheetProgress: CharacterProgress | undefined;
   let sheetRecord: ReturnType<typeof viewedRecord>;
@@ -1102,6 +1103,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         // With POR_WATCH_ECL: the watched script variables, by address in hexadecimal.
         spellInformation,
         equipmentInformation,
+        shopBuy,
         spellPreview,
         movePreview,
         spellInspectionAvailable: spellInspectionAvailable || undefined,
@@ -1462,6 +1464,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     movePreview = awaitsKey && toldPresentation === "enhanced" && env.POR_MOVE_PREVIEW !== "off" ? currentMovePreview(cpu) : undefined;
     spellInformation = selectedSpellInformation(cpu, visibleGameText(), menuText(visibleGameText()));
     equipmentInformation = spellInformation ? undefined : selectedEquipmentInformation(cpu, menuText(visibleGameText()));
+    // The buyer at a shop's Buy list, for the Enhanced buyer command (#407).
+    shopBuy = awaitsKey && toldPresentation === "enhanced" && /^ITEMS:BUY/.test(menuText(visibleGameText())) ? shopBuyState(cpu) : undefined;
     showFrame(undefined, undefined, false, automaticCombat);
     while (true) {
       if (!browser) engineHost().write("Game [J journal, :quit, key]> ");
