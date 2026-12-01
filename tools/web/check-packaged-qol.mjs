@@ -17,6 +17,7 @@ const output = resolve(process.env.POR_QA_OUTPUT ?? "out/packaged-qol");
 mkdirSync(output, { recursive: true });
 const report = {
   binary,
+  source: process.env.POR_QA_SOURCE,
   profile,
   notes: [
     "Xvfb with --headless --mute-audio and --no-sandbox; no desktop session used",
@@ -40,9 +41,19 @@ try {
     '({url:location.href,version:document.querySelector("#build-version").textContent,isolated:crossOriginIsolated})',
   );
   console.log("PAGE", report.page);
-  const css = await chrome.evaluate('fetch("/enhanced-controls.css").then(async response=>({status:response.status,type:response.headers.get("content-type"),body:await response.text(),attached:[...document.styleSheets].some(sheet=>sheet.href===location.origin+"/enhanced-controls.css")}))');
-  assert.equal(css.status,200);assert.equal(css.type,"text/css; charset=utf-8");assert.equal(css.body,readFileSync("tools/enhanced-controls.css","utf8"));assert.equal(css.attached,true);
-  report.css={status:css.status,mime:css.type,bytes:Buffer.byteLength(css.body),attached:css.attached};
+  const css = await chrome.evaluate(
+    'fetch("/enhanced-controls.css").then(async response=>({status:response.status,type:response.headers.get("content-type"),body:await response.text(),attached:[...document.styleSheets].some(sheet=>sheet.href===location.origin+"/enhanced-controls.css")}))',
+  );
+  assert.equal(css.status, 200);
+  assert.equal(css.type, "text/css; charset=utf-8");
+  assert.equal(css.body, readFileSync("tools/enhanced-controls.css", "utf8"));
+  assert.equal(css.attached, true);
+  report.css = {
+    status: css.status,
+    mime: css.type,
+    bytes: Buffer.byteLength(css.body),
+    attached: css.attached,
+  };
   await chrome.evaluate("window.porShell.settings()");
   await chrome.command("Page.setInterceptFileChooserDialog", { enabled: true });
   await chrome.command("Runtime.evaluate", {
@@ -142,23 +153,42 @@ try {
   await chrome.evaluate(
     'if(!spellPreparationPanel.open)document.querySelector("#spell-preparation summary").click()',
   );
-  await chrome.until("plan layout and More cue",'spellPreparationPanel.open && document.querySelector("#spell-plan-content").clientHeight > 0');
-  report.planLayout=await chrome.evaluate('({more:!document.querySelector("#spell-plan-more").hidden,scroll:document.querySelector("#spell-plan-content").scrollHeight,viewport:document.querySelector("#spell-plan-content").clientHeight,footer:document.querySelector("#spell-plan-close").getBoundingClientRect().bottom,screen:screen.getBoundingClientRect().bottom})');
+  await chrome.until(
+    "plan layout and More cue",
+    'spellPreparationPanel.open && document.querySelector("#spell-plan-content").clientHeight > 0',
+  );
+  report.planLayout = await chrome.evaluate(
+    '({more:!document.querySelector("#spell-plan-more").hidden,scroll:document.querySelector("#spell-plan-content").scrollHeight,viewport:document.querySelector("#spell-plan-content").clientHeight,footer:document.querySelector("#spell-plan-close").getBoundingClientRect().bottom,screen:screen.getBoundingClientRect().bottom})',
+  );
   await chrome.screenshot(join(output, "spell-plan.png"));
-  await chrome.evaluate('const c=document.querySelector("#spell-plan-content");c.scrollTop=c.scrollHeight;updateSpellPlanOverflow()');
-  assert.equal(await chrome.evaluate('document.querySelector("#spell-plan-more").hidden'),true);
-  await chrome.screenshot(join(output,"spell-plan-bottom.png"));
-  await chrome.evaluate('document.querySelector("#spell-plan-content").scrollTop=0;updateSpellPlanOverflow()');
+  await chrome.evaluate(
+    'const c=document.querySelector("#spell-plan-content");c.scrollTop=c.scrollHeight;updateSpellPlanOverflow()',
+  );
+  assert.equal(
+    await chrome.evaluate('document.querySelector("#spell-plan-more").hidden'),
+    true,
+  );
+  await chrome.screenshot(join(output, "spell-plan-bottom.png"));
+  await chrome.evaluate(
+    'document.querySelector("#spell-plan-content").scrollTop=0;updateSpellPlanOverflow()',
+  );
   report.plan = await chrome.evaluate("state.spellPreparation");
   console.log("REMEMBERED", report.plan);
   await chrome.evaluate('document.querySelector("#spell-plan-close").click()');
-  await chrome.evaluate("screen.focus()"); await page.press("m");
-  await chrome.until("native selected spell information",'state.spellInformation && !spellInfoToggle.hidden');
+  await page.press("m", /Choose Spell:/);
+  await chrome.until(
+    "native selected spell information",
+    "state.spellInformation && !spellInfoToggle.hidden",
+  );
   const inspectSequence = await chrome.evaluate("state.sequence");
   await chrome.evaluate("spellInfoToggle.click()");
-  await chrome.screenshot(join(output,"spell-info.png"));
-  assert.equal(await chrome.evaluate("state.sequence"),inspectSequence,"Info does not advance native input");
-  report.spellInformation=await chrome.evaluate("state.spellInformation");
+  await chrome.screenshot(join(output, "spell-info.png"));
+  assert.equal(
+    await chrome.evaluate("state.sequence"),
+    inspectSequence,
+    "Info does not advance native input",
+  );
+  report.spellInformation = await chrome.evaluate("state.spellInformation");
   await chrome.evaluate("spellInfoClose.click()");
   await page.press("e");
   await page.press("e");
@@ -211,7 +241,7 @@ try {
   );
   await page.press("e");
   await page.press("e");
-  await chrome.evaluate("screen.focus()"); await page.press("m");
+  await page.press("m", /Cast Memorize Scribe Display Rest Exit/);
   await chrome.until(
     "remembered spell plan after restart",
     "state.spellPreparation && state.spellPreparation.spells.some(spell=>spell.usual>0)",
@@ -262,6 +292,10 @@ try {
   assert.match(await page.text(), /Short Bow/);
   await chrome.screenshot(join(output, "fire-aim.png"));
   report.passed = [
+    "packaged CSS response, MIME, exact body and CSP attachment",
+    "expanded plan scrolling and More cue",
+    "collapsed plan Return to native Memorize keyboard input",
+    "read-only native spell Info",
     "legacy save import",
     "weapon designation",
     "spell preparation usual count",
