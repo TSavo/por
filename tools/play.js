@@ -537,6 +537,29 @@ async function maximizeCharacter() {
 }
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
+const weaponPanel = document.querySelector("#weapon-controls");
+function renderWeaponControls(view) {
+  const controls = enhanced && !view.journal && !view.stopped ? view.weaponControls : undefined;
+  weaponPanel.hidden = !controls;
+  weaponPanel.replaceChildren();
+  if (!controls) return;
+  for (const mode of ["melee", "missile"]) {
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", mode === "melee" ? "Melee weapon" : "Missile weapon");
+    select.add(new Option(mode === "melee" ? "Choose melee weapon" : "Choose missile weapon", ""));
+    controls.choices.forEach((item,index) => {
+      if (item.mode === mode) select.add(new Option(item.name,String(index),false,item.selected));
+    });
+    select.addEventListener("change", () => { if (select.value !== "") void sendToGameInTurn(":weapon " + select.value); });
+    weaponPanel.append(select);
+  }
+  if (controls.combat) for (const [label,command,enabled] of [["Fire",":fire",controls.missile],["Melee",":melee",controls.melee]]) {
+    const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=!enabled;
+    button.addEventListener("click",()=>void sendToGameInTurn(command));weaponPanel.append(button);
+  }
+}
+weaponPanel.addEventListener("keydown",event=>event.stopPropagation());
+
 const paladinPanel = document.querySelector("#paladin-powers");
 const paladinHeal = document.querySelector("#paladin-heal");
 const paladinCure = document.querySelector("#paladin-cure");
@@ -2512,6 +2535,7 @@ async function showScreen(retryEnhanced = true) {
   renderMaxCharacter(view);
   renderFixParty(view);
   document.querySelector("#party-refusal").textContent = view.partyRefusal ?? "";
+  renderWeaponControls(view);
   renderPaladinPowers(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;

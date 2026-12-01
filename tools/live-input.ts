@@ -1,3 +1,4 @@
+import { weaponCommand, weaponControls } from "./weapon-sets.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { observeNativeEncounterArt } from "./native-encounter-art.js";
 import { captureNativeExploration, type NativeExploration } from "./native-exploration.js";
@@ -261,6 +262,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let lastClassTrace: string | undefined;
   let lastRulesTrace: string | undefined;
   /** A paladin's Heal and Cure on the View menu (#380), and what the last one did. */
+  let weaponState: ReturnType<typeof weaponControls>;
   let powers: PaladinPowers | undefined;
   let partyRefusal: string | undefined;
   let powersMessage: string | undefined;
@@ -1098,6 +1100,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         fixAvailable: !leads && fixOffered || undefined,
         paladinPowers: !leads && powers || undefined,
         paladinMessage: powersMessage,
+        weaponControls: weaponState,
         partyRefusal,
         journal: leads && { objective: currentObjective(leads, trackedId), leads,
           trackedId: trackedJournalObjective(leads, trackedId) },
@@ -1326,6 +1329,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
           if (result) console.error(`POR_FIX ${result.cures} cures, ${result.rested ? `healed ${result.healed}` : "rest interrupted"}`);
         }
       }
+      weaponState = weaponControls(cpu, menu);
       pickingClass = classPickerOpen(cpu);
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
       powers = awaitsKey && menu.startsWith("VIEW:") ? paladinPowers(cpu) : undefined;
@@ -1394,6 +1398,13 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
           continue;
         }
       }
+      const weaponAction = /^:(?:weapon \d{1,2}|fire|melee)$/.test(command);
+      const weaponResult = weaponAction && toldPresentation === "enhanced" ? weaponCommand(cpu,menuText(visibleGameText()),command) : undefined;
+      if (weaponAction && weaponResult !== "aim") {
+        weaponState = weaponControls(cpu,menuText(visibleGameText()));
+        showFrame(undefined,undefined,false,automaticCombat);
+        continue;
+      }
       const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
       if (power) {
         powersMessage = powers ? (power[1] === "lay-on-hands" ? layOnHands : cureDisease)(cpu, +power[2]) : undefined;
@@ -1443,7 +1454,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       }
       if (fix) { fixOffered = false; fixRestMenu = false; }
       const enableCodeWheel = command === ":enable-code-wheel";
-      const gameCommand = enableCodeWheel ? "backspace" : developerVictory ? "alt-q" : fix ? "m"
+      const gameCommand = weaponResult === "aim" ? "a" : enableCodeWheel ? "backspace" : developerVictory ? "alt-q" : fix ? "m"
         : inputKey;
       const key = getKey(gameCommand);
       if (key === undefined) {

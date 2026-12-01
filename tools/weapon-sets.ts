@@ -1,0 +1,141 @@
+import type { Cpu } from "../src/cpu/machine.js";
+import { code, data, segment } from "../src/runtime/bindings.js";
+import { callOriginal, type Character } from "./original-call.js";
+
+export type WeaponMode = "melee" | "missile";
+export interface WeaponChoice extends Character { id: string; name: string; mode: WeaponMode; ready: boolean }
+export type WeaponSetsData = Record<string, Partial<Record<WeaponMode, string>>>;
+const byte = (m: Cpu, who: Character, at: number) => m.read8(who.segment, (who.offset + at) & 0xffff);
+
+export function weaponCharacterKey(m: Cpu, who: Character): string {
+  const name = Array.from({length: Math.min(15, byte(m, who, 0))}, (_, i) => String.fromCharCode(byte(m, who, i + 1))).join("").trim();
+  return JSON.stringify([name, byte(m, who, 0x2e), byte(m, who, 0x30)]);
+}
+
+function inventory(m: Cpu, who: Character): Character[] {
+  const found: Character[] = [];
+  let link = {segment: who.segment, offset: who.offset + 0xc8};
+  const seen = new Set<number>();
+  for (;;) {
+    const offset = m.read16(link.segment, link.offset), seg = m.read16(link.segment, link.offset + 2);
+    if (!offset && !seg) return found;
+    const address = m.linear(seg, offset);
+    if (seen.has(address) || found.length >= 64) throw new Error("Invalid character inventory links");
+    seen.add(address);
+    found.push({segment: seg, offset});
+    link = {segment: seg, offset: offset + 0x2a};
+  }
+}
+
+/** Identities omit the mutable label, pointers, quantity and Ready flag. Identical copies are interchangeable. */
+function weaponInventory(m: Cpu, who: Character): WeaponChoice[] {
+  const copies = new Map<string, number>();
+  return inventory(m, who).flatMap<WeaponChoice>(item => {
+    const kind = byte(m, item, 0x2e), table = data.itemKinds + kind * 16;
+    if (m.read8(segment.data, table) !== 0) return [];
+    const base = [kind, ...[0x2f, 0x30, 0x31, 0x32, 0x33, 0x36, 0x3c, 0x3d, 0x3e].map(at => byte(m,item,at))].join("-");
+    const ordinal = copies.get(base) ?? 0;
+    copies.set(base, ordinal + 1);
+    const id = base + ":" + ordinal;
+    const name = Array.from({length: Math.min(39, byte(m,item,0))}, (_,i)=>String.fromCharCode(byte(m,item,i+1))).join("").trim();
+    const choice = { ...item, id, name, ready: byte(m,item,0x34) !== 0 };
+    return m.read8(segment.data, table + 12) > 0 ? [{...choice,mode:"missile" as const}] : [{...choice,mode:"melee" as const}];
+  });
+}
+
+/** One store per running game. Native record formats stay unchanged. */
+export class WeaponSets {
+  private sets: WeaponSetsData = {};
+  snapshot(): WeaponSetsData { return structuredClone(this.sets); }
+  restore(raw?: unknown): void {
+    this.sets = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+    for (const [key, value] of Object.entries(raw)) {
+      if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+      const saved: Partial<Record<WeaponMode,string>> = {};
+      for (const mode of ["melee","missile"] as const) {
+        const id = (value as Record<string,unknown>)[mode];
+        if (typeof id === "string" && /^\d+(?:-\d+){9}:\d+$/.test(id)) saved[mode] = id;
+      }
+      this.sets[key] = saved;
+    }
+  }
+  choices(m: Cpu, who: Character): WeaponChoice[] { return weaponInventory(m,who); }
+  selected(m: Cpu, who: Character): Partial<Record<WeaponMode,string>> {
+    const key = weaponCharacterKey(m,who), saved = this.sets[key] ?? {};
+    const choices = this.choices(m,who);
+    for (const mode of ["melee","missile"] as const) if (saved[mode] && !choices.some(item=>item.id === saved[mode] && item.mode === mode)) delete saved[mode];
+    return {...saved};
+  }
+  designate(m: Cpu, who: Character, id: string): boolean {
+    const choice = this.choices(m,who).find(item=>item.id === id);
+    if (!choice) return false;
+    const key = weaponCharacterKey(m,who);
+    (this.sets[key] ??= {})[choice.mode] = id;
+    return true;
+  }
+  /** Native Ready enforces permissions, cursed items and hands. It never takes an attack. */
+  activate(m: Cpu, who: Character, mode: WeaponMode): boolean {
+    const id = this.selected(m,who)[mode];
+    const selected = this.choices(m,who).find(item=>item.id === id);
+    if (!selected) return false;
+    const actor = [m.read16(segment.data,data.actor),m.read16(segment.data,data.actor+2)];
+    m.write16(segment.data,data.actor,who.offset);m.write16(segment.data,data.actor+2,who.segment);
+    try {
+      if (selected.ready) return true;
+      const all = inventory(m,who);
+      const hands = m.read8(segment.data,data.itemKinds + byte(m,selected,0x2e)*16+1);
+      let permitted = byte(m,who,0xb0);
+      if (byte(m,who,0x9a)) permitted |= 0x40;
+      if (!(permitted & m.read8(segment.data,data.itemKinds + byte(m,selected,0x2e)*16+13))) return false;
+      const blocking = all.filter(item => {
+        const category = m.read8(segment.data,data.itemKinds + byte(m,item,0x2e)*16);
+        return byte(m,item,0x34) && (category === 0 || hands === 2 && category === 1);
+      });
+      if (blocking.some(item=>byte(m,item,0x36)!==0)) return false;
+      for (const item of all) {
+        if (!byte(m,item,0x34)) continue;
+        const category = m.read8(segment.data,data.itemKinds + byte(m,item,0x2e)*16);
+        if (category !== 0 && !(hands === 2 && category === 1)) continue;
+        callOriginal(m,code.readyItem,[item.segment,item.offset]);
+        callOriginal(m,code.rebuildEquipment,[who.segment,who.offset]);
+        if (byte(m,item,0x34)) return false;
+      }
+      callOriginal(m,code.readyItem,[selected.segment,selected.offset]);
+      callOriginal(m,code.rebuildEquipment,[who.segment,who.offset]);
+      return byte(m,selected,0x34) !== 0;
+    } finally {
+      m.write16(segment.data,data.actor,actor[0]!);m.write16(segment.data,data.actor+2,actor[1]!);
+    }
+  }
+}
+
+const stores = new WeakMap<Cpu,WeaponSets>();
+export function weaponSets(cpu: Cpu): WeaponSets {
+  let store = stores.get(cpu);
+  if (!store) { store = new WeaponSets(); stores.set(cpu,store); }
+  return store;
+}
+export interface WeaponControls { choices: {name:string;mode:WeaponMode;selected:boolean}[]; melee:boolean; missile:boolean; combat:boolean }
+export function weaponControls(cpu: Cpu, menu: string): WeaponControls | undefined {
+  const combat = cpu.read8(segment.data,data.gameState) === 5;
+  if (combat ? !menu.includes("AIM") || !menu.includes("QUICK") : !menu.startsWith("VIEW:") && !menu.startsWith("READYUSE")) return;
+  const who = {offset:cpu.read16(segment.data,data.actor),segment:cpu.read16(segment.data,data.actor+2)};
+  if (!who.segment) return;
+  const store = weaponSets(cpu), choices = store.choices(cpu,who), selected = store.selected(cpu,who);
+  return { combat, choices:choices.map(item=>({name:item.name,mode:item.mode,selected:selected[item.mode]===item.id})),
+    melee:Boolean(selected.melee),missile:Boolean(selected.missile)};
+}
+export function weaponCommand(cpu: Cpu, menu:string, command:string): "aim" | "changed" | undefined {
+  const controls = weaponControls(cpu,menu);
+  if (!controls) return;
+  const who={offset:cpu.read16(segment.data,data.actor),segment:cpu.read16(segment.data,data.actor+2)};
+  const match=/^:weapon (\d{1,2})$/.exec(command), store=weaponSets(cpu);
+  if (match) {
+    const item=store.choices(cpu,who)[+match[1]!];
+    return item && store.designate(cpu,who,item.id) ? "changed" : undefined;
+  }
+  if (!controls.combat) return;
+  const mode=command===":fire"?"missile":command===":melee"?"melee":undefined;
+  return mode && store.activate(cpu,who,mode) ? "aim" : undefined;
+}
