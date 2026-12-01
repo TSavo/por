@@ -182,3 +182,25 @@ assert.equal(
   "dropped bow is forgotten",
 );
 assert.equal(store.activate(cpu, who, "missile"), false);
+
+const fighterMask = cpu.read8(who.segment, 0xb0);
+cpu.write8(who.segment, 0xb0, 2);
+cpu.write8(who.segment, 0x9a, 0);
+assert.equal(
+  store.choices(cpu, who).length,
+  0,
+  "a cleric cannot designate the carried sword or bow",
+);
+assert.equal(store.designate(cpu, who, choices[0]!.id), false);
+assert.equal(
+  store.selected(cpu, who).melee,
+  undefined,
+  "illegal old designation is cleared",
+);
+cpu.write8(items[0]!.segment, 0x2e, 12);
+assert.equal(
+  store.choices(cpu, who).length,
+  1,
+  "cleric may designate a carried flail",
+);
+cpu.write8(who.segment, 0xb0, fighterMask);

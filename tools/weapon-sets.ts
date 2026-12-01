@@ -23,6 +23,11 @@ export function weaponCharacterKey(m: Cpu, who: Character): string {
   return JSON.stringify([name, byte(m, who, 0x2e), byte(m, who, 0x9e)]);
 }
 
+function permittedWeapons(m: Cpu, who: Character): number {
+  const mask = byte(m, who, 0xb0);
+  return byte(m, who, 0x9a) ? mask | 0x40 : mask;
+}
+
 function inventory(m: Cpu, who: Character): Character[] {
   const found: Character[] = [];
   let link = { segment: who.segment, offset: who.offset + 0xc8 };
@@ -99,7 +104,16 @@ export class WeaponSets {
   }
   choices(m: Cpu, who: Character): WeaponChoice[] {
     return identifiedInventory(m, who)
-      .filter((item) => item.category === 0)
+      .filter(
+        (item) =>
+          item.category === 0 &&
+          (m.read8(
+            segment.data,
+            data.itemKinds + byte(m, item, 0x2e) * 16 + 13,
+          ) &
+            permittedWeapons(m, who)) !==
+            0,
+      )
       .flatMap<WeaponChoice>((item) => {
         const kind = byte(m, item, 0x2e);
         const choices: WeaponChoice[] = [];
@@ -156,8 +170,7 @@ export class WeaponSets {
         segment.data,
         data.itemKinds + byte(m, selected, 0x2e) * 16 + 1,
       );
-      let permitted = byte(m, who, 0xb0);
-      if (byte(m, who, 0x9a)) permitted |= 0x40;
+      const permitted = permittedWeapons(m, who);
       if (
         !(
           permitted &
