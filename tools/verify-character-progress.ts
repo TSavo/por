@@ -63,4 +63,8 @@ console.log("verified the trainer's race limits by class, level and strength");
     [{ name: "Protection From Evil", lasting: true }, { name: "Bless", lasting: false, minutes: 6 }],
     "Named effects, newest first; the unnamed timer is left out");
   console.log("verified the sheet's effects are the record's list, named by the game's spell table");
+  deepStrictEqual(characterProgress(cpu, member).drained, undefined, "Nothing drained, no count");
+  cpu.write8(member.segment, 0x74, 2);
+  deepStrictEqual(characterProgress(cpu, member).drained, 2, "The drain's own count");
+  console.log("verified the sheet's drained levels are the record's own count (+0x74)");
 }

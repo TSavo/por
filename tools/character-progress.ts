@@ -18,7 +18,7 @@ import { spellInfo } from "./spell-info.js";
  * those belong to the visit, not the character, and are left to the trainer. Reading only.
  */
 
-const record = { strength: 0x10, race: 0x2e, thiefSkills: 0x77, levels: 0x96, thiefLevel: 0x9c, experience: 0xac };
+const record = { strength: 0x10, race: 0x2e, drainedLevels: 0x74, thiefSkills: 0x77, levels: 0x96, thiefLevel: 0x9c, experience: 0xac };
 const classNames = ["Cleric", "Druid", "Fighter", "Paladin", "Ranger", "Magic-User", "Thief", "Monk"];
 const cleric = 0, fighter = 2;
 
@@ -55,6 +55,11 @@ export interface CharacterProgress {
    * Effects no spell names (the game's own markers and timers) are left out.
    */
   effects?: { name: string; lasting: boolean; minutes?: number }[];
+  /**
+   * Levels lost to energy drain, as the game counts them on the record (+0x74): the drain (ovl12 2122)
+   * adds one per level taken; training (ovl16 2f48) and the restoring spell (slice 22 2c43) take one off.
+   */
+  drained?: number;
 }
 
 /** The trainer's race limits, as ovl16 2a5e-2b6b tests them. */
@@ -101,6 +106,8 @@ export function characterProgress(cpu: Cpu, member: Character): CharacterProgres
   }
   const effects = activeEffects(cpu, member);
   if (effects.length) progress.effects = effects;
+  const drained = byte(record.drainedLevels);
+  if (drained) progress.drained = drained;
   if (byte(record.thiefLevel) > 0) progress.thiefSkills = Array.from({ length: 8 }, (_, skill) => byte(record.thiefSkills + skill));
   return progress;
 }

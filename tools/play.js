@@ -1000,7 +1000,10 @@ function renderCharacterProgress(view) {
   // Active effects the game's spell and item tables name, with the game minutes left, or "lasting"
   // when the game never ends it.
   const effects = progress?.effects;
-  const affected = effects ? `Effects: ${effects.map(({ name, lasting, minutes }) => lasting ? `${name} (lasting)` : minutes ? `${name} (${durationText(minutes)})` : name).join(", ")}` : "";
+  // Levels lost to energy drain, by the game's own count; training gives them back one at a time.
+  const drained = progress?.drained ? `Drained ${progress.drained} level${progress.drained > 1 ? "s" : ""}` : "";
+  const listed = (effects ?? []).map(({ name, lasting, minutes }) => lasting ? `${name} (lasting)` : minutes ? `${name} (${durationText(minutes)})` : name);
+  const affected = listed.length || drained ? `Effects: ${[...listed, drained].filter(Boolean).join(", ")}` : "";
   effectsLine.hidden = !affected;
   if (effectsLine.textContent !== affected) effectsLine.textContent = affected;
 }
