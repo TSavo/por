@@ -104,6 +104,8 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   characterProgress?: import("./character-progress.js").CharacterProgress;
   characterRecord?: import("./character-stats.js").CharacterRecord & { name: string };
   /** Sort (#406) is offered: the viewed character's items are not yet in the sorted order. */
+  /** Squares the moving combatant can still reach this turn (#408): read-only, from the native step rules. */
+  movePreview?: import("./move-preview.js").MovePreviewView;
   itemSort?: boolean;
   weaponControls?: import("./weapon-sets.js").WeaponControls;
   spellInspectionAvailable?: boolean;

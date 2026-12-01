@@ -18,3 +18,4 @@ The Enhanced improvements tracked in [#385](https://github.com/TSavo/por/issues/
 - Per-character kills and damage on a Record page were inspired by Talonius and Brazen Crows' character statistics; here they are counted from the game's own damage routine. [Brazen Crows](https://github.com/talonius/bc-pool-of-radiance#highlights)
 
 These credits describe the sources of the feature ideas. Implementation status and verification are tracked in the linked issues.
+- Showing the squares a combatant can reach was inspired by retro-ware's por-go reachable-cell highlighting (moveReach); here the native step probe and the game's own costs decide each square. [por-go checklist](https://github.com/retro-ware/por-go/blob/main/PORT_CHECKLIST.md)
