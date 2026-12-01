@@ -66,7 +66,7 @@ export interface SpellInformationView {
 
 /** A native white-highlighted spell row is authoritative about the current choice. */
 export function selectedSpellInformation(cpu: Cpu, glyphs: readonly (readonly number[])[], menu: string): SpellInformationView | undefined {
-  if (!/^(?:MEMORIZE|CAST|SCRIBE|SPELLS:)/.test(menu)) return;
+  if (!/^(?:(?:CHOOSESPELL:)?(?:MEMORIZE|CAST|SCRIBE)|SPELLS:)/.test(menu)) return;
   const member = { offset: cpu.read16(segment.data, data.actor), segment: cpu.read16(segment.data, data.actor + 2) };
   const rows = new Map<number, Map<number, number>>();
   const highlighted = new Set<number>();
@@ -81,7 +81,7 @@ export function selectedSpellInformation(cpu: Cpu, glyphs: readonly (readonly nu
   const matches = [...highlighted].flatMap(row => {
     const columns = rows.get(row)!;
     const text = Array.from({ length: 40 }, (_, x) => String.fromCharCode(columns.get(x) ?? 32)).join("")
-      .trim().replace(/\s*\([xX]\d+\)$/, "").toUpperCase();
+      .trim().replace(/^\*\s*/, "").replace(/\s*\([xX]\d+\)$/, "").toUpperCase();
     return spellCatalog(cpu).filter(spell => spell.name.toUpperCase() === text);
   });
   const available = knownSpells(cpu, member);
