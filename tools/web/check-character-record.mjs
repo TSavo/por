@@ -41,7 +41,7 @@ try {
   const boar = counted().filter((event) => event.target === "WILD BOAR");
   assert.deepEqual(boar.map(({ attacker, lost, down, counted }) => [attacker, lost, down, counted]),
     [["ALDA", 1, false, ["dealt"]], ["DORN", 4, false, ["dealt"]]], JSON.stringify(boar));
-  assert.ok(!counted().some((event) => event.counted.includes("kill")), "the route's other fights are developer wins: no kills");
+  assert.ok(!counted().some((event) => event.counted?.includes("kill")), "the route's other fights are developer wins: no kills");
   assert.ok(!counted().some((event) => event.damage === 255), "developer wins are not counted");
   assert.match(readFileSync(join(legDirectory, "runner.log"), "utf8"), /POR_DEVELOPER_VICTORY/, "the route has developer wins");
   console.log("ok   ALDA dealt 1 and DORN 4 to the boar, once each, as the fight reported; developer wins count for no one");
@@ -57,14 +57,17 @@ try {
   const record = JSON.parse(await leg.evaluate("JSON.stringify(state.characterRecord ?? null)"));
   assert.ok(record, "View sends the viewed character's record");
   const events = counted();
-  const sum = (field, who) => events.filter((event) => event.counted.includes(field) &&
+  const sum = (field, who) => events.filter((event) => event.counted?.includes(field) &&
     (field === "taken" ? event.target === who : event.attacker === who)).reduce((total, event) => total + (field === "kill" ? 1 : event.lost), 0);
-  assert.deepEqual(record, { name: record.name, kills: sum("kill", record.name), dealt: sum("dealt", record.name), taken: sum("taken", record.name) });
+  const healing = (who, given) => events.filter((event) => event.gained !== undefined &&
+    (given ? event.healer === who && !event.natural : event.target === who)).reduce((total, event) => total + event.gained, 0);
+  assert.deepEqual(record, { name: record.name, kills: sum("kill", record.name), dealt: sum("dealt", record.name), taken: sum("taken", record.name),
+    healed: healing(record.name, true), mended: healing(record.name, false) });
   assert.equal(await leg.evaluate("document.querySelector('#record-command').hidden"), false, "View offers Record");
   if (shots) writeFileSync(join(shots, "view-record-command.png"), await leg.screenshot());
   await leg.evaluate("document.querySelector('#record-command').click()");
   const shown = await leg.evaluate("document.querySelector('#character-record').hidden ? '' : document.querySelector('#character-record').innerText");
-  assert.match(shown, new RegExp(`${record.name}'s Record[\\s\\S]*Kills\\s+${record.kills}[\\s\\S]*Damage dealt\\s+${record.dealt}[\\s\\S]*Damage taken\\s+${record.taken}`), shown);
+  assert.match(shown, new RegExp(`${record.name}'s Record[\\s\\S]*Kills\\s+${record.kills}[\\s\\S]*Damage dealt\\s+${record.dealt}[\\s\\S]*Damage taken\\s+${record.taken}[\\s\\S]*Healing given\\s+${record.healed}[\\s\\S]*Healing received\\s+${record.mended}`), shown);
   console.log(`ok   ${shown.replace(/\s+/g, " ").trim()}`);
   if (shots) writeFileSync(join(shots, "view-record.png"), await leg.screenshot());
   passed = true;

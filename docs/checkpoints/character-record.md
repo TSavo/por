@@ -28,7 +28,15 @@ with its own definition.
     the boar are counted once each, the developer wins not at all, and the Record page matches the
     traced events. `POR_TRACE_STATISTICS=1` prints each counted call.
 
+## Healing (2026-12-01)
+- The heal routine (`code.healCharacter`, slice 24 175d in both versions) is wrapped the same way. It
+  takes `(record far pointer, amount, flag)`, and the wrapper counts the hit points it actually added.
+- Healing received (`mended`) is any party member's gain, Rest included. Healing given (`healed`) goes
+  to the actor, except when the caller is slice 20 (the Rest's natural healing).
+- The unit check covers healing capped at the maximum and Rest healing. Older records read the new
+  fields as 0.
+
 ## Next steps
 - Roster import/export (spell plans' roster handling) so a character's record follows it between parties.
-- Healing given/received, spells actually cast, loot. Each needs its native hook and a definition.
+- Spells actually cast, loot. Each needs its native hook and a definition.
 - A replay with a real kill in Chrome (this route's other fights are developer wins).
