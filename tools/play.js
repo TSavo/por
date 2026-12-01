@@ -883,6 +883,51 @@ function renderCharacterProgress(view) {
   if (effectsLine.textContent !== affected) effectsLine.textContent = affected;
 }
 
+// A character's record (#399): kills and damage counted from the game's own damage routine.
+const recordCommand = document.querySelector("#record-command");
+const recordPanel = document.querySelector("#character-record");
+const recordExit = document.querySelector("#record-exit");
+function closeRecord() {
+  if (recordPanel.hidden) return;
+  recordPanel.hidden = true;
+  screen.focus({ preventScroll: true });
+}
+function openRecord() {
+  if (recordCommand.hidden) return;
+  recordPanel.hidden = false;
+  recordExit.focus({ preventScroll: true });
+}
+recordCommand.addEventListener("click", openRecord);
+recordExit.addEventListener("click", closeRecord);
+window.addEventListener("keydown", (event) => {
+  if (!enhanced || recordCommand.hidden) return;
+  if (!recordPanel.hidden) {
+    if (event.key === "F10") { closeRecord(); return; }
+    event.stopImmediatePropagation();
+    if (event.key === "Escape" || event.key.toLowerCase() === "e") { event.preventDefault(); closeRecord(); }
+    return;
+  }
+  if (event.key.toLowerCase() === "r" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault(); event.stopImmediatePropagation(); openRecord();
+  }
+}, true);
+function renderCharacterRecord(view) {
+  const record = enhanced && !state.journal && !view.stopped && !view.journal ? view.characterRecord : undefined;
+  recordCommand.hidden = !record;
+  if (!record) { closeRecord(); return; }
+  document.querySelector("#character-record-title").textContent = `${record.name}'s Record`;
+  const lines = [["Kills", record.kills], ["Damage dealt", record.dealt], ["Damage taken", record.taken]];
+  const list = document.querySelector("#character-record-lines");
+  const text = lines.map(([label, value]) => `${label} ${value}`).join("|");
+  if (list.dataset.shown === text) return;
+  list.dataset.shown = text;
+  list.replaceChildren(...lines.flatMap(([label, value]) => {
+    const term = document.createElement("dt"), detail = document.createElement("dd");
+    term.textContent = label; detail.textContent = value.toLocaleString("en-US");
+    return [term, detail];
+  }));
+}
+
 function turnChance(score) {
   if (score <= 0) return "Destroy";
   if (score > 20) return "No";
@@ -3059,6 +3104,7 @@ async function showScreen(retryEnhanced = true) {
   renderSpellInformation(view);
   renderPaladinPowers(view);
   renderCharacterProgress(view);
+  renderCharacterRecord(view);
   renderSaveCatalog(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;

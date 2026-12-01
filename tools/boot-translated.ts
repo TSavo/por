@@ -8,6 +8,7 @@ import { weaponSets } from "./weapon-sets.js";
  */
 // First: the artwork keys the server hands over in a file (#146), before any module reads them.
 import { installClassRules, useCharacterFiles } from "./class-rules.js";
+import { characterStatistics, installCharacterStatistics } from "./character-stats.js";
 import "./enhanced-art-env.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { Cpu } from "../src/cpu/machine.js";
@@ -341,6 +342,8 @@ function fresh(requestKey?: (cpu: Cpu, keys: BiosKey[], blocking: boolean) => vo
   // Classes the data names but the game does not offer (#380): their rules, in both presentations.
   // POR_CLASS_RULES=off leaves them out, to show a Classic replay runs the same without them.
   if (env.POR_CLASS_RULES !== "off") installClassRules(cpu);
+  // Each character's kills and damage (#399): counted around the native damage routine, which runs unchanged.
+  installCharacterStatistics(cpu);
   cpu.ss = boot.ss;
   cpu.sp = boot.sp || 0xfffe;
   cpu.ds = 0x2000;
@@ -597,11 +600,13 @@ if (input && saves) {
           openSpellPlans(m).restore(saved?.enhancements?.spellPlans);
           openBestiary(m).restore(saved?.enhancements?.bestiary);
           weaponSets(m).restore(saved?.enhancements?.weapons);
+          characterStatistics(m).restore(saved?.enhancements?.statistics);
         } else {
           saves.save(slot.name, slot.data, journal(), input.tracked(), [...party.values()], automap?.snapshot(), {
             spellPlans: openSpellPlans(m).snapshot(),
             bestiary: openBestiary(m).snapshot(),
             weapons: weaponSets(m).snapshot(),
+            statistics: characterStatistics(m).snapshot(),
           }, savedPlace());
           committed = true;
         }

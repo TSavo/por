@@ -8,6 +8,8 @@ export interface SaveEnhancements {
   spellPlans?: unknown;
   bestiary?: unknown;
   weapons?: unknown;
+  /** Each character's kills and damage (#399). */
+  statistics?: unknown;
 }
 
 interface Slot {

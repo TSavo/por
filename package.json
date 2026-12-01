@@ -25,6 +25,7 @@
     "verify:character-progress": "node tools/web/check-character-progress.mjs",
     "verify:equipment-info": "node tools/web/check-equipment-info.mjs",
     "verify:shop-equipment": "node tools/web/check-shop-equipment.mjs",
+    "verify:character-record": "node --import tsx tools/verify-character-stats.ts && node tools/web/check-character-record.mjs",
     "verify:auto-join": "node --import tsx tools/verify-auto-join.ts && node tools/web/check-auto-join.mjs",
     "verify:save-catalog": "node tools/web/check-save-catalog.mjs",
     "verify:travel-map": "node tools/web/check-travel-map.mjs",

@@ -102,6 +102,7 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   saveCatalog?: import("./save-slots.js").SlotSummary[];
   /** Each class's next level on the View sheet (#398). */
   characterProgress?: import("./character-progress.js").CharacterProgress;
+  characterRecord?: import("./character-stats.js").CharacterRecord & { name: string };
   weaponControls?: import("./weapon-sets.js").WeaponControls;
   spellInspectionAvailable?: boolean;
   spellPreview?: SpellPreviewView;

@@ -1,5 +1,6 @@
 import type { Cpu } from "../src/cpu/machine.js";
 import { code, codeSegment, data, procedure, segment as unit } from "../src/runtime/bindings.js";
+import { withoutStatistics } from "./character-stats.js";
 
 const nextCombatant = 0x104;
 const activeInCombat = 0x10d;
@@ -58,7 +59,7 @@ export function winDeveloperCombat(cpu: Cpu): number {
       cpu.push(255);
       cpu.push(cs);
       cpu.push(ip);
-      damageCombatant(cpu);
+      withoutStatistics(() => damageCombatant(cpu));
       if (cpu.sp !== sp) throw new Error("Original combat damage did not restore the stack");
     }
   } finally {
