@@ -118,9 +118,9 @@ export function openSpellPlans(cpu: Cpu) {
       persist?.();
       return true;
     },
-    replenish(): number {
+    replenish(target?: Character): number {
       let added=0;
-      for (const member of partyMembers(cpu)) {
+      for (const member of target ? [target] : partyMembers(cpu)) {
         const current=values(member), spells=legal(member);
         const capacity=Object.fromEntries(spells.map(spell=>[spell.pool,spellSlots(cpu,member,spell)]));
         const next=replenishSpellPlan(current,plans[identity(cpu,member)] ?? [],spells,capacity);
@@ -137,6 +137,6 @@ export function openSpellPlans(cpu: Cpu) {
 type SpellPlanStore = {
   onChange(changed: () => void): void;
   snapshot(): SpellPlans; restore(value: unknown): void; view(member: Character): SpellPreparationView;
-  remember(member: Character): void; change(member: Character,id:number,increment:boolean): boolean; replenish():number;
+  remember(member: Character): void; change(member: Character,id:number,increment:boolean): boolean; replenish(target?:Character):number;
 };
 const stores = new WeakMap<Cpu,SpellPlanStore>();

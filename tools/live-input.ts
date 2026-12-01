@@ -1407,7 +1407,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         const book=openSpellPlans(cpu);
         const member={offset:cpu.read16(unit.data,data.actor),segment:cpu.read16(unit.data,data.actor+2)};
         if (planCommand[1]==="remember") book.remember(member);
-        else if (planCommand[1]==="restore") book.replenish();
+        else if (planCommand[1]==="restore") book.replenish(member);
         else book.change(member,Number(planCommand[2]),planCommand[1]==="add");
         spellPreparation=book.view(member);
         showFrame(undefined,undefined,false,automaticCombat);

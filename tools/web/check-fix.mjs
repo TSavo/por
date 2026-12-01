@@ -75,6 +75,37 @@ const shown = (chrome) => chrome.evaluate(`!document.querySelector("#fix-party")
 const hp = async (page, name) => +new RegExp(`${name}\\s+-?\\d+\\s+(\\d+)`).exec(await page.text())?.[1];
 
 
+if (process.env.POR_SPELL_PLAN_PAGE) {
+  await session("usual spell controls preserve preparation and follow F10", async (chrome, page) => {
+    await page.press("e", /Camp: Save View Magic Rest Alter Exit/);
+    for (let views = 0; views < 8; views++) {
+      await page.press("v", /View:/);
+      if (/ELSPETH/.test((await page.text()).slice(0, 100))) break;
+      await page.press("e");
+      await page.press("end");
+    }
+    await page.press("e");
+    await page.press("m", /Cast Memorize Scribe Display Rest Exit/);
+    await chrome.until("spell plan panel", '!document.querySelector("#spell-preparation").hidden');
+    await chrome.evaluate('document.querySelector("#spell-preparation").open = true');
+    const before = await page.text();
+    await chrome.evaluate('[...document.querySelectorAll("#spell-plan-content button")].find(b=>b.textContent==="Remember current spells").click()');
+    await page.settle();
+    assert.equal(await page.text(), before, "remembering a plan leaves the native menu and record display unchanged");
+    const plan = await chrome.evaluate("state.spellPreparation");
+    assert.ok(plan.spells.some(spell=>spell.usual>0), "the remembered plan has copies");
+    await chrome.key("f10");
+    await chrome.until("Classic hides spell plan", '!enhanced && document.querySelector("#spell-preparation").hidden');
+    await chrome.key("f10");
+    await chrome.until("Enhanced restores spell plan", 'enhanced && !document.querySelector("#spell-preparation").hidden');
+    assert.deepEqual(await chrome.evaluate("state.spellPreparation"), plan);
+    await chrome.evaluate('[...document.querySelectorAll("#spell-plan-content button")].find(b=>b.textContent==="Restore usual spells").click()');
+    await page.settle();
+    assert.deepEqual(await chrome.evaluate("state.spellPreparation"), plan, "restoring prepared copies is idempotent");
+  });
+  process.exit(0);
+}
+
 if (process.env.POR_RANGER_PAGE) {
   const { makeRangerTrainingFixture } = await import("../acceptance/ranger-fixture.mjs");
   const folder = makeRangerTrainingFixture();
