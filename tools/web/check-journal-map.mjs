@@ -11,6 +11,7 @@
 //   - the map's Journal command closes the map and opens the journal with that lead marked;
 //   - every lead of a square is named under the map and marked in the journal;
 //   - Map on a lead of the party's own map shows the party's map and its arrow;
+//   - Atlas beside Map shows the illustrated plate of the lead's place (its floor's, else its area's);
 //   - Local returns to the party's map; none of it moves the party or changes the game's screen.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -139,6 +140,22 @@ try {
   assert.equal(await chrome.evaluate("mapLeadLine.textContent"), `Learned here: ${ownLeads.map(titleOf).join("; ")}`);
   if (shots) await chrome.screenshot(join(shots, "map-own-area-leads.png"));
   log("ok   Map on the party's own map shows its arrow and the square's leads");
+
+  // Atlas beside Map: the illustrated plate of the lead's place, chosen as the map's Atlas view does.
+  const plates = JSON.parse(readFileSync(new URL("../../src/maps/atlas.json", import.meta.url), "utf8"));
+  const plateOf = (area) => plates.find((sheet) => sheet.areas.includes(area) && sheet.mapId === undefined && sheet.areas.length === 1) ??
+    plates.find((sheet) => sheet.areas.includes(area) && sheet.mapId === undefined);
+  await chrome.evaluate(`document.querySelector("#close-map").click()`);
+  await chrome.until("the map closed", "automap.hidden", 5);
+  await openJournal(page);
+  const atlasButtons = JSON.parse(await chrome.evaluate(`JSON.stringify([...document.querySelectorAll("#leads .lead-atlas")].map((b) => b.dataset.atlasLeadId))`));
+  assert.deepEqual(atlasButtons.sort(), Object.entries(links).filter(([area]) => plateOf(Number(area))).flatMap(([, [, ids]]) => ids).sort(), "Atlas on linked leads with a plate");
+  await chrome.evaluate(`document.querySelector('#leads .lead-atlas[data-atlas-lead-id="${otherLeads[0]}"]').click()`);
+  await chrome.until("the other area's plate", `journal.hidden && !automap.hidden && mapMode === "atlas" && mapFocus?.area === ${otherArea}`, 20);
+  assert.equal(await chrome.evaluate("atlasSheet.value"), plateOf(otherArea).file, "the plate of the lead's area");
+  assert.match(await chrome.evaluate("atlasImage.getAttribute('src')"), new RegExp(encodeURIComponent(plateOf(otherArea).file).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  if (shots) await chrome.screenshot(join(shots, "atlas-lead-plate.png"));
+  log(`ok   Atlas shows ${plateOf(otherArea).title}, the plate of the lead's place`);
 
   // Local returns to the party's map after looking at another; Escape and Exit close it.
   await chrome.evaluate("mapFocus = { area: " + otherArea + " }; renderAutomap()");
