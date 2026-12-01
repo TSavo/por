@@ -640,7 +640,8 @@ export async function startGame({ pregen = true, saves, env = {}, seconds = 240,
         const shown = game.combatant();
         if (!shown || shown.range === undefined) game.fail("Aim does not show whom it is aimed at.");
         // Next goes round the list and comes back to the combatant itself, at range 0.
-        if (found.length && shown.range === 0) break;
+        // Enhanced aims at enemies first (#518): there Next comes round to the first one shown instead.
+        if (found.length && (shown.range === 0 || JSON.stringify(shown) === JSON.stringify(found[0]).replace(/,"reachable":(true|false)/, ""))) break;
         if (found.length >= 80) game.fail("Aim's Next did not come back to the combatant itself.");
         found.push({ ...shown, reachable: /\bTarget\b/.test(game.menu()) });
         await game.press("n", aimMenu, "N aims at the next combatant.");
@@ -667,9 +668,12 @@ export async function startGame({ pregen = true, saves, env = {}, seconds = 240,
      */
     async target(choose, giveUp) {
       game.expect(aimMenu, "Targets are chosen from the Aim menu.");
-      let self;
+      let self, first;
       for (let place = 0; ; place++) {
         const shown = game.combatant();
+        // Enhanced aims at enemies first (#518): Next comes round to the first one shown instead.
+        if (place && JSON.stringify(shown) === first) break;
+        if (!place) first = JSON.stringify(shown);
         if (!shown) game.fail("Aim does not show whom it is aimed at.");
         // Aim starts on the combatant itself and Next comes round to it again. With a weapon the
         // game prints the range, 0 for the combatant itself; for a spell it names the spell

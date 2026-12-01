@@ -526,6 +526,12 @@ export const code = resolve({
   combatStepProbe: { "1.0": { slice: 32, at: 0xcb9 }, "1.3": { slice: 31, at: 0xcb9 } },
   castingSpell: { "1.0": { slice: 22, at: 0xc14, end: 0xf06 }, "1.3": { slice: 22, at: 0xc20, end: 0xf20 } },
   aimingSpell: { "1.0": { slice: 13, at: 0x352c, end: 0x37b8 }, "1.3": { slice: 13, at: 0x3558, end: 0x37e4 } },
+  /**
+   * Aim's target list (#518): (aiming frame, aiming combatant far) asks the game for the combatants it
+   * can aim at, nearest first, and copies them into the aiming frame (count at bp-0xda, 3-byte rows from
+   * bp-0xd8, the combatant first). Next and Prev step through that list.
+   */
+  aimTargetList: { "1.0": { slice: 13, at: 0x32c3 }, "1.3": { slice: 13, at: 0x32e6 } },
   manualSpellAim: { "1.0": { slice: 13, at: 0x2dd3, end: 0x32c3 }, "1.3": { slice: 13, at: 0x2dfa, end: 0x32e6 } },
   lightningPath: { "1.0": { slice: 22, at: 0x2919 }, "1.3": { slice: 22, at: 0x295b } },
   lightningCell: { "1.0": { slice: 22, at: 0x287c }, "1.3": { slice: 22, at: 0x28bc } },

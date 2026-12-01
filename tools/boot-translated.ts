@@ -12,6 +12,7 @@ import { characterStatistics, installCharacterStatistics } from "./character-sta
 import { installQuickBandage } from "./quick-bandage.js";
 import { parseRosterImport, rosterImportFiles, rosterImportRefusal } from "./roster-import.js";
 import { installAiRouting } from "./ai-routing.js";
+import { installAimOrder } from "./aim-order.js";
 import "./enhanced-art-env.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { Cpu } from "../src/cpu/machine.js";
@@ -354,6 +355,8 @@ function fresh(requestKey?: (cpu: Cpu, keys: BiosKey[], blocking: boolean) => vo
   installQuickBandage(cpu);
   // Enhanced: computer-run combatants route around walls and occupied squares to their target (#403).
   installAiRouting(cpu);
+  // Enhanced: Aim's Next and Prev step through the enemies first, or the party for a helpful spell (#518).
+  installAimOrder(cpu);
   cpu.ss = boot.ss;
   cpu.sp = boot.sp || 0xfffe;
   cpu.ds = 0x2000;

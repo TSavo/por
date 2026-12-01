@@ -145,7 +145,7 @@ export interface PlaySessionOptions {
   log?(line: string): void;
 }
 
-export interface KeyRequest { expected?: string; page?: string; codeWheel?: boolean; presentation?: "enhanced" | "classic"; autosave?: boolean }
+export interface KeyRequest { expected?: string; page?: string; codeWheel?: boolean; presentation?: "enhanced" | "classic"; autosave?: boolean; options?: string }
 
 export class PlaySession {
   frame: FrameState = {};
@@ -366,8 +366,10 @@ export class PlaySession {
   private toldPresentation: string | undefined;
   /** The Autosave setting the runner was last told of (#402). */
   private toldAutosave: boolean | undefined;
+  /** The Settings rows switched off that the runner was last told of (#518). */
+  private toldOptions: string | undefined;
 
-  key(command: string, { expected, page, codeWheel, presentation, autosave }: KeyRequest = {}): 204 | 400 | 409 {
+  key(command: string, { expected, page, codeWheel, presentation, autosave, options }: KeyRequest = {}): 204 | 400 | 409 {
     const frame = this.frame;
     const sequence = this.sequence;
     if (this.activePage && page !== undefined && page !== this.activePage) return 409;
@@ -433,7 +435,11 @@ export class PlaySession {
     // The page's Autosave setting rides on its keys the same way (#402 stage 3).
     const tellAutosave = autosave !== undefined && autosave !== this.toldAutosave ? `:autosave ${autosave ? "on" : "off"}|` : "";
     if (autosave !== undefined) this.toldAutosave = autosave;
-    this.options.write(tell + tellAutosave + (enableCodeWheel ? ":enable-code-wheel" : track ? `track ${track[1]}` : command) + "\n");
+    // And the Settings rows the runner acts on, named when switched off (#518).
+    const safeOptions = options !== undefined && /^[a-z,-]{0,64}$/.test(options) ? options : undefined;
+    const tellOptions = safeOptions !== undefined && safeOptions !== this.toldOptions ? `:options ${safeOptions}|` : "";
+    if (safeOptions !== undefined) this.toldOptions = safeOptions;
+    this.options.write(tell + tellAutosave + tellOptions + (enableCodeWheel ? ":enable-code-wheel" : track ? `track ${track[1]}` : command) + "\n");
     return 204;
   }
 
