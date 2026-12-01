@@ -4,6 +4,12 @@ import { readTextNow, type ResidentResources } from "../src/resources/provider.j
 import type { AutomapData } from "./automap.js";
 import { NodeDiskResources } from "./resources/node-disk.js";
 
+export interface SaveEnhancements {
+  spellPlans?: unknown;
+  bestiary?: unknown;
+  weapons?: unknown;
+}
+
 interface Slot {
   version: 1;
   name: string;
@@ -13,6 +19,7 @@ interface Slot {
   party?: Record<string, string>;
   /** The tiles the party had discovered when it saved. */
   automap?: AutomapData;
+  enhancements?: SaveEnhancements;
 }
 
 export function saveSlotLetter(name: string): string | undefined {
@@ -91,7 +98,7 @@ export function openSaveSlots(directory: string | ResidentResources) {
       return Object.entries(slot.party).map(([filename, data]) => ({ name: savePath(filename), data: Buffer.from(data, "base64") }));
     },
     save(name: string, data: Uint8Array, leads: JournalLead[], tracked: string | undefined, party: DosFile[],
-      automap?: AutomapData) {
+      automap?: AutomapData, enhancements?: SaveEnhancements) {
       const letter = saveSlotLetter(name);
       if (!letter) throw new Error(`Invalid Pool of Radiance save filename ${name}`);
       const slot: Slot = {
@@ -100,6 +107,7 @@ export function openSaveSlots(directory: string | ResidentResources) {
         party: Object.fromEntries(party.filter((file) => isPartyFile(file.name, letter))
           .map((file) => [file.name, Buffer.from(file.data).toString("base64")])),
         ...(automap ? { automap } : {}),
+        ...(enhancements ? { enhancements: structuredClone(enhancements) } : {}),
       };
       writeRecord(store, letter, slot);
       slots.set(letter, slot);
