@@ -37,7 +37,13 @@ Later (not this PR): area-only clues and explicit quest locations, Atlas plate l
 
 ## Next steps
 
-- Area-only clues and explicit quest locations (a commission's destination area without a square).
+- (Done 2026-12-01) Area clues: a council commission's lead offers Region when a place where it is
+  done (`commissionPlaces` in journal-map-links.mjs, from the areas whose scripts mark the objective in
+  the restoration audit) is discovered and drawn on the Region map. Region closes the journal and
+  opens the Region map with that place ringed (`regionFocus`, cleared when the map closes). An
+  undiscovered place gives no Region, so nothing new is revealed. `verify:journal-map` checks Sokal
+  Keep and Slums offered, the auction (Podal Plaza undiscovered) not.
+- Other leads' area clues (not commissions) still to do.
 - (Done 2026-12-01) Atlas beside Map: a linked lead whose place has an illustrated plate offers Atlas,
   which closes the journal and opens the map's Atlas view on that plate (`atlasPlate`: the floor's own
   plate, else the area's; the same rule the Atlas view uses). `verify:journal-map` checks it.
