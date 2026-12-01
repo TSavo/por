@@ -437,6 +437,8 @@ export const code = resolve({
     "1.3": [{ slice: 0x10, at: 0x14e7 }, { slice: 0x10, at: 0x25d2 }, { slice: 0x4, at: 0x716 }, { slice: 0xc, at: 0x354 },
       { slice: 0x16, at: 0x1f98 }, { slice: 0x16, at: 0x1fcc }, { segment: 0xba, at: 0x1ba6 }, { segment: 0xba, at: 0x1bbb }],
   } as PerVersion<Where[]>,
+  /** Apply a spell effect after the native resistance check. */
+  applyAffect: { "1.0": { slice: 24, at: 0x1656 }, "1.3": { slice: 24, at: 0x1656 } },
   /** Cure Disease: reads spellTarget, removes the disease and related effects, returns success in AL. */
   cureDisease: { "1.0": { slice: 22, at: 0x225b }, "1.3": { slice: 22, at: 0x228a } },
   /** Populate the game's table of native effect handlers. */
