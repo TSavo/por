@@ -547,12 +547,14 @@ function renderSpellPreparation(view) {
   if (preparation === lastPreparation) return;
   lastPreparation = preparation;
   const content = document.querySelector("#spell-plan-content");
+  const focusedCommand = content.contains(document.activeElement) ? document.activeElement.dataset.command : undefined;
   content.replaceChildren();
   if (!preparation) return;
   const action = (label, command) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = label;
+    button.dataset.command = command;
     button.addEventListener("click", () => void sendToGameInTurn(command));
     return button;
   };
@@ -579,6 +581,7 @@ function renderSpellPreparation(view) {
     }
   }
   content.append(table);
+  if (focusedCommand) [...content.querySelectorAll("button")].find(button => button.dataset.command === focusedCommand)?.focus({preventScroll:true});
 }
 
 const paladinPanel = document.querySelector("#paladin-powers");

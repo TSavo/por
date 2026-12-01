@@ -3,7 +3,7 @@ import { loadParty, saveGame } from "./acceptance/party.mjs";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { makeCamp, restForSpells } from "./acceptance/party-care.mjs";
+import { makeCamp, restForSpells, castInCamp } from "./acceptance/party-care.mjs";
 const saved=mkdtempSync(join(tmpdir(),"por-plans-play-"));
 const fixture = JSON.parse(readFileSync(new URL("../qa/fixtures/"+(process.env.POR_PLAN_FIXTURE ?? "guide-party-slums-first-training")+"/H.json",import.meta.url)));
 const recordName = Object.keys(fixture.party).find(name => name.endsWith(".SAV") &&
@@ -24,7 +24,7 @@ try {
   const view=game.frame.spellPreparation;
   assert.ok(view,game.text());
   assert.ok(view.spells.length);
-  const candidate=view.spells.find(spell=>view.slots[spell.pool].capacity>0);
+  const candidate=view.spells.find(spell=>/Cure Light Wounds/i.test(spell.name) && view.slots[spell.pool].capacity>0);
   assert.ok(candidate);
   assert.equal(candidate.ready+candidate.queued,0);
   await game.send(":plan add "+candidate.id);
@@ -61,7 +61,17 @@ try {
       await reloaded.send(":plan restore");
       const retry=reloaded.frame.spellPreparation.spells.find(spell=>spell.id===candidate.id);
       assert.equal(retry.ready+retry.queued,1);
-    } else assert.equal(prepared.ready,1);
+    } else {
+      assert.equal(prepared.ready,1);
+      await reloaded.press("e");
+      assert.equal(await castInCamp(reloaded,"ELSPETH",/Cure Light Wounds/i,"ELSPETH"),true);
+      await reloaded.press("m");
+      const spent=reloaded.frame.spellPreparation.spells.find(spell=>spell.id===candidate.id);
+      assert.equal(spent.ready+spent.queued,0);
+      assert.equal(await restForSpells(reloaded),true,"Rest automatically requeues the spent planned spell");
+      await reloaded.press("m");
+      assert.equal(reloaded.frame.spellPreparation.spells.find(spell=>spell.id===candidate.id).ready,1);
+    }
     console.log(rested ? "Native rest memorized the planned spell." : "Native city-watch interruption preserved the usual plan for retry.");
 
   } finally {reloaded.close();}
