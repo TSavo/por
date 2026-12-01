@@ -12,6 +12,7 @@ installImage(cpu, gameProgram(root), overlays);
 const before = cpu.mem.slice();
 const catalog = spellCatalog(cpu);
 assert.equal(catalog.length, 56);
+assert.ok(catalog.every(spell => spell.description.length > 15));
 assert.equal(catalog[0]!.name, "Bless");
 assert.equal(catalog[2]!.name, "Cure Light Wounds");
 assert.equal(catalog[50]!.name, "Lightning Bolt");
