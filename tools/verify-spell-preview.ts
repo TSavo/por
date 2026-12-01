@@ -1,3 +1,4 @@
+import { callTrace, gameProgress, resetFarBudget, spMin, spMax } from "../src/runtime/far.js";
 import assert from "node:assert/strict";
 import { Cpu } from "../src/cpu/machine.js";
 import { code, data, loadTranslation, segment } from "../src/runtime/bindings.js";
@@ -61,3 +62,14 @@ assert.ok(bounced.cells.some(([x,y])=>x===13 && y===10));
 assert.ok(bounced.cells.slice(3).some(([x,y])=>x<13 && y===10));
 assert.deepEqual(cpu.mem,wallBefore);
 console.log(`${version}: full Lightning and Javelin paths, native wall reflection and snapshot isolation passed.`);
+
+resetFarBudget(1);
+const diagnosticBefore={ trace:[...callTrace], progress:{...gameProgress}, spMin, spMax };
+nativeAreaPreview(cpu,10,10,2);
+nativeBoltPreview(cpu,8);
+assert.deepEqual({ trace:[...callTrace], progress:{...gameProgress}, spMin, spMax },diagnosticBefore);
+resetFarBudget(0);
+console.log("Preview preserves dispatcher budget, trace, stack extrema and replay counters.");
+
+assert.ok(nativeBoltPreview(cpu,8,[0,0]).cells.every(([x,y])=>x>=0 && x<50 && y>=0 && y<25),
+  "off-board native path sentinel must not be painted as a battlefield cell");

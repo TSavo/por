@@ -67,6 +67,8 @@ export interface SpellInformationView {
   casterLevel: number;
   range: number;
   combat: boolean;
+  fromItem?: boolean;
+  rangeCasterLevel?: number;
   itemName?: string;
   itemSpells?: SpellInfo[];
 }
@@ -76,27 +78,29 @@ export function selectedSpellInformation(cpu: Cpu, glyphs: readonly (readonly nu
   if (/^READYUSETRADE/.test(menu)) return selectedItemSpellInformation(cpu);
   if (!/^(?:(?:CHOOSESPELL:)?(?:MEMORIZE|CAST|SCRIBE)|SPELLS:)/.test(menu)) return;
   const member = { offset: cpu.read16(segment.data, data.actor), segment: cpu.read16(segment.data, data.actor + 2) };
-  const rows = new Map<number, Map<number, number>>();
-  const highlighted = new Set<number>();
-  for (const [cell, char, color] of glyphs) {
-    if (cell! >= 920 || cell! < 80) continue;
-    const row = Math.floor(cell! / 40);
-    const columns = rows.get(row) ?? new Map<number, number>();
-    columns.set(cell! % 40, char!);
-    rows.set(row, columns);
-    if (color === 15 && char! > 32) highlighted.add(row);
+  const selector = nativeFrame(cpu,code.spellSelector);
+  if (selector === undefined) return;
+  const indexOffset = cpu.read16(cpu.ss,selector+6), indexSegment = cpu.read16(cpu.ss,selector+8);
+  const selectedIndex = cpu.read16(indexSegment,indexOffset);
+  if (selectedIndex > 64) return;
+  let offset = cpu.read16(segment.data,data.activeSpellList), recordSegment = cpu.read16(segment.data,data.activeSpellList+2);
+  let spellIndex = 0;
+  for (let row=0; row<selectedIndex; row++) {
+    if (!offset && !recordSegment) return;
+    if (cpu.read8(recordSegment,offset+0x29) === 0) spellIndex++;
+    const next=cpu.read16(recordSegment,offset+0x2a);
+    recordSegment=cpu.read16(recordSegment,offset+0x2c);
+    offset=next;
   }
-  const matches = [...highlighted].flatMap(row => {
-    const columns = rows.get(row)!;
-    const text = Array.from({ length: 40 }, (_, x) => String.fromCharCode(columns.get(x) ?? 32)).join("")
-      .trim().replace(/^\*\s*/, "").replace(/\s*\([xX]\d+\)$/, "").toUpperCase();
-    return spellCatalog(cpu).filter(spell => spell.name.toUpperCase() === text);
-  });
-  const available = knownSpells(cpu, member);
-  const selected = matches.find(spell => available.some(known => known.id === spell.id)) ?? matches[0];
+  const selected = spellInfo(cpu,cpu.read8(segment.data,data.activeSpellIds+spellIndex));
   if (!selected) return;
-  const casterLevel = spellCasterLevel(cpu, member, selected);
-  return { spell: selected, casterLevel, range: spellRange(selected, casterLevel), combat: cpu.read8(segment.data,data.gameState) === 5 };
+  const spellMenu = nativeFrame(cpu,code.spellMenu);
+  const menuType = spellMenu === undefined ? 0 : cpu.read8(cpu.ss,spellMenu+0x10);
+  const fromItem = menuType === 2 || menuType === 3;
+  const casterLevel = spellCasterLevel(cpu,member,selected,fromItem);
+  const rangeCasterLevel = fromItem ? 6 : casterLevel;
+  return { spell:selected, casterLevel, range:spellRange(selected,rangeCasterLevel), rangeCasterLevel, fromItem,
+    combat:cpu.read8(segment.data,data.gameState) === 5 };
 }
 
 /** Only describe properties whose identification mask has been cleared by the game. */
@@ -128,5 +132,5 @@ export function selectedItemSpellInformation(cpu: Cpu): SpellInformationView | u
   const itemName = Array.from({length:Math.min(40,cpu.read8(itemSegment,offset))},
     (_,index)=>String.fromCharCode(cpu.read8(itemSegment,offset+index+1))).join("").replace(/^\s*(?:Yes|No)\s+/, "").trim();
   const spell = spells[0]!;
-  return { spell, casterLevel:spell.castingClass===2?12:6, range:spellRange(spell,6), itemName, itemSpells:spells, combat: cpu.read8(segment.data,data.gameState) === 5 };
+  return { spell, casterLevel:spell.castingClass===2?12:6, range:spellRange(spell,6), itemName, itemSpells:spells, fromItem:true, rangeCasterLevel:6, combat: cpu.read8(segment.data,data.gameState) === 5 };
 }

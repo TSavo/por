@@ -32,6 +32,13 @@ try {
  await chrome.evaluate('spellInfoToggle.click()');
  assert.match(await chrome.evaluate("spellInformationPanel.textContent"),/Sleep.*Range/s);
  assert.equal(await chrome.evaluate("state.sequence"),sequence);
+ if(await chrome.evaluate("state.classicAvailable")) {
+  await chrome.key("f10");
+  await chrome.until("F10 switches with Info open","!enhanced && spellInfoPage.hidden",20);
+  assert.equal(await chrome.evaluate("state.sequence"),sequence);
+  await chrome.key("f10");
+  await chrome.until("Enhanced returns","enhanced",20);
+ }
  await chrome.evaluate("spellInfoClose.click()");
  await page.press("enter",/Aim:Next/);
  if(process.env.POR_SPELL_PREVIEW !== "off") await chrome.until("native preview overlay","state.spellPreview?.spell.id===21 && !spellPreviewCanvas.hidden",20);

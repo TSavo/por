@@ -1386,7 +1386,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       lastRestTime = restTime;
     }
     battleEntryPolling = browser && nonblockingPoll && !awaitsKey && isBattleEntryPoll(cpu);
-    spellPreview = env.POR_SPELL_PREVIEW === "off" ? undefined : currentSpellPreview(cpu);
+    spellPreview = toldPresentation === "enhanced" && env.POR_SPELL_PREVIEW !== "off" ? currentSpellPreview(cpu) : undefined;
     spellInformation = selectedSpellInformation(cpu, visibleGameText(), menuText(visibleGameText()));
     showFrame(undefined, undefined, false, automaticCombat);
     while (true) {
