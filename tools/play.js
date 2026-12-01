@@ -39,6 +39,8 @@ let mapLinks;
 let mapFocus;
 /** Titles of the leads the map's journal markers remember, as the runner sends them with the map. */
 let linkedLeadNames = {};
+/** Areas the council has reclaimed: their commission reported at the clerk (#401). */
+let reclaimedAreas = new Set();
 /** Leads to mark when the journal next opens from the map's Journal command. */
 let pendingJournalLeads;
 /** The leads marked in the open journal. */
@@ -54,6 +56,7 @@ const atlasSheet = document.querySelector("#atlas-sheet");
 const atlasImageLink = document.querySelector("#atlas-image-link");
 const atlasImage = document.querySelector("#atlas-image");
 const atlasError = document.querySelector("#atlas-error");
+const atlasReclaimed = document.querySelector("#atlas-reclaimed");
 const travelMap = document.querySelector("#travel-map");
 const travelArt = document.querySelector("#travel-art");
 const closeTravelMap = document.querySelector("#close-travel-map");
@@ -203,9 +206,10 @@ async function syncAutomap() {
   if (automapLoading || state.automapRevision === undefined || state.automapRevision === automapRevision) return;
   automapLoading = true;
   try {
-    const { revision, maps, leads } = await (await gameFetch("/automap.json")).json();
+    const { revision, maps, leads, reclaimed } = await (await gameFetch("/automap.json")).json();
     discoveredMaps = maps;
     linkedLeadNames = leads ?? {};
+    reclaimedAreas = new Set(reclaimed ?? []);
     automapRevision = revision;
     if (!automap.hidden) renderAutomap();
   } catch {
@@ -2628,6 +2632,8 @@ function renderAtlas(sheets, position) {
   const sheet = sheets.find(({ file }) => file === selection) ?? atlasPlate(sheets, position) ?? sheets[0];
   atlasSheet.value = sheet.file;
   automapTitle.textContent = "Illustrated atlas";
+  atlasReclaimed.textContent = reclaimedLine(sheet);
+  atlasReclaimed.hidden = !atlasReclaimed.textContent;
   const url = `/atlas/${encodeURIComponent(sheet.file)}`;
   if (atlasImage.getAttribute("src") === url) return;
   atlasError.hidden = true;
@@ -2681,11 +2687,24 @@ function renderRegionMap(position) {
     const height = Math.max(2.8, Math.min(6.5, area.footprint.height * .55));
     const current = area.id === position.area;
     const x = area.position.x - width / 2, y = area.position.y - height / 2;
-    lines.push(`<rect class="region-area ${escapeMapText(area.role)}${current ? " current" : ""}" x="${x}" y="${y}" width="${width}" height="${height}" rx="${area.role === "district" ? 0.8 : 2}"/>`);
-    const label = area.label.replace(/, (southern approach|southwest|northwest|northeast\/southeast)$/i, "");
-    lines.push(`<text class="region-label" x="${area.position.x}" y="${y - 1.2}">${escapeMapText(label)}</text>`);
+    const reclaimed = reclaimedAreas.has(area.id);
+    lines.push(`<rect class="region-area ${escapeMapText(area.role)}${current ? " current" : ""}${reclaimed ? " reclaimed" : ""}" x="${x}" y="${y}" width="${width}" height="${height}" rx="${area.role === "district" ? 0.8 : 2}"/>`);
+    lines.push(`<text class="region-label" x="${area.position.x}" y="${y - 1.2}">${escapeMapText(placeName(area))}</text>`);
+    if (reclaimed) lines.push(`<text class="region-reclaimed" x="${area.position.x}" y="${y + height + 2.2}">Reclaimed</text>`);
   }
   automapSvg.innerHTML = lines.join("");
+}
+
+/** A place's name on the maps: the castle's quarters are one castle. */
+function placeName(area) {
+  return area.label.replace(/(?:, (?:southern approach|southwest|northwest|northeast\/southeast)| maze and Pool)$/i, "");
+}
+
+/** The plate's reclaimed places, named once each (#401). */
+function reclaimedLine(sheet) {
+  const names = [...new Set((geographyModel.areas ?? [])
+    .filter((area) => sheet.areas.includes(area.id) && reclaimedAreas.has(area.id)).map(placeName))];
+  return names.length ? `Reclaimed for the council: ${names.join("; ")}` : "";
 }
 
 function escapeMapText(text) {

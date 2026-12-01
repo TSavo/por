@@ -341,6 +341,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   // The journal's text grows as the game prints; the map's lead titles are sent again when it does and
   // they changed (a commission turned in where the map did not change), #397.
   let journalStamp: (() => number) | undefined;
+  let reclaimed: (() => number[]) | undefined;
   let sentJournalStamp = -1;
   let sentLeads = "";
   let battleCursor: number | undefined;
@@ -1237,10 +1238,11 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
           if (automap.revision !== sentAutomap || stamp !== sentJournalStamp) {
             const maps = automap.snapshot();
             const leads = linkedLeads(maps, journal());
-            const leadsText = JSON.stringify(leads);
+            const places = reclaimed?.() ?? [];
+            const leadsText = JSON.stringify([leads, places]);
             if (automap.revision !== sentAutomap || leadsText !== sentLeads) {
               sentAutomap = automap.revision;
-              print(`POR_AUTOMAP ${JSON.stringify({ revision: sentAutomap, maps, leads })}`);
+              print(`POR_AUTOMAP ${JSON.stringify({ revision: sentAutomap, maps, leads, reclaimed: places })}`);
             }
             sentJournalStamp = stamp;
             sentLeads = leadsText;
@@ -2141,6 +2143,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     restoreTracked: (id: string | undefined) => { trackedId = id; },
     setRosterLibrary: (read: () => RosterCharacter[]) => { rosterLibrary = read; },
     setJournalStamp: (read: () => number) => { journalStamp = read; },
+    /** The areas the council has reclaimed (#401), sent with the map. */
+    setReclaimed: (read: () => number[]) => { reclaimed = read; },
     setSaveCatalog: (read: () => SlotSummary[], restore: (letter: string) => boolean,
       describe?: (letter: string, text: string) => boolean) => {
       saveCatalog = read;
