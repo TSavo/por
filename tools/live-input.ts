@@ -11,6 +11,7 @@ import { characterStatistics, type CharacterRecord } from "./character-stats.js"
 import { selectedEquipmentInformation, type EquipmentInformation } from "./equipment-info.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { canInspectSpellAim, currentSpellPreview, type SpellPreviewView } from "./spell-preview.js";
+import { currentMovePreview, type MovePreviewView } from "./move-preview.js";
 import { selectedSpellInformation, type SpellInformationView } from "./spell-info.js";
 import { observeNativeEncounterArt } from "./native-encounter-art.js";
 import { captureNativeExploration, type NativeExploration } from "./native-exploration.js";
@@ -298,6 +299,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let weaponState: ReturnType<typeof weaponControls>;
   let spellInspectionAvailable = false;
   let spellPreview: SpellPreviewView | undefined;
+  /** The squares the moving combatant can still reach this turn (#408). */
+  let movePreview: MovePreviewView | undefined;
   let spellInformation: SpellInformationView | undefined;
   let equipmentInformation: EquipmentInformation | undefined;
   let powers: PaladinPowers | undefined;
@@ -1094,6 +1097,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         spellInformation,
         equipmentInformation,
         spellPreview,
+        movePreview,
         spellInspectionAvailable: spellInspectionAvailable || undefined,
         scriptVariables,
         // With POR_WATCH_DS: the watched bytes of the data segment, by offset in hexadecimal.
@@ -1446,6 +1450,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     battleEntryPolling = browser && nonblockingPoll && !awaitsKey && isBattleEntryPoll(cpu);
     spellInspectionAvailable = canInspectSpellAim(cpu);
     spellPreview = toldPresentation === "enhanced" && env.POR_SPELL_PREVIEW !== "off" ? currentSpellPreview(cpu) : undefined;
+    movePreview = awaitsKey && toldPresentation === "enhanced" && env.POR_MOVE_PREVIEW !== "off" ? currentMovePreview(cpu) : undefined;
     spellInformation = selectedSpellInformation(cpu, visibleGameText(), menuText(visibleGameText()));
     equipmentInformation = spellInformation ? undefined : selectedEquipmentInformation(cpu, menuText(visibleGameText()));
     showFrame(undefined, undefined, false, automaticCombat);

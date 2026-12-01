@@ -1,0 +1,32 @@
+# Combat movement preview (#408, first milestone: read-only reachability)
+
+## The game's step rules (1.3 addresses; the first release in brackets)
+- The Move loop is slice 8 09df (09c3), the combatant's far pointer at bp+0xa. Each direction key:
+  1. the step probe, slice 31 0cb9 (slice 32 0cb9), `(combatant far, direction, occupant far, terrain far)`,
+     looks at every cell of the footprint moved one step: another combatant there is the occupant (the
+     key attacks it), and the terrain is the costliest one under the footprint (0 = edge: flee prompt);
+  2. refused ("too far") when `terrainCost[terrain*4]` (ds:0x2744, 0x2758) is more than the moves left
+     (combat record +0x108 -> +6, in half-moves);
+  3. slice 13 08b2: free attacks from enemies the step leaves;
+  4. slice 13 0712: the step costs 2, or 3 on a diagonal (odd direction); if that is more than is left,
+     the moves are set to 0 and the combatant stays put.
+- Direction deltas: ds:0x2736 / 0x273f (0x274a / 0x2753), signed, direction 0 north, clockwise.
+- The first release's `data.terrainCost` binding was 0x26de, which no 1.0 code reads; it is 0x2758.
+
+## The preview
+- `tools/move-preview.ts`: at a key wait inside the Move loop, a cheapest-first search from the
+  combatant's square. For each square it moves the combatant's location bytes in a copy of memory and
+  calls the native probe for all 8 directions, applying rules 2 and 4. The live CPU is never written.
+- Frame field `movePreview { cells, viewportOrigin, moves, from }`; `POR_MOVE_PREVIEW=off` turns it off.
+- The page tints the reachable squares on the battlefield canvas (the spell preview's) and says
+  "Reachable this turn: N squares · Leaving an enemy still draws its free attack".
+- Not predicted: free attacks (rule 3) and what they do, clouds or effects a step sets off.
+
+## Checks
+- `npm run verify:move-preview`: a real fight from the spell-aim fixture; at a party member's Move the
+  preview is non-empty, and each step the game then takes lands on a previewed square, costing 2 or 3.
+
+## Next steps
+- Destination execution: select a square, then submit single native steps along the cheapest path,
+  re-evaluating after each and stopping on attacks, prompts or changed occupancy.
+- A Chrome screenshot of the tinted squares.

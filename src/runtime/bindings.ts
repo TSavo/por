@@ -61,7 +61,11 @@ export const data = resolve({
   activeSpellIds: { "1.0": 0x46cc, "1.3": 0x476a },
   spellAimX: { "1.0": 0x6cad, "1.3": 0x6db9 },
   spellAimY: { "1.0": 0x6cae, "1.3": 0x6dba },
-  terrainCost: { "1.0": 0x26de, "1.3": 0x2744 },
+  /** A battlefield terrain's cost to enter, every 4 bytes by terrain (1.0 ovl08 0c4a and slice 32 0dde). */
+  terrainCost: { "1.0": 0x2758, "1.3": 0x2744 },
+  /** A combat step's change of column and row by direction 0-7 (north, then clockwise), signed bytes. */
+  stepDeltaX: { "1.0": 0x274a, "1.3": 0x2736 },
+  stepDeltaY: { "1.0": 0x2753, "1.3": 0x273f },
   itemSlotKinds: { "1.0": 0x54e0, "1.3": 0x5582 },
   /** Native combat area-query inputs and result lists; index zero is unused. */
   combatArena: { "1.0": 0x6674, "1.3": 0x6716 },
@@ -472,6 +476,13 @@ export const code = resolve({
   /** A shop's Buy list: the stock at frame -0x13 (far), the highlighted row's index at frame -0x15 (#407). */
   shopBuy: { "1.0": { slice: 6, at: 0x34f, end: 0x460 }, "1.3": { slice: 6, at: 0x361, end: 0x474 } },
   inventorySelector: { "1.0": { slice: 19, at: 0xefb, end: 0x14ca }, "1.3": { slice: 19, at: 0xef8, end: 0x14d0 } },
+  /** A combatant's own Move loop: the combatant's far pointer at bp+0xa (#408). */
+  combatMoveLoop: { "1.0": { slice: 8, at: 0x9c3, end: 0xd30 }, "1.3": { slice: 8, at: 0x9df, end: 0xd45 } },
+  /**
+   * What one step in a direction meets: (combatant far, direction, occupant far, terrain far) gives
+   * another combatant in the way, and the costliest terrain under the combatant's footprint there.
+   */
+  combatStepProbe: { "1.0": { slice: 32, at: 0xcb9 }, "1.3": { slice: 31, at: 0xcb9 } },
   castingSpell: { "1.0": { slice: 22, at: 0xc14, end: 0xf06 }, "1.3": { slice: 22, at: 0xc20, end: 0xf20 } },
   aimingSpell: { "1.0": { slice: 13, at: 0x352c, end: 0x37b8 }, "1.3": { slice: 13, at: 0x3558, end: 0x37e4 } },
   manualSpellAim: { "1.0": { slice: 13, at: 0x2dd3, end: 0x32c3 }, "1.3": { slice: 13, at: 0x2dfa, end: 0x32e6 } },

@@ -785,6 +785,29 @@ function renderSpellInformation(view) {
     spellSummary.textContent = [summary.textContent,targets.textContent].join(" · ");
     return;
   }
+  // A combatant's Move (#408): the squares the game's step rules let it reach this turn.
+  const moving = enhanced && !state.journal && !view.journal && !info && view.movePreview;
+  if (moving) {
+    spellPreviewCanvas.hidden = false;
+    const context = spellPreviewCanvas.getContext("2d");
+    context.clearRect(0,0,176,176);
+    const [ox,oy] = moving.viewportOrigin;
+    for (const [x,y] of moving.cells) {
+      const left=(x-ox)*24, top=(y-oy)*24;
+      if (left < 0 || top < 0 || left >= 176 || top >= 176) continue;
+      context.fillStyle="rgba(120,220,150,.16)";
+      context.strokeStyle="rgba(150,235,170,.75)";
+      context.fillRect(left,top,24,24);
+      context.strokeRect(left+.5,top+.5,23,23);
+    }
+    spellInformationPanel.classList.add("combat-spell-info");
+    spellInformationPanel.hidden = false;
+    spellInformationId = undefined;
+    spellInfoPage.hidden = true;
+    spellInfoToggle.hidden = true;
+    spellSummary.textContent = `Reachable this turn: ${moving.cells.length} squares · Leaving an enemy still draws its free attack`;
+    return;
+  }
   const equipment = enhanced && !state.journal && !view.journal && !info && view.equipmentInformation;
   if (equipment) {
     // Ordinary weapons, shields and armor at Items (#406): the base rules from the game's kind table.
