@@ -27,6 +27,8 @@ export interface LoadedSlice {
   codeBytes: number;
   loadPara: number;
   procs: Map<number, FarFn>;
+  /** The slice's own table, which its near calls use even after `procs` is replaced by a wrapper's copy. */
+  near: Map<number, FarFn>;
 }
 
 export const loadedSlices: LoadedSlice[] = [];
@@ -85,6 +87,7 @@ export function installImage(m: Cpu, program: LoadImage, ovr: Uint8Array): { cs:
       codeBytes,
       loadPara: para,
       procs: mod?.procs ?? new Map(),
+      near: mod?.procs ?? new Map(),
     };
     loadedSlices.push(slice);
     byHeader.set(slice.headerPara, slice);
