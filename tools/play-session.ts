@@ -94,6 +94,7 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   fixAvailable?: boolean;
   /** A paladin's Heal and Cure on the View menu (#380). */
   paladinPowers?: { heal: boolean; cure: boolean; curesLeft: number; party: string[] };
+  weaponControls?: import("./weapon-sets.js").WeaponControls;
   paladinMessage?: string;
   spellPreparation?: SpellPreparationView;
   partyRefusal?: string;
@@ -364,6 +365,7 @@ export class PlaySession {
     const refreshPicker = command === ":presentation" && presentation && frame.classPickerOpen && expected === String(sequence);
     const validPlan = /^:plan (remember|restore|(?:add|remove) [1-9]\d?)$/.test(command) &&
       expected === String(sequence) && Boolean(frame.spellPreparation) && presentation === "enhanced";
+    const validWeapon = expected === String(sequence) && frame.weaponControls && (/^:weapon \d{1,2}$/.test(command) || command === ":fire" && frame.weaponControls.missile && frame.weaponControls.combat || command === ":melee" && frame.weaponControls.melee && frame.weaponControls.combat);
     const validFix = command === ":fix" && expected === String(sequence) && frame.fixAvailable;
     const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
     const validPower = Boolean(power && expected === String(sequence) && frame.paladinPowers &&
@@ -374,7 +376,7 @@ export class PlaySession {
     const validLabel = /^:map-label(?: [\x20-\x7e]{0,40})?$/.test(command) && Boolean(frame.exploration);
     if (command.length > 16 && !validLabel && !validPlan && !validLore) return 400;
     const gameKey = command.startsWith("key ") ? command.slice(4) : command;
-    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validPlan && !validPower && !validLabel && !validLore && getKey(gameKey) === undefined) ||
+    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validWeapon && !validPlan && !validPower && !validLabel && !validLore && getKey(gameKey) === undefined) ||
         (frame.journal && command.toLowerCase() !== "j" && !validTrack && !validLore)) return 400;
     const enableCodeWheel = codeWheel && this.options.codeWheelAvailable &&
       command === "backspace" && expected === String(sequence) &&

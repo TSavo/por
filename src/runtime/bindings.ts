@@ -97,6 +97,8 @@ export const data = resolve({
   /** Pending effect during the native pre-application immunity check. Zero means immune. */
   incomingAffect: { "1.0": 0x6775, "1.3": 0x6817 },
   /** Pointer to the combatant whose turn it is. */
+  /** Sixteen-byte item kind rows: category, hands, weapon dice, range and class mask. */
+  itemKinds: { "1.0": 0x54e0, "1.3": 0x5582 },
   actor: { "1.0": 0x5cf0, "1.3": 0x5d92 },
   /** Damage of the current hit, including modifiers before the combat report. */
   weaponDamage: { "1.0": 0x6776, "1.3": 0x6818 },
@@ -438,6 +440,10 @@ export const code = resolve({
   healCharacter: { "1.0": { slice: 0x18, at: 0x175d }, "1.3": { slice: 0x18, at: 0x175d } },
   /** View's native character stat block, including current HP. */
   redrawSheetStats: { "1.0": { slice: 19, at: 0x607 }, "1.3": { slice: 19, at: 0x608 } },
+  /** Native inventory Ready toggle; selected character is data.actor. */
+  readyItem: { "1.0": { slice: 19, at: 0x14ca }, "1.3": { slice: 19, at: 0x14d0 } },
+  /** Rebuild ready slots and equipment-derived statistics after an inventory change. */
+  rebuildEquipment: { "1.0": { slice: 25, at: 0xbbe }, "1.3": { segment: 0xba, at: 0x1758 } },
   /** True in AL when the item at the far pointer argument is a scroll (its type's class is 11 to 13). */
   isScroll: { "1.0": { slice: 0x16, at: 0x31f6 }, "1.3": { slice: 0x16, at: 0x323d } },
   /** Pick Class reads a race's count, each label, then the selected ID. CX holds the one-based item index. */

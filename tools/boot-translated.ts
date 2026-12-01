@@ -1,5 +1,6 @@
 import { openSpellPlans } from "./spell-plans.js";
 import { openBestiary } from "./bestiary.js";
+import { weaponSets } from "./weapon-sets.js";
 /**
  * Run translated START.EXE from its real entry, and the ECL/DAX loader
  * procedure, against the game files in POR_GAMEDATA. Prints the first
@@ -577,10 +578,12 @@ if (input && saves) {
           automap?.restore(saved?.automap);
           openSpellPlans(m).restore(saved?.enhancements?.spellPlans);
           openBestiary(m).restore(saved?.enhancements?.bestiary);
+          weaponSets(m).restore(saved?.enhancements?.weapons);
         } else {
           saves.save(slot.name, slot.data, journal(), input.tracked(), [...party.values()], automap?.snapshot(), {
             spellPlans: openSpellPlans(m).snapshot(),
             bestiary: openBestiary(m).snapshot(),
+            weapons: weaponSets(m).snapshot(),
           });
           committed = true;
         }
