@@ -41,6 +41,11 @@ export interface CharacterProgress {
    * writes them from the thief level, race and dexterity tables when the thief's level changes.
    */
   thiefSkills?: number[];
+  /**
+   * A cleric's Turn Undead against undead types 1-10 (skeleton to vampire), as the combat routine
+   * (ovl13 116a) reads it: the d20 score needed to turn; 0 or less destroys; 99 cannot.
+   */
+  turnUndead?: number[];
 }
 
 /** The trainer's race limits, as ovl16 2a5e-2b6b tests them. */
@@ -79,6 +84,12 @@ export function characterProgress(cpu: Cpu, member: Character): CharacterProgres
     else classes.push({ name, level, next, ready: free || experience >= next });
   }
   const progress: CharacterProgress = { experience: experience >>> 0, classes };
+  const clericLevel = byte(record.levels + cleric);
+  if (clericLevel > 0 && clericLevel < 128) {
+    const column = clericLevel <= 8 ? clericLevel : clericLevel <= 13 ? 9 : 10;
+    progress.turnUndead = Array.from({ length: 10 }, (_, index) =>
+      cpu.read8(unit.data, data.turnUndead + (index + 1) * 10 + column) << 24 >> 24);
+  }
   if (byte(record.thiefLevel) > 0) progress.thiefSkills = Array.from({ length: 8 }, (_, skill) => byte(record.thiefSkills + skill));
   return progress;
 }

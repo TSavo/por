@@ -52,8 +52,18 @@ thief skills, Turn Undead by undead type, effects with durations, level drain.
 - `verify:character-progress` views all 7 fixture members from Camp: only FINN (thief) gets the line,
   equal to his record bytes. Screenshot docs/screenshots/more-info/view-thief-skills.png.
 
+## Done, part 3: Turn Undead
+
+- ovl13 116a (both builds): column = cleric level 1-8, 9 for 9-13, 10 above; score =
+  table[type * 10 + column] (`data.turnUndead`, 1.0 0x45b, 1.3 0x447, identical bytes); a 1d20 roll
+  >= |score| succeeds; score <= 0 destroys. Undead type is the monster record's +0x76: 1 skeleton,
+  2 zombie, 3 ghoul, 5 wight, 7 wraith, 8 mummy/giant skeleton, 9 spectre/juju zombie, 10 vampire
+  (4 shadow and 6 ghast are only in the table). The line shows the types the game has.
+- `verify:character-progress` checks ELSPETH (3), DORIAN (1), CURATE (4) against the literal table,
+  on the shipped data and on the 1.0 GOG files (POR_GAMEDATA=por-assets/pool); next level and thief
+  lines pass there too.
+
 ## Next steps
 
-- Turn Undead results by undead type for clerics.
 - Active effects with durations only where reliable; level drain.
 - Run the Chrome check on GOG 1.3 (Battleaxe) and in packaged Electron.

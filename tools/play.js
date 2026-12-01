@@ -800,6 +800,10 @@ let paladinSaid = "";
 
 const characterProgressLine = document.querySelector("#character-progress");
 const thiefSkillsLine = document.querySelector("#thief-skills");
+const turnUndeadLine = document.querySelector("#turn-undead");
+// Undead types 1-10 as the game's monsters carry them (record +0x76); 4 and 6 are in the table only.
+const undeadNames = ["Skeleton", "Zombie", "Ghoul", "Shadow", "Wight", "Ghast", "Wraith", "Mummy", "Spectre", "Vampire"];
+const undeadInGame = [0, 1, 2, 4, 6, 7, 8, 9];
 const thiefSkillNames = ["Pick Pockets", "Open Locks", "Traps", "Move Silently", "Hide", "Hear", "Climb", "Read"];
 
 /** Each class's next level on the View sheet, by the trainer's own rule (#398), Enhanced only. */
@@ -813,6 +817,17 @@ function renderCharacterProgress(view) {
   const thief = skills ? `Thief: ${skills.map((value, index) => `${thiefSkillNames[index]} ${value}%`).join("  ")}` : "";
   thiefSkillsLine.hidden = !thief;
   if (thiefSkillsLine.textContent !== thief) thiefSkillsLine.textContent = thief;
+  // A cleric's Turn Undead: the d20 score the game rolls against, as a chance (1 is 100%); 0 or less destroys.
+  const turn = progress?.turnUndead;
+  const turning = turn ? `Turn: ${undeadInGame.map((type) => `${undeadNames[type]} ${turnChance(turn[type])}`).join("  ")}` : "";
+  turnUndeadLine.hidden = !turning;
+  if (turnUndeadLine.textContent !== turning) turnUndeadLine.textContent = turning;
+}
+
+function turnChance(score) {
+  if (score <= 0) return "Destroy";
+  if (score > 20) return "No";
+  return `${(21 - score) * 5}%`;
 }
 
 function characterProgressText({ experience, classes }) {

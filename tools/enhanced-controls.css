@@ -256,13 +256,15 @@
 [data-presentation="enhanced"] #journal::-webkit-scrollbar-track { background: var(--control-dark); }
 
 /* Each class's next level on the View sheet (#398), and a thief's skills: lines of game text on the sheet. */
-[data-presentation="enhanced"] :is(#character-progress, #thief-skills):not([hidden]) {
+[data-presentation="enhanced"] :is(#character-progress, #thief-skills, #turn-undead):not([hidden]) {
   /* The blank row under the sheet's Level and Exp, above AC. */
   position: absolute; z-index: 1; left: 2.5%; right: 2.5%; top: 63.6%; margin: 0;
 }
 /* The thief's line: the blank row above Level and Exp, under the portrait. */
-[data-presentation="enhanced"] #thief-skills:not([hidden]) { top: 56%; }
-[data-presentation="enhanced"] :is(#character-progress, #thief-skills):not([hidden]) {
+[data-presentation="enhanced"] :is(#thief-skills, #turn-undead):not([hidden]) { top: 56%; }
+/* A cleric/thief has both: Turn goes one row higher, under CHA. */
+[data-presentation="enhanced"] #thief-skills:not([hidden]) ~ #turn-undead:not([hidden]) { top: 52.2%; }
+[data-presentation="enhanced"] :is(#character-progress, #thief-skills, #turn-undead):not([hidden]) {
   padding: 0 .1em; color: var(--control-green); background: transparent;
   font: 700 clamp(10px, 1.65cqw, 24px) / 1.4 "Game Web Font", ui-monospace, monospace;
 }

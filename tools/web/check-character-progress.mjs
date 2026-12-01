@@ -5,6 +5,7 @@
 //   - View shows the line for the viewed character, naming each of its classes with the game's
 //     experience for the next level, and "ready to train" exactly when its experience has reached it;
 //   - the sheet's own EXP is the figure the line counts from; the line goes away when View is left;
+//   - a cleric's sheet, and only a cleric's, has a Turn line from the game's table at the cleric's level;
 //   - a thief's sheet, and only a thief's, has a line with the skills the game keeps on the record;
 //   - opening it moves nothing.
 import assert from "node:assert/strict";
@@ -26,6 +27,13 @@ const fixtureFile = new URL("../../qa/fixtures/walk-grishnak-inn/after/H.json", 
 const fixture = JSON.parse(readFileSync(fixtureFile, "utf8"));
 cpSync(fixtureFile, join(saves, "H.json"));
 const log = (line) => console.log(line);
+// The Turn Undead table as the game data holds it: types 1-10 by cleric column 1-10.
+const turnTable = [
+  [10, 7, 4, 1, 1, 0, 0, -1, -1, -1], [13, 10, 7, 1, 1, 0, 0, 0, -1, -1], [16, 13, 10, 4, 1, 1, 0, 0, 0, -1],
+  [19, 16, 13, 7, 4, 1, 1, 0, 0, 0], [20, 19, 16, 10, 7, 4, 1, 1, 0, 0], [99, 20, 19, 13, 10, 7, 4, 1, 1, 0],
+  [99, 99, 20, 16, 13, 10, 7, 4, 1, 1], [99, 99, 99, 20, 16, 13, 10, 7, 4, 1], [99, 99, 99, 99, 20, 16, 13, 10, 7, 1],
+  [99, 99, 99, 99, 99, 20, 16, 13, 10, 4],
+];
 
 async function freePort() {
   const probe = createServer();
@@ -81,12 +89,13 @@ try {
   // A thief's skills: from Camp, each member's sheet in turn. Only thieves get the line, with the
   // percentages the game keeps on the record (+0x77) and tests.
   await page.press("e", /Camp:/);
-  const thieves = {};
+  const thieves = {}, clerics = {};
   for (const [file, value] of Object.entries(fixture.party)) {
     if (!file.endsWith(".SAV")) continue;
     const bytes = Buffer.from(typeof value === "string" ? value : value.data, "base64");
     const name = bytes.subarray(1, 1 + bytes[0]).toString("latin1");
     thieves[name] = bytes[0x9c] > 0 ? [...bytes.subarray(0x77, 0x7f)] : undefined;
+    clerics[name] = bytes[0x96];
   }
   const viewed = new Set();
   for (let views = 0; views < 7; views++) {
@@ -103,6 +112,19 @@ try {
       log(`ok   ${name}: ${line}`);
       if (shots) await chrome.screenshot(join(shots, "view-thief-skills.png"));
     }
+    // Turn Undead: the game's table (ds:0x45b in 1.0, 0x447 in 1.3, the same bytes), undead types
+    // skeleton to vampire by row, the cleric's level column; the line names the types the game has.
+    const level = clerics[name];
+    const column = level <= 8 ? level : level <= 13 ? 9 : 10;
+    const turn = await chrome.evaluate("turnUndeadLine.hidden ? '' : turnUndeadLine.textContent");
+    if (level > 0) {
+      const scores = turnTable.map((row) => row[column - 1]);
+      const shown = [[0, "Skeleton"], [1, "Zombie"], [2, "Ghoul"], [4, "Wight"], [6, "Wraith"], [7, "Mummy"], [8, "Spectre"], [9, "Vampire"]];
+      const chance = (n) => n <= 0 ? "Destroy" : n > 20 ? "No" : `${(21 - n) * 5}%`;
+      assert.equal(turn, `Turn: ${shown.map(([type, label]) => `${label} ${chance(scores[type])}`).join("  ")}`, `${name}'s Turn line (cleric ${level})`);
+      log(`ok   ${name}: ${turn}`);
+      if (shots && level === 4) await chrome.screenshot(join(shots, "view-turn-undead.png"));
+    } else assert.equal(turn, "", `${name} is no cleric`);
     viewed.add(name);
     await page.press("e", /Camp:/);
     await page.press("end");
