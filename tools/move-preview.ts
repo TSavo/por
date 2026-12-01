@@ -13,8 +13,10 @@ import { callOriginal } from "./original-call.js";
  * - the step itself (slice 13 0712) costs 2 half-moves, 3 on a diagonal, and when it costs more than
  *   is left the turn's moves are gone and the combatant stays put.
  * The search asks the native probe from each square, in a copy of memory, so the live game, its dice
- * and its turn are untouched. It reports reachability only: free attacks on leaving an enemy, clouds
- * and anything the step itself may set off are not predicted.
+ * and its turn are untouched. Of routes that leave the same moves, it keeps the one that draws the
+ * fewest free attacks: a step draws one from each enemy next to the combatant before it and not after
+ * it, by the game's own adjacency list (the one slice 13 08b2 compares). What a free attack does,
+ * clouds, and anything else a step may set off are not predicted.
  */
 export interface MovePreviewView {
   cells: [number, number][];
@@ -56,30 +58,50 @@ function reachable(cpu: Cpu, actor: { segment: number; offset: number }, locatio
   const scratch = (query.sp - 0x400) & 0xffff;
   query.sp = (scratch - 0x10) & 0xffff;
   const signed = (value: number) => (value << 24) >> 24;
-  const best = new Map<number, number>([[start[1] * width + start[0], moves]]);
+  const place = (x: number, y: number) => { query.write8(segment.data, location, x); query.write8(segment.data, location + 1, y); };
+  // The enemies next to the combatant standing on (x, y), by the game's own list.
+  const adjacent = new Map<number, number[]>();
+  const enemiesAt = (x: number, y: number) => {
+    const key = y * width + x;
+    let found = adjacent.get(key);
+    if (!found) {
+      place(x, y);
+      const count = callOriginal(query, code.adjacentEnemies, [actor.segment, actor.offset, 1]) & 0xff;
+      found = Array.from({ length: Math.min(count, 32) }, (_, index) => query.read8(segment.data, data.adjacentEnemies + index + 1));
+      adjacent.set(key, found);
+    }
+    return found;
+  };
+  // Per square: the most moves left, then the fewest free attacks drawn on the way.
+  const best = new Map<number, { left: number; drawn: number }>([[start[1] * width + start[0], { left: moves, drawn: 0 }]]);
+  const better = (a: { left: number; drawn: number }, b?: { left: number; drawn: number }) =>
+    !b || a.left > b.left || a.left === b.left && a.drawn < b.drawn;
   const parent = new Map<number, number>();
-  const queue: [number, number, number][] = [[start[0], start[1], moves]];
+  const queue: [number, number, number, number][] = [[start[0], start[1], moves, 0]];
   withFarStatePreserved(() => {
     while (queue.length) {
-      queue.sort((a, b) => b[2] - a[2]);
-      const [x, y, left] = queue.shift()!;
-      if ((best.get(y * width + x) ?? -1) > left || left < 2) continue;
-      query.write8(segment.data, location, x);
-      query.write8(segment.data, location + 1, y);
+      queue.sort((a, b) => b[2] - a[2] || a[3] - b[3]);
+      const [x, y, left, drawn] = queue.shift()!;
+      const known = best.get(y * width + x)!;
+      if (known.left !== left || known.drawn !== drawn || left < 2) continue;
+      const before = enemiesAt(x, y);
       for (let direction = 0; direction < 8; direction++) {
         const step = direction & 1 ? 3 : 2;
         if (step > left) continue;
+        place(x, y);
         callOriginal(query, code.combatStepProbe, [actor.segment, actor.offset, direction, query.ss, scratch, query.ss, scratch + 1]);
         const occupant = query.read8(query.ss, scratch), terrain = query.read8(query.ss, scratch + 1);
         if (occupant || !terrain || query.read8(segment.data, data.terrainCost + terrain * 4) > left) continue;
         const nx = x + signed(query.read8(segment.data, data.stepDeltaX + direction));
         const ny = y + signed(query.read8(segment.data, data.stepDeltaY + direction));
         if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+        const after = enemiesAt(nx, ny);
+        const reached = { left: left - step, drawn: drawn + before.filter((enemy) => !after.includes(enemy)).length };
         const key = ny * width + nx;
-        if ((best.get(key) ?? -1) >= left - step) continue;
-        best.set(key, left - step);
+        if (!better(reached, best.get(key))) continue;
+        best.set(key, reached);
         parent.set(key, y * width + x);
-        queue.push([nx, ny, left - step]);
+        queue.push([nx, ny, reached.left, reached.drawn]);
       }
     }
   });

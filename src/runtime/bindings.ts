@@ -65,6 +65,8 @@ export const data = resolve({
   spellAimY: { "1.0": 0x6cae, "1.3": 0x6dba },
   /** A battlefield terrain's cost to enter, every 4 bytes by terrain (1.0 ovl08 0c4a and slice 32 0dde). */
   terrainCost: { "1.0": 0x2758, "1.3": 0x2744 },
+  /** The list `code.adjacentEnemies` fills, from index 1. */
+  adjacentEnemies: { "1.0": 0x6cd7, "1.3": 0x6de4 },
   /** A combat step's change of column and row by direction 0-7 (north, then clockwise), signed bytes. */
   stepDeltaX: { "1.0": 0x274a, "1.3": 0x2736 },
   stepDeltaY: { "1.0": 0x2753, "1.3": 0x273f },
@@ -494,6 +496,12 @@ export const code = resolve({
   bandageDying: { "1.0": { slice: 8, at: 0xfe9 }, "1.3": { slice: 8, at: 0xfff } },
   /** What Done's Bandage, Quit and Guard run after their choice: the combatant's turn ends. (combatant far). */
   endCombatTurn: { "1.0": { slice: 25, at: 0x266d }, "1.3": { segment: 0xba, at: 0x31d7 } },
+  /**
+   * The enemies next to a combatant: (combatant far, 1) gives their count in AL and their combat
+   * indexes at `data.adjacentEnemies` + 1 onward. The step's free attacks (slice 13 08b2) compare this
+   * list before and after the step.
+   */
+  adjacentEnemies: { "1.0": { slice: 25, at: 0x246d }, "1.3": { segment: 0xba, at: 0x2fd3 } },
   /** A combatant's own Move loop: the combatant's far pointer at bp+0xa (#408). */
   combatMoveLoop: { "1.0": { slice: 8, at: 0x9c3, end: 0xd30 }, "1.3": { slice: 8, at: 0x9df, end: 0xd45 } },
   /**
