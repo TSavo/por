@@ -25,6 +25,8 @@ export function installQuickBandage(cpu: Cpu): void {
   const original = slice?.procs.get(where.at);
   if (!slice || !original || (original as { bandage?: boolean }).bandage) return;
   const wrapped = Object.assign((m: Cpu) => {
+    // POR_TRACE_BANDAGE=2: the party's status/hit points at each computer-run turn.
+    if (process.env.POR_TRACE_BANDAGE === "2") console.error(`POR_BANDAGE_STATUS ${combatants(m).filter((who) => m.read8(who.segment, (who.offset + team) & 0xffff) === 0).map((who) => `${nameOf(m, who)}=${m.read8(who.segment, (who.offset + status) & 0xffff)}/${m.read8(who.segment, (who.offset + 0x11b) & 0xffff)}`).join(" ")}`);
     if (m !== cpu || !enabled || !quickBandage(m)) return original(m);
     m.retf(4);
   }, { bandage: true });
@@ -38,10 +40,35 @@ function quickBandage(m: Cpu): boolean {
   const field = (at: number) => m.read8(actor.segment, (actor.offset + at) & 0xffff);
   if (m.read8(segment.data, data.gameState) !== 5 || field(team) !== 0 || !field(quick) || field(status) !== 0) return false;
   if (!(callOriginal(m, code.bandageDying, [0]) & 0xff)) return false;
+  const dying = combatants(m).filter((member) => m.read8(member.segment, (member.offset + status) & 0xffff) === 5);
   callOriginal(m, code.bandageDying, [1]);
+  // Who the game's own Bandage took: the dying member it left at status 4.
+  const bandaged = dying.find((member) => m.read8(member.segment, (member.offset + status) & 0xffff) === 4);
+  const name = bandaged ? nameOf(m, bandaged) : "";
   callOriginal(m, code.endCombatTurn, [actor.segment, actor.offset]);
-  if (process.env.POR_TRACE_BANDAGE === "1") console.error("POR_QUICK_BANDAGE");
+  if (process.env.POR_TRACE_BANDAGE) console.error(`POR_QUICK_BANDAGE ${name}`);
   // The game's Bandage says nothing on Quick, so the engine notes it for checks (the page ignores the line).
-  engineHost().print(`POR_QUICK_BANDAGE ${actor.segment.toString(16)}:${actor.offset.toString(16)}`);
+  engineHost().print(`POR_QUICK_BANDAGE ${actor.segment.toString(16)}:${actor.offset.toString(16)} ${name}`);
   return true;
+}
+
+/** A character's name as the record holds it (a length byte, then the letters). */
+function nameOf(m: Cpu, who: { segment: number; offset: number }): string {
+  const length = Math.min(m.read8(who.segment, who.offset), 15);
+  let name = "";
+  for (let i = 1; i <= length; i++) name += String.fromCharCode(m.read8(who.segment, (who.offset + i) & 0xffff));
+  return name;
+}
+
+/** Everyone on the list Bandage walks (ds:combatRoster, linked through +0x104): in a fight, monsters too. */
+function combatants(m: Cpu): { segment: number; offset: number }[] {
+  const list: { segment: number; offset: number }[] = [];
+  let at = { segment: segment.data, offset: data.combatRoster };
+  for (let count = 0; count < 80; count++) {
+    const next = { offset: m.read16(at.segment, at.offset), segment: m.read16(at.segment, (at.offset + 2) & 0xffff) };
+    if (!next.segment && !next.offset) break;
+    list.push(next);
+    at = { segment: next.segment, offset: (next.offset + 0x104) & 0xffff };
+  }
+  return list;
 }
