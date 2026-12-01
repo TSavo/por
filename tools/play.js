@@ -137,6 +137,7 @@ let paintedNarrationCue;
 let pendingNarrationKey;
 let narrationKey;
 const narratedViews = new WeakMap();
+const narratedClassResponses = new WeakSet();
 let narrationHeldClip;
 const narratedScenes = new Set();
 let state = { sequence: -1 };
@@ -982,12 +983,26 @@ function presentPartyGuide(view) {
   narrationQueue.push({ ...line, queuedNarration: true, cue: paintedNarrationCue, log });
 }
 
+// A power or Add attempt returns its response on just the action frame. A redraw,
+// including an F10 switch, must not make that same response speak again.
+function presentClassResponse(view) {
+  const caption = view.paladinMessage ?? view.partyRefusal;
+  if (!caption || narratedClassResponses.has(view)) return;
+  const line = voiceManifest.lines.find(line => line.classResponse && caption.endsWith(line.classResponse));
+  if (!line) return;
+  narratedClassResponses.add(view);
+  if (!enhanced || audioPreferences.muted || !audioPreferences.master || !audioPreferences.narration) return;
+  const log = logNarrationQueued({ id: view.sequence, unitId: line.id, asset: line.file }, null, caption);
+  narrationQueue.push({ ...line, queuedNarration: true, cue: paintedNarrationCue, log });
+}
+
 function presentNarration(view, expectedArt) {
   paintedNarrationView = view;
   // The same native picture can arrive at a new sequence after an ignored key.
   paintedNarrationCue = { frame: view.frame, artwork: shownArtwork };
   retireUnstartedNarration();
   presentPartyGuide(view);
+  presentClassResponse(view);
   if (view.narrations?.length && !narratedViews.has(view)) {
     const entries = [];
     narratedViews.set(view, entries);

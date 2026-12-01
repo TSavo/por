@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 interface VoiceLine { id: string; type: "dialogue" | "narration"; speaker: string; subtitle: string;
-  file: string; match?: string; scene?: string; menu?: "party-setup"; timing?: { startMs: number; endMs: number }; status: string }
+  file: string; classResponse?: string; match?: string; scene?: string; menu?: "party-setup"; timing?: { startMs: number; endMs: number }; status: string }
 const manifest = JSON.parse(readFileSync(new URL("../src/audio/voices.json", import.meta.url), "utf8")) as
   { enhancedOnly: boolean; lines: VoiceLine[]; casting: { speaker: string }[] };
 const inventory = JSON.parse(readFileSync(new URL("../src/audio/voice-inventory.json", import.meta.url), "utf8")) as {
@@ -52,7 +52,7 @@ for (const line of manifest.lines) {
   assert(line.id.startsWith("por."));
   assert(speakers.has(line.speaker), `missing casting entry for ${line.speaker}`);
   assert(line.subtitle.trim());
-  assert(line.match || line.scene || line.menu === "party-setup", `${line.id} needs a runtime trigger`);
+  assert(line.match || line.scene || line.menu === "party-setup" || line.classResponse?.trim(), `${line.id} needs a runtime trigger`);
   if (line.timing) assert(line.timing.endMs > line.timing.startMs);
   const path = resolve(directory, line.file);
   assert(existsSync(path), `missing voice asset ${path}`);
@@ -61,6 +61,23 @@ for (const line of manifest.lines) {
   const isMp3 = audio.subarray(0, 3).toString("ascii") === "ID3" ||
     (audio[0] === 0xff && (audio[1]! & 0xe0) === 0xe0);
   assert(isWav || isMp3, `${line.id} has no valid WAV/MP3 signature`);
+}
+// All outcomes from Heal, Cure and Add need an unambiguous recording. Use an
+// arbitrary player-entered name, including a space, for substitution cases.
+for (const [caption, expected] of [
+  ["BRAVE OAK feels better.", "healed"],
+  ["BRAVE OAK is unaffected.", "unaffected"],
+  ["BRAVE OAK is not diseased.", "healthy"],
+  ["BRAVE OAK is cured of disease.", "cured"],
+  ["Paladins do not join with evil scum.", "refuse-evil-party"],
+  ["BRAVE OAK will tolerate no evil!", "refuse-evil-member"],
+  ["Too many rangers in party.", "ranger-limit"],
+] as const) {
+  const matching = manifest.lines.filter(line => line.classResponse && caption.endsWith(line.classResponse));
+  assert.deepEqual(matching.map(line => line.id), [`por.voice.class-${expected}`]);
+  const line = matching[0]!;
+  assert.equal(line.status, "recorded");
+  assert.equal(readFileSync(resolve(directory, line.file.replace(/\.mp3$/, ".txt")), "utf8").trim(), line.subtitle);
 }
 assert.equal(inventory.enhancedOnly, true);
 assert.equal(inventory.lineCount, inventory.lines.length);

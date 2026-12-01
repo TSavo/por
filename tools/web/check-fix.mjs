@@ -97,6 +97,20 @@ if (process.env.POR_PALADIN_PAGE) {
     await chrome.evaluate(`[...document.querySelectorAll("#paladin-powers button")].find(b => b.textContent === "CAELUM").click()`);
     await chrome.until("the Heal's answer", `/CAELUM feels better/.test(document.querySelector("#paladin-powers").textContent)`, 30);
     assert.equal(await chrome.evaluate(`[...document.querySelectorAll("#paladin-powers button")].find(b => b.textContent === "Heal").disabled`), true, "Heal is spent for the day");
+    // Require a real, completed media element for each outcome. Repainting the
+    // same action must leave a single playback entry and preserve the actor's name.
+    const hear = async (outcome, caption) => {
+      const entries = `porNarrationPlayback().lines.filter(line => line.unitId === ${JSON.stringify("por.voice.class-" + outcome)})`;
+      await chrome.until(`completed ${outcome} narration`, `${entries}.some(line => line.outcome === "ended" && line.position > 0)`, 30);
+      await chrome.evaluate("showScreen().then(() => true)");
+      assert.deepEqual(await chrome.evaluate(`${entries}.map(line => line.caption)`), [caption]);
+    };
+    await hear("healed", "CAELUM feels better.");
+    for (const [outcome, caption] of [["cured", "CAELUM is cured of disease."], ["healthy", "CAELUM is not diseased."]]) {
+      await chrome.evaluate(`[...document.querySelectorAll("#paladin-powers button")].find(b => b.textContent.startsWith("Cure")).click()`);
+      await chrome.evaluate(`[...document.querySelectorAll("#paladin-powers button")].find(b => b.textContent === "CAELUM").click()`);
+      await hear(outcome, caption);
+    }
   });
   process.exit(0);
 }
