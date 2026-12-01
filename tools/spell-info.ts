@@ -1,3 +1,4 @@
+import { spellDescriptions } from "./spell-descriptions.js";
 import { nativeFrame } from "./native-stack.js";
 import type { Cpu } from "../src/cpu/machine.js";
 import { code, data, segment } from "../src/runtime/bindings.js";
@@ -6,6 +7,7 @@ import type { Character } from "./original-call.js";
 export interface SpellInfo {
   id: number;
   name: string;
+  description: string;
   castingClass: number;
   level: number;
   rangeFixed: number;
@@ -30,7 +32,7 @@ export function spellInfo(cpu: Cpu, id: number): SpellInfo | undefined {
   const itemNames = ["Potion of Speed", "Keoghtom’s Ointment", "Giant Strength", "Javelin of Lightning", "Wand of Paralyzation", "Potion of Healing", "Dust of Disappearance", "Fireball", "Wand of Magic Missiles", "No spell effect", "Manual of Bodily Health"];
   const name = id <= 56 ? Array.from({ length: Math.min(40, cpu.read8(segment.data, nameAt)) },
     (_, index) => String.fromCharCode(cpu.read8(segment.data, nameAt + index + 1))).join("") : itemNames[id-57]!;
-  return { id, name, castingClass: field(0), level: field(1), rangeFixed: field(2), rangePerLevel: field(3),
+  return { id, name, description: spellDescriptions[id-1]!, castingClass: field(0), level: field(1), rangeFixed: field(2), rangePerLevel: field(3),
     durationFixed: field(4), durationPerLevel: field(5), area: field(6), target: field(7),
     savingThrow: field(8) !== 0, saveColumn: field(9), effect: field(10), when: field(11), castingTime: field(12) };
 }
