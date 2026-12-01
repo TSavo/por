@@ -783,6 +783,37 @@ document.querySelector("#spell-preview-cells").addEventListener("click", (event)
   const square = squareAt(event);
   if (square) void walkTo(square);
 });
+// Go to (#408), from the keyboard: G at Move puts a cursor on the battlefield; the step keys move it
+// over the squares in view, Enter walks to it as a click would, and Escape or G puts it away. While it
+// is out, those keys move the cursor and never reach the game.
+let moveCursor;
+const cursorSteps = { ArrowUp: [0, -1], PageUp: [1, -1], ArrowRight: [1, 0], PageDown: [1, 1], ArrowDown: [0, 1], End: [-1, 1], ArrowLeft: [-1, 0], Home: [-1, -1] };
+const moveReachable = (square) => Boolean(square && state.movePreview?.cells.some(([x, y]) => x === square[0] && y === square[1]));
+window.addEventListener("keydown", (event) => {
+  const preview = enhanced && !walking && !spellPreviewCanvas.hidden && state.movePreview;
+  if (!preview) { moveCursor = undefined; return; }
+  if (event.ctrlKey || event.metaKey || event.altKey || event.key === "F10") return;
+  if (!moveCursor) {
+    if (event.key.toLowerCase() !== "g") return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    moveCursor = [...preview.from];
+    renderSpellInformation(state);
+    return;
+  }
+  event.preventDefault(); event.stopImmediatePropagation();
+  const step = cursorSteps[event.key];
+  if (step) {
+    const [ox, oy] = preview.viewportOrigin;
+    const x = Math.min(ox + 6, Math.max(ox, moveCursor[0] + step[0])), y = Math.min(oy + 6, Math.max(oy, moveCursor[1] + step[1]));
+    moveCursor = [x, y];
+  } else if (event.key === "Enter" || event.key === " ") {
+    const target = moveCursor;
+    if (!moveReachable(target)) return;
+    moveCursor = undefined;
+    void walkTo(target);
+  } else if (event.key === "Escape" || event.key.toLowerCase() === "g") moveCursor = undefined;
+  renderSpellInformation(state);
+}, true);
 const spellPreviewCanvas = document.querySelector("#spell-preview-cells");
 const diceText = ([count, size, bonus]) => `${count}d${size}${bonus > 0 ? `+${bonus}` : bonus < 0 ? bonus : ""}`;
 /** One line in the game's words: what any item of this kind does, then a bonus only once identified. */
@@ -839,6 +870,7 @@ function renderSpellInformation(view) {
   // A combatant's Move (#408): the squares the game's step rules let it reach this turn.
   const moving = enhanced && !state.journal && !view.journal && !info && view.movePreview;
   spellPreviewCanvas.classList.toggle("move-destinations", Boolean(moving));
+  if (!moving) moveCursor = undefined;
   if (moving) {
     spellPreviewCanvas.hidden = false;
     const context = spellPreviewCanvas.getContext("2d");
@@ -858,7 +890,18 @@ function renderSpellInformation(view) {
     spellInformationId = undefined;
     spellInfoPage.hidden = true;
     spellInfoToggle.hidden = true;
-    spellSummary.textContent = `Reachable this turn: ${moving.cells.length} squares · Select one to walk there step by step · Leaving an enemy still draws its free attack`;
+    if (moveCursor) {
+      const left = (moveCursor[0]-ox)*24, top = (moveCursor[1]-oy)*24;
+      context.lineWidth = 2;
+      context.strokeStyle = moveReachable(moveCursor) ? "rgba(255,240,140,1)" : "rgba(235,120,90,.95)";
+      context.strokeRect(left+1.5,top+1.5,21,21);
+      context.lineWidth = 1;
+      spellSummary.textContent = moveReachable(moveCursor)
+        ? "Go to: the step keys choose a square · Enter walks there step by step · Escape returns"
+        : "Go to: that square cannot be reached this turn · the step keys choose another · Escape returns";
+      return;
+    }
+    spellSummary.textContent = `Reachable this turn: ${moving.cells.length} squares · Select one, or G to choose with the keys, to walk there step by step · Leaving an enemy still draws its free attack`;
     return;
   }
   const equipment = enhanced && !state.journal && !view.journal && !info && view.equipmentInformation;

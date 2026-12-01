@@ -44,5 +44,14 @@
   the step. The search asks that list in its memory copy for each square and, between routes leaving
   the same moves, keeps the one that leaves fewer enemies' reach. Reachability is unchanged.
 
+## Go to from the keyboard (2026-12-01)
+- G at Move (Enhanced, preview shown) puts a cursor on the combatant's square. The step keys (arrows,
+  Home, End, PageUp, PageDown) move it over the 7 by 7 squares in view; they are caught before the
+  game sees them. Enter walks to the cursor exactly as a click does (same route, same checks); an
+  unreachable square says so and stays. Escape or G puts the cursor away. The cursor goes when the
+  preview does.
+- The Chrome check walks two steps with G, the keys and Enter (no key reaches the game until Enter,
+  then one per step), then the click walk as before.
+
 ## Next steps
-- Keyboard selection of a destination.
+- Scroll the cursor past the battlefield's edge (the game's view only shows 7 by 7 squares).
