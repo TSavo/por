@@ -878,11 +878,20 @@ function renderCharacterProgress(view) {
   const turning = turn ? `Turn: ${undeadInGame.map((type) => `${undeadNames[type]} ${turnChance(turn[type])}`).join("  ")}` : "";
   turnUndeadLine.hidden = !turning;
   if (turnUndeadLine.textContent !== turning) turnUndeadLine.textContent = turning;
-  // Active effects the game's spell and item tables name; "lasting" when the game never ends it.
+  // Active effects the game's spell and item tables name, with the game minutes left, or "lasting"
+  // when the game never ends it.
   const effects = progress?.effects;
-  const affected = effects ? `Effects: ${effects.map(({ name, lasting }) => lasting ? `${name} (lasting)` : name).join(", ")}` : "";
+  const affected = effects ? `Effects: ${effects.map(({ name, lasting, minutes }) => lasting ? `${name} (lasting)` : minutes ? `${name} (${durationText(minutes)})` : name).join(", ")}` : "";
   effectsLine.hidden = !affected;
   if (effectsLine.textContent !== affected) effectsLine.textContent = affected;
+}
+
+/** Game minutes as the sheet shows them: "6 min", "2 h 10 min", "3 days". */
+function durationText(minutes) {
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 1440) return minutes % 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes / 60} h`;
+  const days = Math.floor(minutes / 1440), hours = Math.floor((minutes % 1440) / 60);
+  return `${days} day${days > 1 ? "s" : ""}${hours ? ` ${hours} h` : ""}`;
 }
 
 // A character's record (#399): kills and damage counted from the game's own damage routine.

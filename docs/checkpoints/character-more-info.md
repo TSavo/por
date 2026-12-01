@@ -73,9 +73,16 @@ thief skills, Turn Undead by undead type, effects with durations, level drain.
   on game/ and the 1.0 files. Chrome check: no fixture sheet shows a line (only innate effects);
   docs/screenshots/more-info/view-effects-placement.png shows the line's place with sample text.
 
+## Done, part 5: effect durations
+
+- The unit is the game minute: slice 20 proc 0000 (time advance, args amount and unit) multiplies by
+  the table at ds:0x363a ([10, 10, 6, 24, 30, ...], so unit 2 is 10 minutes, unit 3 an hour, unit 4
+  a day) and takes each step off every effect node's time word. The sheet shows the minutes left
+  ("Bless (6 min)", "2 h 10 min", "3 days"), the longest when a name appears twice; time 0 stays
+  "lasting". The unit test checks Bless at 6 minutes.
+
 ## Next steps
 
-- Confirm the effect time unit (find where the clock decrements it) before showing durations.
 - Level drain display.
 
 - Run the Chrome check on GOG 1.3 (Battleaxe) and in packaged Electron.

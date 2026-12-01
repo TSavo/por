@@ -50,9 +50,11 @@ export interface CharacterProgress {
   /**
    * The character's active effects that a spell or item of this game names (spell table byte 10):
    * the record's list at +0x7f, nodes of type, time (word), data, flag, next (far). A time of 0 never
-   * runs out. Effects no spell names (the game's own markers and timers) are left out.
+   * runs out; otherwise it counts the game's minutes left (slice 20 proc 0000 advances time in units
+   * of 1, 10, 60 and 1440 minutes by the table at ds:0x363a and takes them off each node's time).
+   * Effects no spell names (the game's own markers and timers) are left out.
    */
-  effects?: { name: string; lasting: boolean }[];
+  effects?: { name: string; lasting: boolean; minutes?: number }[];
 }
 
 /** The trainer's race limits, as ovl16 2a5e-2b6b tests them. */
@@ -113,18 +115,21 @@ function effectNames(cpu: Cpu): Map<number, string> {
   return names;
 }
 
-function activeEffects(cpu: Cpu, member: Character): { name: string; lasting: boolean }[] {
+function activeEffects(cpu: Cpu, member: Character): { name: string; lasting: boolean; minutes?: number }[] {
   const names = effectNames(cpu);
-  const found = new Map<string, boolean>();
+  const found = new Map<string, number>(); // minutes left; 0 never runs out
   let segment = member.segment, at = (member.offset + 0x7f) & 0xffff;
   for (let count = 0; count < 64; count++) {
     const offset = cpu.read16(segment, at), next = cpu.read16(segment, (at + 2) & 0xffff);
     if (!offset && !next) break;
     segment = next;
     const name = names.get(cpu.read8(segment, offset));
-    const lasting = cpu.read16(segment, (offset + 1) & 0xffff) === 0;
-    if (name) found.set(name, (found.get(name) ?? false) || lasting);
+    const time = cpu.read16(segment, (offset + 1) & 0xffff);
+    if (name) {
+      const before = found.get(name);
+      found.set(name, before === undefined ? time : before === 0 || time === 0 ? 0 : Math.max(before, time));
+    }
     at = (offset + 5) & 0xffff;
   }
-  return [...found].map(([name, lasting]) => ({ name, lasting }));
+  return [...found].map(([name, time]) => time === 0 ? { name, lasting: true } : { name, lasting: false, minutes: time });
 }
