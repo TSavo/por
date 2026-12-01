@@ -18,9 +18,10 @@ const shots = args.includes("--shots") ? resolve(args[args.indexOf("--shots") + 
 if (shots) mkdirSync(shots, { recursive: true });
 const chromePath = process.env.POR_CHROME ?? "/usr/bin/google-chrome";
 process.env.POR_TRACE_STATISTICS = "1";
-// The route was recorded before Quick-mode bandaging (#403), which changes what Quick members do in
+// The route was recorded before Quick-mode bandaging and AI routing (#403), which change what computer turns do in
 // Enhanced; replaying it with bandaging on plays a different fight.
 process.env.POR_QUICK_BANDAGE = "off";
+process.env.POR_AI_ROUTING = "off";
 const fixture = resolve("qa/fixtures/walk-kobold-king");
 const directory = mkdtempSync(join(tmpdir(), "por-character-record-"));
 const saves = join(directory, "saves");

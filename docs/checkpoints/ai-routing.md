@@ -1,0 +1,29 @@
+# Routing for computer-run combatants (#403, second part)
+
+## The game's pieces (1.3; first release in brackets)
+- The AI step, slice 9 07f2 (07e8), `(combatant far)`: with a locked target (combat +0x14 clear) it asks
+  slice 13 263d (261b), `(actor far, target far)` → AL direction 0-7, which way the target lies.
+- It then tries five directions around that one, in the order of the table at ds:0x2ae, row combat
+  +0x15 (row 1: straight, left, two left, right, two right), through slice 9 0675: the step probe
+  (slice 31 0cb9 / slice 32 0cb9) and the terrain cost against the moves left.
+- Turning back counts in ds:0x443d (last direction ds:0x443c): the second time it drops its target,
+  the third ends its moves. Behind a wall that is how a turn is wasted.
+- The step probe reads the terrain at `data.combatArena` (+7, 50 by 25) and who stands where at
+  `data.combatOccupancy` (ds:0x60db; 0x6039); footprints come from ds:0x2844 (size 4 is 2 by 2).
+
+## Enhanced seam
+- `tools/ai-routing.ts` wraps slice 13 263d, only for the call that returns into the AI step
+  (`code.aiStepFacingReturn`). It answers with the first step of the cheapest route (2 half-moves, 3 on
+  a diagonal) to a square next to the target, from the game's own probe in a copy of memory
+  (`tools/combat-step-query.ts`, shared with the Move preview). The edge, walls (cost 255), terrain
+  0x1e and other combatants block. Row 1 is set so the chosen way is tried first.
+- No route: the game's own direction. Classic, or `POR_AI_ROUTING=off`: the game's own.
+- `POR_TRACE_ROUTE=1` prints `POR_AI_ROUTE`; `=2` also a map around the route.
+
+## Checks
+- `npm run verify:ai-routing`: hand-built arenas on both releases (U-shaped wall, closed room, crowd,
+  a one-square gap a 2 by 2 creature cannot take); asking never changes memory.
+
+## Next steps
+- Unreachable locked target: pick another reachable enemy (the issue's "alternative").
+- Clouds: route around Stinking Cloud squares.
