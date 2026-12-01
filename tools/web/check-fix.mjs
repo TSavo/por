@@ -97,6 +97,13 @@ if (process.env.POR_SPELL_PLAN_PAGE) {
       const geometry = await chrome.evaluate("(() => { const game = document.querySelector('#play').getBoundingClientRect(); const panel = spellPreparationPanel.getBoundingClientRect(); return {left:(panel.left-game.left)/game.width,top:(panel.top-game.top)/game.height,bottom:(panel.bottom-game.top)/game.height}; })()");
       assert.ok(geometry.left >= .42 && geometry.top >= .039 && geometry.top < .06 && geometry.bottom <= .645,
         "expanded plan stays inside the native upper right pane: " + JSON.stringify(geometry));
+      await chrome.until("preparation overflow cue matches scrollable rows", "(() => { const area=document.querySelector('#spell-plan-content'); const overflow=area.scrollHeight > area.clientHeight + 1; return document.querySelector('#spell-plan-more').hidden === !overflow; })()");
+      const lowerRows = await chrome.evaluate("(() => { const area=document.querySelector('#spell-plan-content'); area.scrollTop=area.scrollHeight; return area.scrollTop; })()");
+      if (lowerRows > 0) {
+        await chrome.until("More cue clears at the last spell", "document.querySelector('#spell-plan-more').hidden");
+        await chrome.evaluate("document.querySelector('#spell-plan-content').scrollTop=0");
+        await chrome.until("More cue shows earlier rows", "!document.querySelector('#spell-plan-more').hidden");
+      }
       const preparation = await chrome.evaluate("state.spellPreparation");
       const rendered = await chrome.evaluate("[...document.querySelectorAll('#spell-plan-content tr[data-spell-id]')].map(row=>({id:Number(row.dataset.spellId),ready:Number(row.cells[1].textContent),queued:Number(row.cells[2].textContent),usual:Number(row.cells[3].textContent)}))");
       assert.deepEqual(rendered.toSorted((a,b)=>a.id-b.id), preparation.spells.map(({id,ready,queued,usual})=>({id,ready,queued,usual})).toSorted((a,b)=>a.id-b.id));
