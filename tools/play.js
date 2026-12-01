@@ -917,12 +917,15 @@ function renderSpellInformation(view) {
     const context = spellPreviewCanvas.getContext("2d");
     context.clearRect(0,0,176,176);
     const [ox,oy] = moving.viewportOrigin;
+    // A square in a cloud is tinted the cloud's own sickly yellow instead, and routes keep out of clouds.
+    const clouded = new Set((moving.clouds ?? []).map(([x, y]) => `${x},${y}`));
     for (const [x,y] of moving.cells) {
       const left=(x-ox)*24, top=(y-oy)*24;
       // The battlefield shows 7 by 7 squares; the canvas's last few pixels are the frame.
       if (left < 0 || top < 0 || left >= 168 || top >= 168) continue;
-      context.fillStyle="rgba(120,220,150,.16)";
-      context.strokeStyle="rgba(150,235,170,.75)";
+      const cloud = clouded.has(`${x},${y}`);
+      context.fillStyle = cloud ? "rgba(210,200,80,.2)" : "rgba(120,220,150,.16)";
+      context.strokeStyle = cloud ? "rgba(230,215,90,.8)" : "rgba(150,235,170,.75)";
       context.fillRect(left,top,24,24);
       context.strokeRect(left+.5,top+.5,23,23);
     }
@@ -947,7 +950,8 @@ function renderSpellInformation(view) {
         : `Go to: ${where}that square cannot be reached this turn · the step keys choose another · Escape returns`;
       return;
     }
-    spellSummary.textContent = `Reachable this turn: ${moving.cells.length} squares · Select one, or G to choose with the keys, to walk there step by step · Leaving an enemy still draws its free attack`;
+    const fog = clouded.size ? ` · ${clouded.size} in a cloud, marked yellow; routes keep out of clouds where they can` : "";
+    spellSummary.textContent = `Reachable this turn: ${moving.cells.length} squares${fog} · Select one, or G to choose with the keys, to walk there step by step · Leaving an enemy still draws its free attack`;
     return;
   }
   const equipment = enhanced && !state.journal && !view.journal && !info && view.equipmentInformation;

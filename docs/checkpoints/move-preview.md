@@ -66,6 +66,19 @@
   (22,12, 1 west), sees no key reach the game, and Enter walks there. Screenshot
   combat-move-beyond-view.png.
 
+## Clouds (2026-12-01)
+- Plan: Stinking Cloud writes terrain 0x1e into the arena (visible on the battlefield). The search marks
+  reachable cloud squares (the probe's terrain under the footprint) unless the combatant has one of the
+  effects the game's AI step lets cross clouds (`cloudProtection` in tools/ai-routing.ts). Between
+  routes that leave the same moves, the one entering fewer cloud squares wins, before the fewer free
+  attacks rule. Reachability is unchanged.
+- Page: cloud squares are tinted yellow, and the line adds "N in a cloud, marked yellow; routes keep out
+  of clouds where they can".
+- Check: `tools/verify-move-clouds.ts` (hand-built arena, the game's own probe; shipped data, 1.3 and
+  1.0): the cloud square is reachable and marked, an equal-cost route avoids it, a cheaper route
+  through it is kept, memory untouched. Red without the tie-break, green with it.
+
 ## Next steps
+- A cloud in a real fight in Chrome (needs a fixture where Stinking Cloud has been cast).
 - Packaged: `tools/web/check-packaged-features.mjs` shows the reachable squares in the staged Linux app
   (qa/electron-features-*). Following a route there is not checked yet.

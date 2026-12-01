@@ -26,7 +26,8 @@ export function setAiRouting(on: boolean): void { enabled = on; }
  * Terrain 0x1e is a cloud: Stinking Cloud writes it into the arena (slice 22 1ea9). The AI step will not
  * enter it (slice 9 0675) unless the combatant has one of these effects, so a route goes around it too.
  */
-const cloud = 0x1e, cloudProtection = [0x20, 0x1e, 0x6f, 0x7d], impassable = 0xff;
+export const cloud = 0x1e, cloudProtection = [0x20, 0x1e, 0x6f, 0x7d];
+const impassable = 0xff;
 
 export function installAiRouting(cpu: Cpu): void {
   const where = code.aiFacing as Where & { slice: number };
