@@ -801,6 +801,7 @@ let paladinSaid = "";
 const characterProgressLine = document.querySelector("#character-progress");
 const thiefSkillsLine = document.querySelector("#thief-skills");
 const turnUndeadLine = document.querySelector("#turn-undead");
+const effectsLine = document.querySelector("#character-effects");
 // Undead types 1-10 as the game's monsters carry them (record +0x76); 4 and 6 are in the table only.
 const undeadNames = ["Skeleton", "Zombie", "Ghoul", "Shadow", "Wight", "Ghast", "Wraith", "Mummy", "Spectre", "Vampire"];
 const undeadInGame = [0, 1, 2, 4, 6, 7, 8, 9];
@@ -822,6 +823,11 @@ function renderCharacterProgress(view) {
   const turning = turn ? `Turn: ${undeadInGame.map((type) => `${undeadNames[type]} ${turnChance(turn[type])}`).join("  ")}` : "";
   turnUndeadLine.hidden = !turning;
   if (turnUndeadLine.textContent !== turning) turnUndeadLine.textContent = turning;
+  // Active effects the game's spell and item tables name; "lasting" when the game never ends it.
+  const effects = progress?.effects;
+  const affected = effects ? `Effects: ${effects.map(({ name, lasting }) => lasting ? `${name} (lasting)` : name).join(", ")}` : "";
+  effectsLine.hidden = !affected;
+  if (effectsLine.textContent !== affected) effectsLine.textContent = affected;
 }
 
 function turnChance(score) {

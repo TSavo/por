@@ -98,6 +98,7 @@ try {
     clerics[name] = bytes[0x96];
   }
   const viewed = new Set();
+  const effectLines = {};
   for (let views = 0; views < 7; views++) {
     await page.press("v", /VIEW:/i);
     await chrome.until("the progress line", "!characterProgressLine.hidden", 10);
@@ -125,12 +126,23 @@ try {
       log(`ok   ${name}: ${turn}`);
       if (shots && level === 4) await chrome.screenshot(join(shots, "view-turn-undead.png"));
     } else assert.equal(turn, "", `${name} is no cleric`);
+    const effects = await chrome.evaluate("effectsLine.hidden ? '' : effectsLine.textContent");
+    effectLines[name] = effects;
     viewed.add(name);
     await page.press("e", /Camp:/);
     await page.press("end");
   }
   assert.ok(Object.entries(thieves).some(([name, skills]) => skills && viewed.has(name)), "a thief's sheet was seen");
   log(`ok   only thieves show the thief line (${viewed.size} sheets)`);
+  // The fixture's elves carry only innate effects no spell names, so no sheet has an Effects line.
+  assert.deepEqual(Object.values(effectLines).filter(Boolean), [], "only effects the game's tables name");
+  if (shots) {
+    // Where the line sits, shown with the text a blessed, protected character would get.
+    await page.press("v", /VIEW:/i);
+    await chrome.evaluate(`effectsLine.hidden = false; effectsLine.textContent = "Effects: Protection From Evil (lasting), Bless"`);
+    await chrome.screenshot(join(shots, "view-effects-placement.png"));
+    await page.press("e", /Camp:/);
+  }
   await page.press("e", exploring);
   assert.equal(await chrome.evaluate("JSON.stringify(state.exploration)"), where, "Viewing never moved the party");
   log("ok   the line goes away when View is left");

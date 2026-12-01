@@ -14,6 +14,7 @@
 - On the Enhanced View sheet, a "Next level" line gives each class's experience for its next level and whether the character can train for it, by the trainer's own rule including its race limits ([#398](https://github.com/TSavo/por/issues/398), first part).
 - A thief's View sheet also shows the thief skills the game itself keeps and tests: Pick Pockets, Open Locks, Find/Remove Traps, Move Silently, Hide in Shadows, Hear Noise, Climb Walls and Read Languages ([#398](https://github.com/TSavo/por/issues/398)).
 - A cleric's View sheet shows Turn Undead against each kind of undead in the game, as the chance on the game's own d20 table at the cleric's level, or Destroy ([#398](https://github.com/TSavo/por/issues/398)).
+- The View sheet lists a character's active effects by the names the game's own spell and item tables give them, marking those the game never ends as lasting ([#398](https://github.com/TSavo/por/issues/398)).
 
 ## Feature idea credits
 
