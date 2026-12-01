@@ -48,8 +48,9 @@ async function session(name, slot, body) {
     server.stderr.on("data", (chunk) => { output += chunk; });
     server.on("exit", (code) => failed(new Error(`the server exited (${code}):\n${output}`)));
   });
-  const chrome = await openChrome(url, { log: (line) => /exception/i.test(line) && log(`  page ${line}`) });
+  let chrome;
   try {
+    chrome = await openChrome(url, { log: (line) => /exception/i.test(line) && log(`  page ${line}`) });
     await chrome.until("the game's first frame", "typeof state === 'object' && state.sequence > 0 && state.ready", 240);
     const page = gamePage(chrome);
     await page.settle(240);
@@ -64,7 +65,7 @@ async function session(name, slot, body) {
     log(`  runner: ${output.split("\n").filter((line) => /POR_KEY|rror/.test(line)).slice(-20).join("\n  runner: ")}`);
     throw error;
   } finally {
-    await chrome.close();
+    await chrome?.close().catch(() => {});
     server.kill();
   }
 }
@@ -197,7 +198,8 @@ await session("notes are written on explored squares without moving the party", 
   } else log("skip F10 (Classic needs the original files in POR_GAMEDATA)");
 
   // Save the game in slot E.
-  await chrome.key("escape");
+  // Exit closes the map whether or not a square is still selected (Escape would clear the selection first).
+  await chrome.evaluate(`document.querySelector("#close-map").click()`);
   await chrome.until("the map closed", "automap.hidden", 5);
   await page.press("e", /Camp: Save View Magic Rest Alter Exit/);
   await page.press("s", /Save Which Game/);

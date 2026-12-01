@@ -75,9 +75,13 @@ export function createMapNoteEditor({ form, heading, label, note, remove, cancel
   };
   const write = async (labelText, noteText) => {
     if (!square || !explored(square)) { status.textContent = "Only an explored square takes a note."; return; }
+    // A slow write must not close or annotate a panel since opened on another square.
+    const editing = square;
     const command = mapNoteCommand({ ...square, label: cleanLabel(labelText), note: cleanNote(noteText) });
     status.textContent = "Writing…";
-    if (await send(command)) close();
+    const sent = await send(command);
+    if (square !== editing) return;
+    if (sent) close();
     else status.textContent = "The game is busy. Try again in a moment.";
   };
   form.addEventListener("submit", (event) => {
