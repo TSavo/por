@@ -92,7 +92,13 @@ if (process.env.POR_SPELL_PLAN_PAGE) {
       await chrome.screenshot(join(shots, "spell-plan-collapsed.png"));
     }
     await chrome.evaluate('document.querySelector("#spell-preparation").open = true');
-    if (shots) await chrome.screenshot(join(shots, "spell-plan-expanded.png"));
+    if (shots) {
+      assert.equal(await chrome.evaluate("document.documentElement.dataset.presentation"), "enhanced");
+      const geometry = await chrome.evaluate("(() => { const game = document.querySelector('#play').getBoundingClientRect(); const panel = spellPreparationPanel.getBoundingClientRect(); return {left:(panel.left-game.left)/game.width,top:(panel.top-game.top)/game.height,bottom:(panel.bottom-game.top)/game.height}; })()");
+      assert.ok(geometry.left >= .42 && geometry.top >= .039 && geometry.top < .06 && geometry.bottom <= .645,
+        "expanded plan stays inside the native upper right pane: " + JSON.stringify(geometry));
+      await chrome.screenshot(join(shots, "spell-plan-expanded.png"));
+    }
     const before = await page.text();
     await chrome.evaluate('[...document.querySelectorAll("#spell-plan-content button")].find(b=>b.textContent==="Remember current spells").click()');
     await page.settle();
