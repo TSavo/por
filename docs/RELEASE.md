@@ -12,6 +12,8 @@ The release workflow appends [feature idea credits](FEATURE-CREDITS.md) to the p
 The [changelog](../CHANGELOG.md) records the same contributors alongside the improvements in development.
 Keep these credits when editing or replacing generated release notes.
 
+The [release screenshot collection](RELEASE-SCREENSHOTS.md) preserves current captures and links each feature to its issue and PR for release-note selection.
+
 ## Build
 
 On a Mac, from a checkout with `npm ci` done:
