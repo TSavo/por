@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
 import { loadParty, saveGame } from "./acceptance/party.mjs";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { makeCamp } from "./acceptance/party-care.mjs";
+import { makeCamp, restForSpells } from "./acceptance/party-care.mjs";
 const saved=mkdtempSync(join(tmpdir(),"por-plans-play-"));
-const game=await loadParty({seconds:600},"qa/fixtures/guide-party-slums-first-training","H");
+const fixture = JSON.parse(readFileSync(new URL("../qa/fixtures/guide-party-slums-first-training/H.json",import.meta.url)));
+const recordName = "SAVE\\CHRDATH4.SAV";
+const caster = Buffer.from(fixture.party[recordName],"base64");
+// Isolate replenishment from the prepared spells in the recorded campaign checkpoint.
+caster.fill(0,0x17,0x2c);
+fixture.party[recordName]=caster.toString("base64");
+writeFileSync(join(saved,"H.json"),JSON.stringify(fixture));
+const game=await loadParty({seconds:600},saved,"H");
 try {
   await game.send(":presentation enhanced");
   await makeCamp(game);
@@ -17,11 +24,13 @@ try {
   assert.ok(view.spells.length);
   const candidate=view.spells.find(spell=>view.slots[spell.pool].capacity>0);
   assert.ok(candidate);
+  assert.equal(candidate.ready+candidate.queued,0);
   await game.send(":plan add "+candidate.id);
   assert.equal(game.frame.spellPreparation.spells.find(spell=>spell.id===candidate.id).usual,1);
   await game.send(":plan restore");
-  assert.ok(game.frame.spellPreparation.spells.find(spell=>spell.id===candidate.id).ready+
-    game.frame.spellPreparation.spells.find(spell=>spell.id===candidate.id).queued>0);
+  assert.equal(game.frame.spellPreparation.spells.find(spell=>spell.id===candidate.id).queued,1);
+  await game.send(":plan restore");
+  assert.equal(game.frame.spellPreparation.spells.find(spell=>spell.id===candidate.id).queued,1);
   await game.press("e");
   await saveGame(game,"I");
   cpSync(game.saves,saved,{recursive:true});
@@ -33,6 +42,26 @@ try {
     await reloaded.press("e");
     await reloaded.press("m");
     assert.equal(reloaded.frame.spellPreparation.spells.find(spell=>spell.id===candidate.id).usual,1);
+    const rested = await restForSpells(reloaded);
+    if (!rested) {
+      reloaded.expect(/ROUSTED BY THE CITY WATCH/i);
+      await reloaded.press("g");
+      await makeCamp(reloaded);
+    }
+    await reloaded.viewSheet("ELSPETH");
+    await reloaded.press("e");
+    await reloaded.press("m");
+    const prepared=reloaded.frame.spellPreparation.spells.find(spell=>spell.id===candidate.id);
+    assert.equal(prepared.usual,1);
+    if (!rested) {
+      // The native interruption discards pending selections. The saved usual
+      // plan remains available to select the same spell for the next attempt.
+      await reloaded.send(":plan restore");
+      const retry=reloaded.frame.spellPreparation.spells.find(spell=>spell.id===candidate.id);
+      assert.equal(retry.ready+retry.queued,1);
+    } else assert.equal(prepared.ready,1);
+    console.log(rested ? "Native rest memorized the planned spell." : "Native city-watch interruption preserved the usual plan for retry.");
+
   } finally {reloaded.close();}
   console.log("Native preparation menu exposes and restores a usual spell for",view.character,candidate.name);
 } finally {game.close();rmSync(saved,{recursive:true,force:true});}
