@@ -13,6 +13,8 @@ These captures are committed with the enhancement work in [PR #394](https://gith
 
 ## Installed Electron captures
 
+The [final a7ec465 control captures](../qa/electron-controls-a7ec465b7/README.md) include the shipped styling, focused F10, plan scrolling and spell surfaces hidden behind the Journal. The runtime report includes exact served JS and CSS hashes.
+
 The [163fa21e9 capture set](../qa/electron-qol-163fa21e9/README.md) includes the spell plan, lower spell levels, Info, journal, Fire and restored preferences after a full app restart. Its runtime report records the exact package source.
 
 ## Before and after reference
