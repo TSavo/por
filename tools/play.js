@@ -788,10 +788,26 @@ document.querySelector("#spell-preview-cells").addEventListener("click", (event)
   if (square) void walkTo(square);
 });
 // Go to (#408), from the keyboard: G at Move puts a cursor on the battlefield; the step keys move it
-// over the squares in view, Enter walks to it as a click would, and Escape or G puts it away. While it
-// is out, those keys move the cursor and never reach the game.
+// over the squares in view and out to any reachable square beyond them, Enter walks to it as a click
+// would, and Escape or G puts it away. While it is out, those keys move the cursor and never reach the game.
 let moveCursor;
 const cursorSteps = { ArrowUp: [0, -1], PageUp: [1, -1], ArrowRight: [1, 0], PageDown: [1, 1], ArrowDown: [0, 1], End: [-1, 1], ArrowLeft: [-1, 0], Home: [-1, -1] };
+/** Where the cursor may go: the squares in view and every square the preview lists, beyond them too. */
+function cursorBounds(preview) {
+  const [ox, oy] = preview.viewportOrigin;
+  const xs = [ox, ox + 6, ...preview.cells.map(([x]) => x)], ys = [oy, oy + 6, ...preview.cells.map(([, y]) => y)];
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+/** How far beyond the view a square lies, in the game's compass words, or "" when it is in view. */
+function beyondView(preview, [x, y]) {
+  const [ox, oy] = preview.viewportOrigin;
+  const parts = [];
+  if (y < oy) parts.push(`${oy - y} north`);
+  if (y > oy + 6) parts.push(`${y - oy - 6} south`);
+  if (x > ox + 6) parts.push(`${x - ox - 6} east`);
+  if (x < ox) parts.push(`${ox - x} west`);
+  return parts.join(" and ");
+}
 const moveReachable = (square) => Boolean(square && state.movePreview?.cells.some(([x, y]) => x === square[0] && y === square[1]));
 window.addEventListener("keydown", (event) => {
   const preview = enhanced && !walking && !spellPreviewCanvas.hidden && state.movePreview;
@@ -807,8 +823,9 @@ window.addEventListener("keydown", (event) => {
   event.preventDefault(); event.stopImmediatePropagation();
   const step = cursorSteps[event.key];
   if (step) {
-    const [ox, oy] = preview.viewportOrigin;
-    const x = Math.min(ox + 6, Math.max(ox, moveCursor[0] + step[0])), y = Math.min(oy + 6, Math.max(oy, moveCursor[1] + step[1]));
+    // The cursor may leave the 7 by 7 squares in view to reach a square the preview lists beyond them.
+    const [left, top, right, bottom] = cursorBounds(preview);
+    const x = Math.min(right, Math.max(left, moveCursor[0] + step[0])), y = Math.min(bottom, Math.max(top, moveCursor[1] + step[1]));
     moveCursor = [x, y];
   } else if (event.key === "Enter" || event.key === " ") {
     const target = moveCursor;
@@ -895,14 +912,19 @@ function renderSpellInformation(view) {
     spellInfoPage.hidden = true;
     spellInfoToggle.hidden = true;
     if (moveCursor) {
-      const left = (moveCursor[0]-ox)*24, top = (moveCursor[1]-oy)*24;
+      // Beyond the view the cursor rides the view's edge, drawn dashed, and the line says how far out it is.
+      const beyond = beyondView(moving, moveCursor);
+      const left = Math.min(144, Math.max(0, (moveCursor[0]-ox)*24)), top = Math.min(144, Math.max(0, (moveCursor[1]-oy)*24));
       context.lineWidth = 2;
+      if (beyond) context.setLineDash([4, 3]);
       context.strokeStyle = moveReachable(moveCursor) ? "rgba(255,240,140,1)" : "rgba(235,120,90,.95)";
       context.strokeRect(left+1.5,top+1.5,21,21);
+      context.setLineDash([]);
       context.lineWidth = 1;
+      const where = beyond ? `${beyond} beyond the view, ` : "";
       spellSummary.textContent = moveReachable(moveCursor)
-        ? "Go to: the step keys choose a square · Enter walks there step by step · Escape returns"
-        : "Go to: that square cannot be reached this turn · the step keys choose another · Escape returns";
+        ? `Go to: ${where}the step keys choose a square · Enter walks there step by step · Escape returns`
+        : `Go to: ${where}that square cannot be reached this turn · the step keys choose another · Escape returns`;
       return;
     }
     spellSummary.textContent = `Reachable this turn: ${moving.cells.length} squares · Select one, or G to choose with the keys, to walk there step by step · Leaving an enemy still draws its free attack`;

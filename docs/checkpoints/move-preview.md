@@ -57,5 +57,14 @@
 - `tools/web/check-move-preview.mjs` records the POR_KEY commands both preview walks sent, replays them
   by hand in a fresh game from the same save, and asserts the same square, moves left and screen.
 
+## Cursor beyond the view (2026-12-01)
+- The G cursor's step keys now reach every square the preview lists, beyond the 7 by 7 in view
+  (`cursorBounds`: the view and the preview's squares). Outside the view it rides the view's edge as a
+  dashed square, and the line reads "Go to: 1 west beyond the view, ..." (`beyondView`). Enter walks
+  there by the same route and checks as a click. The game's view recentres as the combatant moves.
+- The Chrome check, in a fresh game, moves the cursor to the nearest reachable square outside the view
+  (22,12, 1 west), sees no key reach the game, and Enter walks there. Screenshot
+  combat-move-beyond-view.png.
+
 ## Next steps
-- Scroll the cursor past the battlefield's edge (the game's view only shows 7 by 7 squares).
+- Packaged Electron not checked.
