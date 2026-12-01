@@ -21,8 +21,11 @@ let enabled = false;
 /** The page's presentation: Enhanced turns AI routing on, Classic off. */
 export function setAiRouting(on: boolean): void { enabled = on; }
 
-/** Terrain 0x1e needs a particular item to cross (slice 9 0675); a route does not count on it. */
-const deepTerrain = 0x1e, impassable = 0xff;
+/**
+ * Terrain 0x1e is a cloud: Stinking Cloud writes it into the arena (slice 22 1ea9). The AI step will not
+ * enter it (slice 9 0675) unless the combatant has one of these effects, so a route goes around it too.
+ */
+const cloud = 0x1e, cloudProtection = [0x20, 0x1e, 0x6f, 0x7d], impassable = 0xff;
 
 export function installAiRouting(cpu: Cpu): void {
   const where = code.aiFacing as Where & { slice: number };
@@ -82,12 +85,13 @@ const team = 0x10e;
  */
 function search(cpu: Cpu, actor: Combatant, row: number, wanted: (occupant: number) => unknown) {
   const start = combatSquare(cpu, row);
-  const { probe, cost } = stepQuery(cpu, actor, row);
+  const { probe, cost, hasEffect } = stepQuery(cpu, actor, row);
   const key = (x: number, y: number) => y * arenaWidth + x;
   const spent = new Map<number, number>([[key(...start), 0]]);
   const first = new Map<number, number>();
   const queue: [number, number, number][] = [[start[0], start[1], 0]];
   const found = withFarStatePreserved(() => {
+    const clouded = !cloudProtection.some(hasEffect);
     while (queue.length) {
       // Cheapest first; ties in the order squares were reached, so the route is the same every time.
       let next = 0;
@@ -98,7 +102,7 @@ function search(cpu: Cpu, actor: Combatant, row: number, wanted: (occupant: numb
       for (let direction = 0; direction < 8; direction++) {
         const { occupant, terrain, to: [nx, ny] } = probe(x, y, direction);
         if (occupant && wanted(occupant)) return { at: key(x, y), reaches: occupant };
-        if (occupant || !terrain || terrain === deepTerrain || cost(terrain) >= impassable) continue;
+        if (occupant || !terrain || terrain === cloud && clouded || cost(terrain) >= impassable) continue;
         if (nx < 0 || ny < 0 || nx >= arenaWidth || ny >= arenaHeight) continue;
         steps.push([nx, ny, direction]);
       }
@@ -125,7 +129,7 @@ function traceMap(cpu: Cpu, actor: Combatant, row: number, start: [number, numbe
       let line = "";
       for (let x = Math.min(start[0], goal[0]) - 8; x <= Math.max(start[0], goal[0]) + 8; x++) {
         const { occupant, terrain } = probe(x, y + 1, 0);
-        line += x === start[0] && y === start[1] ? "A" : x === goal[0] && y === goal[1] ? "T" : occupant ? "o" : !terrain || cost(terrain) >= impassable || terrain === deepTerrain ? "#" : ".";
+        line += x === start[0] && y === start[1] ? "A" : x === goal[0] && y === goal[1] ? "T" : occupant ? "o" : !terrain || cost(terrain) >= impassable ? "#" : terrain === cloud ? "~" : ".";
       }
       lines.push(line);
     }

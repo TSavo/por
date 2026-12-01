@@ -16,7 +16,9 @@
   (`code.aiStepFacingReturn`). It answers with the first step of the cheapest route (2 half-moves, 3 on
   a diagonal) to a square next to the target, from the game's own probe in a copy of memory
   (`tools/combat-step-query.ts`, shared with the Move preview). The edge, walls (cost 255), terrain
-  0x1e and other combatants block. Row 1 is set so the chosen way is tried first.
+  clouds (terrain 0x1e, which Stinking Cloud writes, slice 22 1ea9) and other combatants block. A
+  combatant with one of the effects 0675 accepts (0x20, 0x1e, 0x6f, 0x7d; START.EXE 2d39 / slice 25
+  21dc) may cross clouds, as the native step lets it. Row 1 is set so the chosen way is tried first.
 - No route to the locked target (#403, third part): the first step toward the nearest enemy a route
   does reach, enemies as the game's adjacency list counts them (START.EXE 2f57: the other team by
   +0x10e). The lock is left as it is; next to an enemy, the game's own attack choice runs.
@@ -26,7 +28,7 @@
 ## Checks
 - `npm run verify:ai-routing`: hand-built arenas on both releases (U-shaped wall, closed room, crowd,
   a one-square gap a 2 by 2 creature cannot take, a sealed-off target with another enemy reachable past
-  an ally); asking never changes memory.
+  an ally, a Stinking Cloud gone around, or crossed with protection); asking never changes memory.
 
 ## Next steps
-- Clouds: route around Stinking Cloud squares.
+- Ally bottleneck: when allies close every route, wait at the opening (now the game's own direction).
