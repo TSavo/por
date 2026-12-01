@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-01",
+  "sourceCommit": "bdfb2e844",
+  "issue": 401,
+  "requestedByPR": 502,
+  "tool": "built-in image_gen",
+  "revisions": [
+    {
+      "file": "upgrades/new-phlan-river-barren.png",
+      "reviewCriteria": [
+        "Grey-brown overcast sky without cheerful blue patches",
+        "Muted hills and dead far bank",
+        "Same quay, broken pier and viewpoint as clean river",
+        "Readable VGA style at 352x352"
+      ]
+    },
+    {
+      "file": "upgrades/maps/phlan-city-slums-cleared-v1.png",
+      "reviewCriteria": [
+        "Two visible blue/gold tower banners",
+        "Mended modest roofs and clean streets with townsfolk",
+        "Same geography and unchanged major landmarks outside Slums",
+        "Same parchment palette and linework at 1536x1024"
+      ]
+    }
+  ]
+}

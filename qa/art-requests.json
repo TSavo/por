@@ -87,7 +87,7 @@
       "file": "upgrades/new-phlan-river-barren.png (replace)",
       "what": "Redraw new-phlan-river-barren.png so it reads as poisoned: an overcast, grey-brown sky in place of the bright blue one with white clouds, muted hills, and a bare, dead far bank (no green; dry mud, dead stumps). Keep the viewpoint, the quay, the broken pier and the scummy water exactly as they are, so it still pairs with new-phlan-river-clean.png. Same size (352 by 352) and key.",
       "asked": "The owner, 2026-12-01, on review of the first versions: \"Of course you should\" (send the two touch-ups).",
-      "done": null
+      "done": "d97518500845f964c41b53b525cd70cd9316a7e3"
     },
     {
       "id": "restoration-slums-cleared-visible",
@@ -95,7 +95,7 @@
       "file": "upgrades/maps/phlan-city-slums-cleared-v1.png (replace)",
       "what": "Redraw the Slums change on phlan-city-slums-cleared-v1.png so it is plain at Atlas size: a large council banner (the city's blue and gold tower) over the Slums gate and on its square, mended roofs in place of the dark collapsed ones, clean streets with townsfolk, and the quarter's colours brought up to match the rest of the city. Everything outside the Slums stays exactly as in phlan-city-concept-v1.png. Same size (1536 by 1024).",
       "asked": "The owner, 2026-12-01, on review of the first versions: \"Of course you should\" (send the two touch-ups).",
-      "done": null
+      "done": "7c176354af30f79d8bc22f7cb196758d3781059e"
     }
   ]
 }

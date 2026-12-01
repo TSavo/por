@@ -22,3 +22,14 @@ The [163fa21e9 capture set](../qa/electron-qol-163fa21e9/README.md) includes the
 The [earlier floating plan](../qa/electron-qol-3b88882dc/spell-plan.png) and [integrated native-pane plan](../qa/enhanced-controls-a555c8cbe/spell-plan-expanded.png) preserve the visual change for review.
 
 Final release-note selections will be made from this collection and the owner's additional captures. Feature idea attribution is maintained in [the credits](FEATURE-CREDITS.md) and [the changelog](../CHANGELOG.md).
+
+## Phlan restoration artwork (#401)
+
+| Evidence | Image | Tracking |
+| --- | --- | --- |
+| Actual Chrome gameplay, shipped data | [Poisoned river with native event text](../qa/restoration-art/touchup-gameplay/river-barren.png) | [#401](https://github.com/TSavo/por/issues/401), [PR #503](https://github.com/TSavo/por/pull/503), [PR #504](https://github.com/TSavo/por/pull/504) |
+| Artwork preview, not a gameplay capture | [Cleared Slums at 768px whole-map scale](../qa/restoration-art/slums-review-768.png) | [#401](https://github.com/TSavo/por/issues/401), [PR #504](https://github.com/TSavo/por/pull/504) |
+| Before/after art plates and river pair | [Restoration art review](../qa/restoration-art/README.md) | [PR #500](https://github.com/TSavo/por/pull/500), [PR #504](https://github.com/TSavo/por/pull/504) |
+
+The review includes generation prompts, final asset hashes and the scope of gameplay verification.
+Use the gameplay capture for interface claims; use the plate images for artwork comparisons.
