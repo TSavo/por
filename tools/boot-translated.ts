@@ -35,6 +35,7 @@ import { narrationLedger } from "./narration-ledger.js";
 import { nodeGame } from "./resources/node-play.js";
 import { readJsonNow } from "../src/resources/provider.js";
 import { reclaimedAreas } from "./reclaimed-places.js";
+import { createHash } from "node:crypto";
 import { snapshotSave } from "./save-snapshot.js";
 
 // Where the engine runs (#225): this Node process, or a Web Worker in the page with its resources.
@@ -606,8 +607,14 @@ if (input && saves) {
   disk.procs = new Map(disk.procs);
   const nativeSave = disk.procs.get(code.saveGame.at);
   const snapshotOut = env.POR_SNAPSHOT_OUT;
+  // The live game's memory and registers, to show a snapshot leaves them as they were (#402): RAM holds the
+  // dice, the clock and the game's own dispatch state.
+  const registers = ["ax", "bx", "cx", "dx", "si", "di", "bp", "sp", "cs", "ds", "ss", "es", "ip"] as const;
+  const liveState = (from: Cpu) => createHash("sha256").update(from.mem)
+    .update(new Uint8Array(Uint16Array.from(registers.map((key) => from[key])).buffer)).digest("hex");
   if (nativeSave && snapshotOut) input.setSaveSnapshot((letter) => {
     let files;
+    const state = liveState(cpu);
     try { files = snapshotSave(cpu, nativeSave, letter); } catch (error) {
       console.error(`POR_SNAPSHOT_FAILED ${letter} ${error instanceof Error ? error.message : error}`);
       return;
@@ -615,6 +622,7 @@ if (input && saves) {
     diagnosticFiles().mkdir(snapshotOut);
     for (const file of files) diagnosticFiles().write(diagnosticFiles().join(snapshotOut, file.name.replace(/^.*\\/, "")), file.data);
     console.error(`POR_SNAPSHOT ${letter} ${files.map((file) => `${file.name}:${file.data.length}`).join(" ")}`);
+    console.error(`POR_SNAPSHOT_STATE ${liveState(cpu) === state ? "unchanged" : "CHANGED"}`);
   });
   // Autosaves (#402 stage 3): at the first safe exploring prompt in a new area, and as a fight starts,
   // the game's own Save runs in a copy of memory for the slot the party last loaded or saved, and the
@@ -625,8 +633,10 @@ if (input && saves) {
   const autosave = (from: Cpu, block: number, reason: string) => {
     if (!homeSlot) return;
     const place = savedPlace();
+    const state = env.POR_TRACE_AUTOSAVE ? liveState(cpu) : "";
     try {
       const files = snapshotSave(from, nativeSave!, homeSlot);
+      if (state) console.error(`POR_AUTOSAVE_STATE ${liveState(cpu) === state ? "unchanged" : "CHANGED"}`);
       const game = files.find((file) => saveSlotLetter(file.name) === homeSlot);
       if (!game) throw new Error("no game file");
       const kept = saves.autosave(game.name, game.data, journal(), input.tracked(), files.filter((file) => file !== game),

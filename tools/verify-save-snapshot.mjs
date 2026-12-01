@@ -1,5 +1,6 @@
 // Autosave snapshots (#402 stage 3), at the runner. The game's own Save, run in a copy of memory:
 //   - at the Camp menu writes exactly the files pressing Save, the slot and No writes there;
+//   - leaves the live game's memory (its dice, clock and dispatch state) and registers as they were;
 //   - at the exploring prompt changes nothing on screen, and the save it makes loads back onto the
 //     map at the same square, with the same party, as where it was taken.
 import assert from "node:assert/strict";
@@ -24,6 +25,8 @@ async function snapshot(game, letter) {
   const report = game.reported().slice(mark).split("\n").find((line) => /^POR_SNAPSHOT/.test(line));
   assert.ok(report && !/FAILED/.test(report), `the snapshot was taken: ${report ?? "(no report)"}`);
   assert.equal(game.text(), before, "taking the snapshot leaves the screen as it was");
+  const state = game.reported().slice(mark).split("\n").find((line) => /^POR_SNAPSHOT_STATE/.test(line));
+  assert.equal(state, "POR_SNAPSHOT_STATE unchanged", "and the live memory (dice, clock, dispatch) and registers");
   const files = new Map();
   for (const name of readdirSync(out).filter((file) => asLetter(file, letter) === file)) files.set(name, readFileSync(join(out, name)));
   return files;
