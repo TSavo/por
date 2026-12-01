@@ -95,3 +95,16 @@ thief skills, Turn Undead by undead type, effects with durations, level drain.
 - Packaged Electron: the Next level line passes in the staged Linux app
   (tools/web/check-packaged-features.mjs, qa/electron-features-1c3a8e053). The Turn and thief lines are
   not checked there.
+
+## Saving throws and attacks (#521, 2026-12-01)
+- The saving throw is slice 24 0d63 (0d61 in 1.0): d20 (1 fails, 20 saves) + record +0x101 + the caller's
+  bonus into data.saveRoll, then the record's effects (slice 24 02fa/02e2, event 0xc, kind in
+  data.saveKind) add theirs; it saves when record +0x6d + kind <= the total. +0x6d..+0x71 are written by
+  slice 23 0255 (best of each class's table). Attacks: record +0xa1 in half attacks (2, or 3 for 3/2).
+- tools/character-saves.ts shows +0x6d+kind less +0x101 less the effects' bonus, which it gets by running
+  02fa in a copy of memory. `#character-saves` sits in the blank row between the class and STR.
+- `npx tsx tools/verify-character-saves.ts` forces the d20 in copies and finds the least roll the game's
+  routine saves with, for the 7 fixture members (with their .SPC innate effects) and edge cases; equal on
+  1.3 and on the 1.0 files. The Chrome check (check-character-progress) asserts the line for each member.
+- Not shown: a caller's own bonus (a spell's or a monster's modifier), which belongs to the attack, not
+  the character.

@@ -1143,6 +1143,7 @@ const characterProgressLine = document.querySelector("#character-progress");
 const thiefSkillsLine = document.querySelector("#thief-skills");
 const turnUndeadLine = document.querySelector("#turn-undead");
 const effectsLine = document.querySelector("#character-effects");
+const savesLine = document.querySelector("#character-saves");
 // Undead types 1-10 as the game's monsters carry them (record +0x76); 4 and 6 are in the table only.
 const undeadNames = ["Skeleton", "Zombie", "Ghoul", "Shadow", "Wight", "Ghast", "Wraith", "Mummy", "Spectre", "Vampire"];
 const undeadInGame = [0, 1, 2, 4, 6, 7, 8, 9];
@@ -1173,6 +1174,18 @@ function renderCharacterProgress(view) {
   const affected = listed.length || drained ? `Effects: ${[...listed, drained].filter(Boolean).join(", ")}` : "";
   effectsLine.hidden = !affected;
   if (effectsLine.textContent !== affected) effectsLine.textContent = affected;
+  // The roll each saving throw needs and attacks a round (#521), as the game's own save routine reads them.
+  const saves = progress?.saves ? `Saves: ${progress.saves.map((roll, kind) => `${saveNames[kind]} ${roll}`).join("  ")}  Attacks ${attacksText(progress.halfAttacks)}` : "";
+  savesLine.hidden = !saves;
+  if (savesLine.textContent !== saves) savesLine.textContent = saves;
+}
+
+// The five saving throws in the game's order: paralysis, poison or death; petrification or polymorph;
+// rod, staff or wand; breath weapon; spell.
+const saveNames = ["Paralyze", "Petrify", "Wand", "Breath", "Spell"];
+/** Attacks a round from the record's half attacks: 2 is "1", 3 is "3/2". */
+function attacksText(halves = 2) {
+  return halves % 2 ? `${halves}/2` : `${halves / 2}`;
 }
 
 /** Game minutes as the sheet shows them: "6 min", "2 h 10 min", "3 days". */

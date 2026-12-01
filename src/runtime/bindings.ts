@@ -192,6 +192,10 @@ export const data = resolve({
   freeTraining: { "1.0": 0x466e, "1.3": 0x470c },
   /** Each class's saving throws, 45 bytes a class (slice 23 0255). */
   classSaves: { "1.0": 0x41e6, "1.3": 0x426e },
+  /** The saving throw's total, d20 plus bonuses, that the effects add to (slice 24 0d63, #521). */
+  saveRoll: { "1.0": 0x6774, "1.3": 0x6816 },
+  /** The saving throw's kind, 0 to 4, for the effects that add to some kinds only (#521). */
+  saveKind: { "1.0": 0x6788, "1.3": 0x682a },
 });
 
 /**
@@ -531,6 +535,14 @@ export const code = resolve({
    * can aim at, nearest first, and copies them into the aiming frame (count at bp-0xda, 3-byte rows from
    * bp-0xd8, the combatant first). Next and Prev step through that list.
    */
+  /**
+   * The saving throw (#521): (bonus, kind, record far) rolls d20 (1 fails, 20 saves), adds the record's
+   * +0x101 and the bonus into data.saveRoll, lets the record's effects add theirs (saveEffects, event
+   * 0xc), and saves when the record's +0x6d + kind is no more than the total.
+   */
+  savingThrow: { "1.0": { slice: 24, at: 0xd61 }, "1.3": { slice: 24, at: 0xd63 } },
+  /** A record's effects answering an event: (event, record far); 0xc adds to data.saveRoll for data.saveKind. */
+  saveEffects: { "1.0": { slice: 24, at: 0x2e2 }, "1.3": { slice: 24, at: 0x2fa } },
   aimTargetList: { "1.0": { slice: 13, at: 0x32c3 }, "1.3": { slice: 13, at: 0x32e6 } },
   manualSpellAim: { "1.0": { slice: 13, at: 0x2dd3, end: 0x32c3 }, "1.3": { slice: 13, at: 0x2dfa, end: 0x32e6 } },
   lightningPath: { "1.0": { slice: 22, at: 0x2919 }, "1.3": { slice: 22, at: 0x295b } },
