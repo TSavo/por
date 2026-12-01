@@ -161,6 +161,73 @@ try {
   const arrived = JSON.parse(await chrome.evaluate("JSON.stringify(state.movePreview?.from ?? null)"));
   if (arrived) assert.deepEqual(arrived, beyond, "the walk ends on the square beyond the first view");
   console.log(`ok   the cursor went ${await chrome.evaluate("JSON.stringify(beyondView(" + JSON.stringify(wide) + ", " + JSON.stringify(beyond) + "))")} beyond the view and Enter walked to ${beyond}`);
+
+  // Stopping and refusing (#408): a square the preview does not list walks nowhere; Escape mid-walk stops
+  // after whole native steps and never reaches the game; F10 stops it too; selecting again walks on.
+  await closeGame();
+  await toMove();
+  const keyLines = () => output.match(/^POR_KEY .*$/gm) ?? [];
+  const field = JSON.parse(await chrome.evaluate("JSON.stringify(state.movePreview)"));
+  const listed = ([x, y]) => field.cells.some((cell) => cell[0] === x && cell[1] === y);
+  const square = (column, row) => [field.viewportOrigin[0] + column, field.viewportOrigin[1] + row];
+  const click = (target) => chrome.evaluate(`(() => {
+    const canvas = document.querySelector("#spell-preview-cells"), box = canvas.getBoundingClientRect();
+    const column = ${target[0] - field.viewportOrigin[0]} + .5, row = ${target[1] - field.viewportOrigin[1]} + .5;
+    canvas.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: box.left + column * 24 / 176 * box.width, clientY: box.top + row * 24 / 176 * box.height }));
+  })()`);
+  const unreachable = Array.from({ length: 49 }, (_, i) => square(i % 7, Math.floor(i / 7))).find((cell) => !listed(cell));
+  assert.ok(unreachable, "a square in view the combatant cannot reach");
+  const idle = keyLines().length;
+  await click(unreachable);
+  await new Promise((done) => setTimeout(done, 1500));
+  assert.equal(keyLines().length, idle, "selecting a square the game would not allow sends no key");
+  assert.deepEqual(JSON.parse(await chrome.evaluate("JSON.stringify([state.movePreview.from, state.movePreview.moves, Boolean(walking)])")),
+    [field.from, field.moves, false], "and changes nothing");
+  console.log(`ok   selecting ${unreachable}, which the preview does not list, walks nowhere`);
+
+  const fieldVia = new Map(field.cells.map(([x, y], index) => [`${x},${y}`, field.via[index]]));
+  const routeIn = (target) => { const route = [target]; while (`${route[0]}` !== `${field.from}`) route.unshift(fieldVia.get(`${route[0]}`)); return route; };
+  const longest = field.cells.filter(([x, y]) => x >= field.viewportOrigin[0] && y >= field.viewportOrigin[1] && x < field.viewportOrigin[0] + 7 && y < field.viewportOrigin[1] + 7)
+    .map((cell) => routeIn(cell)).sort((a, b) => b.length - a.length)[0];
+  assert.ok(longest.length >= 3, `a walk of two or more steps in view: ${longest.join(" ")}`);
+  const stopWith = async (key, route) => {
+    const start = keyLines().length;
+    await click(route.at(-1));
+    for (let i = 0; i < 400 && keyLines().length === start; i++) await new Promise((done) => setTimeout(done, 25));
+    await chrome.key(key);
+    await chrome.until("the walk stops", "!walking", 30);
+    await new Promise((done) => setTimeout(done, 1000));
+    return keyLines().slice(start);
+  };
+  const escaped = await stopWith("escape", longest);
+  assert.ok(escaped.length >= 1 && escaped.length < longest.length - 1, `Escape stopped the walk partway: ${escaped.join(" ")}`);
+  assert.ok(escaped.every((line) => !/"escape"/.test(line)), `Escape never reached the game: ${escaped.join(" ")}`);
+  await chrome.until("the preview after Escape", "Boolean(state.movePreview) && !spellPreviewCanvas.hidden", 20);
+  const stopped = JSON.parse(await chrome.evaluate("JSON.stringify(state.movePreview.from)"));
+  assert.deepEqual(stopped, longest[escaped.length], `one square of the route per key, no more: at ${stopped} after ${escaped.length} keys`);
+  console.log(`ok   Escape stopped the walk after ${escaped.length} of ${longest.length - 1} native steps, on its route, still at Move`);
+  if (shots) await chrome.screenshot(join(shots, "combat-move-escape.png"));
+
+  // Selecting the same square again walks on from there along the game's current route.
+  const resumed = keyLines().length;
+  await click(longest.at(-1));
+  await chrome.until("the walk on", `!walking && (\`\${state.movePreview?.from}\` === "${longest.at(-1)}" || !state.movePreview)`, 60);
+  const onward = keyLines().slice(resumed);
+  assert.ok(onward.length >= 1 && onward.length <= longest.length - 1 - escaped.length, `the rest of the way in whole steps: ${onward.join(" ")}`);
+  console.log(`ok   selecting it again walked the remaining ${onward.length} native steps`);
+
+  // F10 mid-walk stops it as well, and changes the presentation as F10 always does.
+  await closeGame();
+  await toMove();
+  const f10 = await stopWith("f10", longest);
+  assert.ok(f10.length >= 1 && f10.length < longest.length - 1, `F10 stopped the walk partway: ${f10.join(" ")}`);
+  // F10 does what it always does: Classic, where this installation has the original's data.
+  const classic = await chrome.evaluate("state.classicAvailable !== false");
+  assert.equal(await chrome.evaluate("enhanced"), !classic, "F10 still changes the presentation where it can");
+  if (classic) await chrome.key("f10");
+  await chrome.until("the preview in Enhanced again", "enhanced && Boolean(state.movePreview) && !spellPreviewCanvas.hidden", 20);
+  assert.deepEqual(JSON.parse(await chrome.evaluate("JSON.stringify(state.movePreview.from)")), longest[f10.length], "on its route, one square per key");
+  console.log(`ok   F10 stopped the walk after ${f10.length} of ${longest.length - 1} native steps${classic ? " and changed the presentation" : ""}`);
 } catch (error) {
   console.log(output.split("\n").filter((line) => /POR_KEY|rror/.test(line)).slice(-20).join("\n"));
   console.log(await chrome?.evaluate("JSON.stringify({ preview: state.movePreview, walking: Boolean(walking), hidden: spellPreviewCanvas.hidden, menu: gameMenuText() })").catch(() => ""));
