@@ -99,6 +99,32 @@ ok(notes.annotate(behind, "", ""));
 deepStrictEqual(notes.snapshot()[0]!.cells["15,1"], { x: 15, y: 1, walls, passage: [0, 0, 0, 0] }, "Removing a note leaves the square");
 deepStrictEqual(notes.snapshot()[0]!.markers, [{ x: 15, y: 1, kind: "shop" }], "Removing a note keeps discovered markers");
 deepStrictEqual(notes.snapshot()[0]!.entrances, entrancesBefore, "Removing a note keeps entrances");
+// Journal links (#397): a journal marker remembers the leads learned on its square.
+const links = openAutomap(root);
+links.record(dock);
+ok(links.mark("journal", { ...dock }, "commission-slums"), "The first lead stamps the square");
+ok(links.mark("journal", { ...dock }, "journal-entry-7"), "A second lead on the same square is added");
+ok(!links.mark("journal", { ...dock }, "commission-slums"), "The same lead is remembered once");
+ok(!links.mark("journal", { ...dock }, "Not An Id"), "A malformed id adds nothing");
+ok(!links.mark("journal", { ...dock }), "A journal stamp without a lead adds nothing to a stamped square");
+ok(links.mark("shop", { ...dock }, "commission-slums"));
+deepStrictEqual(links.snapshot()[0]!.markers, [
+  { x: 15, y: 1, kind: "journal", leads: ["commission-slums", "journal-entry-7"] },
+  { x: 15, y: 1, kind: "shop" },
+], "Only journal markers carry leads");
+for (let n = 0; n < 20; n++) links.mark("journal", { ...dock }, `journal-entry-${100 + n}`);
+strictEqual(links.snapshot()[0]!.markers![0]!.leads!.length, 16, "A square remembers at most 16 leads");
+deepStrictEqual(cleanAutomap({ 0: { cells: { "1,1": { x: 1, y: 1, walls: [0, 0, 0, 0] } }, markers: [
+  { x: 1, y: 1, kind: "journal", leads: ["ok-id", "ok-id", 5, "<b>", "x".repeat(80)] },
+  { x: 1, y: 1, kind: "hazard", leads: ["ok-id"] },
+] } })[0]!.markers, [{ x: 1, y: 1, kind: "journal", leads: ["ok-id"] }, { x: 1, y: 1, kind: "hazard" }],
+"Saved lead ids are cleaned and only journal markers keep them");
+// A journal marker saved before links existed loads unchanged, and a new lead joins it.
+const linkedLater = openAutomap(root);
+linkedLater.restore({ 0: { cells: { "15,1": { x: 15, y: 1, walls } }, markers: [{ x: 15, y: 1, kind: "journal" }] } });
+ok(linkedLater.mark("journal", { ...dock }, "commission-sokal"));
+deepStrictEqual(linkedLater.snapshot()[0]!.markers, [{ x: 15, y: 1, kind: "journal", leads: ["commission-sokal"] }]);
+
 // A slot written before notes existed keeps its labels and gains no note.
 const older = openAutomap(root);
 older.restore({ 0: { cells: { "15,1": { x: 15, y: 1, walls, label: "Old dock" } } } });

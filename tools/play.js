@@ -33,6 +33,19 @@ void import("/map-notes.mjs").then((module) => {
     closed: () => { if (!automap.hidden) automapSvg.focus({ preventScroll: true }); },
   });
 });
+// Journal and map links (#397), tools/journal-map-links.mjs: a lead's square on the map, a square's leads.
+let mapLinks;
+/** Another area's or floor's Local map shown for a journal lead: { area, mapId }, or undefined for the party's. */
+let mapFocus;
+/** Titles of the leads the map's journal markers remember, as the runner sends them with the map. */
+let linkedLeadNames = {};
+/** Leads to mark when the journal next opens from the map's Journal command. */
+let pendingJournalLeads;
+/** The leads marked in the open journal. */
+let journalMarks;
+void import("/journal-map-links.mjs").then((module) => { mapLinks = module; });
+const mapJournal = document.querySelector("#map-journal");
+const mapLeadLine = document.querySelector("#map-leads");
 const localMap = document.querySelector("#local-map");
 const regionMap = document.querySelector("#region-map");
 const atlasMap = document.querySelector("#atlas-map");
@@ -190,8 +203,9 @@ async function syncAutomap() {
   if (automapLoading || state.automapRevision === undefined || state.automapRevision === automapRevision) return;
   automapLoading = true;
   try {
-    const { revision, maps } = await (await gameFetch("/automap.json")).json();
+    const { revision, maps, leads } = await (await gameFetch("/automap.json")).json();
     discoveredMaps = maps;
+    linkedLeadNames = leads ?? {};
     automapRevision = revision;
     if (!automap.hidden) renderAutomap();
   } catch {
@@ -2155,9 +2169,17 @@ function automapLegend() {
   ].join("");
 }
 
+/** The map the Local view shows: the party's own, or the one a journal lead was opened on (#397). */
+function shownLocalPosition() {
+  const party = state.exploration;
+  if (!party) return;
+  return mapFocus && !mapLinks?.sameMap(mapFocus, party) ? { ...mapFocus, x: -1, y: -1, facing: 0 } : party;
+}
+
 function renderAutomap() {
-  const position = state.exploration;
+  const position = shownLocalPosition();
   if (!position) return;
+  const partyHere = position === state.exploration;
   const sheets = atlas.filter(sheet => sheet.areas.some(area => sheet.mapId === undefined
     ? area === position.area || discoveredMaps[area]
     : discoveredMaps[area]?.floors?.[sheet.mapId] || (area === position.area && sheet.mapId === position.mapId)));
@@ -2168,7 +2190,7 @@ function renderAutomap() {
   atlasMap.setAttribute("aria-pressed", String(mapMode === "atlas"));
   atlasView.hidden = mapMode !== "atlas";
   automapSvg.toggleAttribute("hidden", mapMode === "atlas");
-  markMap.hidden = mapMode !== "local";
+  markMap.hidden = mapMode !== "local" || !partyHere;
   if (mapMode !== "local" || !shownMapSelection()) mapNotes?.open && mapNotes.close();
   automapSvg.tabIndex = mapMode === "local" ? 0 : -1;
   if (mapMode === "atlas") { renderAtlas(sheets, position); return; }
@@ -2211,11 +2233,14 @@ function renderAutomap() {
       lines.push(automapMarkerIcon(marker.kind, marker.x, marker.y, index, group.length));
     });
   }
-  const logical = map.position ?? position;
-  const p = movePose() ?? logical;
-  const angle = p.facing * 45;
-  lines.push(`<path class="party" d="M .5 .12 L .82 .82 L .5 .68 L .18 .82 Z" transform="translate(${p.x} ${p.y}) rotate(${angle} .5 .5)"/>`);
+  if (partyHere) {
+    const logical = map.position ?? position;
+    const p = movePose() ?? logical;
+    const angle = p.facing * 45;
+    lines.push(`<path class="party" d="M .5 .12 L .82 .82 L .5 .68 L .18 .82 Z" transform="translate(${p.x} ${p.y}) rotate(${angle} .5 .5)"/>`);
+  }
   const selected = shownMapSelection();
+  renderMapLeads(map, selected);
   if (selected && mapNoteView) lines.push(mapNoteView.selectionMarkup(selected, Boolean(map.cells[`${selected.x},${selected.y}`])));
   automapSvg.setAttribute("aria-label", selected
     ? `Discovered area map, square ${selected.x}, ${selected.y} selected${map.cells[`${selected.x},${selected.y}`] ? "" : " (unexplored)"}`
@@ -2304,22 +2329,53 @@ function escapeMapText(text) {
   return String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
-/** The explored cell of the party's current map at a square, or undefined (#396). */
+/** The selected square's journal leads: a line under the map and the Journal command (#397). */
+function renderMapLeads(map, selected) {
+  const ids = selected && mapLinks ? mapLinks.squareLeads(map, selected, linkedLeadNames) : [];
+  mapLeadLine.hidden = !ids.length;
+  mapLeadLine.textContent = ids.length ? mapLinks.leadLine(ids, linkedLeadNames) : "";
+  mapJournal.hidden = !ids.length;
+  mapJournal.disabled = journalToggle.disabled;
+  mapJournal.dataset.leads = ids.join(" ");
+}
+
+/** The journal's Map command: close the journal, then show the lead's square on its Local map. */
+async function showLeadOnMap(square) {
+  if (state.journal && !await sendToGameInTurn("j", () => Boolean(state.journal))) return;
+  if (state.journal || !state.exploration || !enhanced) return;
+  mapMode = "local";
+  mapFocus = mapLinks.sameMap(square, state.exploration) ? undefined : { area: square.area, mapId: square.mapId };
+  mapSelection = { ...square };
+  if (automap.hidden) toggleAutomap();
+  else renderAutomap();
+  automapSvg.focus({ preventScroll: true });
+}
+
+/** The map's Journal command: close the map and open the journal with the square's leads marked. */
+async function showSquareInJournal() {
+  const ids = mapJournal.dataset.leads.split(" ").filter(Boolean);
+  if (!ids.length) return;
+  toggleAutomap();
+  pendingJournalLeads = ids;
+  if (!await sendToGameInTurn("j", () => !state.journal)) pendingJournalLeads = undefined;
+}
+
+/** The explored cell of the shown Local map at a square, or undefined (#396). */
 function exploredMapSquare({ x, y }) {
-  const position = state.exploration;
+  const position = shownLocalPosition();
   if (!enhanced || !position || mapMode !== "local") return;
   return discoveredLocalMap(position)?.cells?.[`${x},${y}`];
 }
 
 /** Select a square of the Local map; a selection belongs to the map it was made on. */
 function selectMapSquare(square) {
-  const { area, mapId } = state.exploration ?? {};
+  const { area, mapId } = shownLocalPosition() ?? {};
   mapSelection = square && { ...square, area, mapId };
   renderAutomap();
 }
 
 function shownMapSelection() {
-  const position = state.exploration;
+  const position = shownLocalPosition();
   if (!mapSelection || !position || mapSelection.area !== position.area || mapSelection.mapId !== position.mapId) return;
   return mapSelection;
 }
@@ -2328,6 +2384,7 @@ function shownMapSelection() {
 function markCurrentLocation() {
   const position = state.exploration;
   if (!position || !mapNotes) return;
+  mapFocus = undefined;
   selectMapSquare({ x: position.x, y: position.y });
   // The runner labels the square and saves it with the slot.
   mapNotes.edit(position);
@@ -2336,6 +2393,8 @@ function markCurrentLocation() {
 function editMapSquare(square) {
   if (!square || !mapNotes) return;
   selectMapSquare(square);
+  // Notes are written on the party's own map; another map shown for a journal lead is only looked at.
+  if (shownLocalPosition() !== state.exploration) return;
   mapNotes.edit(square);
 }
 
@@ -2345,7 +2404,7 @@ automapSvg.addEventListener("click", (event) => {
 });
 automapSvg.addEventListener("keydown", (event) => {
   if (mapMode !== "local" || !mapNoteView || event.altKey || event.ctrlKey || event.metaKey) return;
-  const position = state.exploration;
+  const position = shownLocalPosition();
   if (!position) return;
   if (event.key.startsWith("Arrow")) {
     // While the map itself has focus the arrows choose a square instead of walking.
@@ -2379,6 +2438,7 @@ function toggleAutomap() {
   if (automap.hidden) {
     mapNotes?.close();
     mapSelection = undefined;
+    mapFocus = undefined;
   }
   mapToggle.setAttribute("aria-expanded", String(!automap.hidden));
   if (!automap.hidden) {
@@ -2971,6 +3031,7 @@ function renderJournal() {
   const open = Boolean(state.journal);
   journal.hidden = !open;
   if (!open) {
+    journalMarks = undefined;
     if (journal.contains(focused)) screen.focus();
     return;
   }
@@ -2982,6 +3043,12 @@ function renderJournal() {
   directions.textContent = state.journal.objective.nextStep;
   objective.replaceChildren(heading, directions);
   const focusedLead = leads.contains(focused) ? focused.dataset.leadId : undefined;
+  const firstMarking = Boolean(pendingJournalLeads);
+  if (pendingJournalLeads) journalMarks = pendingJournalLeads;
+  pendingJournalLeads = undefined;
+  const marked = journalMarks;
+  const squares = enhanced && state.exploration && mapLinks ? mapLinks.leadSquares(discoveredMaps) : new Map();
+  let markedFirst;
   leads.replaceChildren();
   let restoredFocus;
   let index = 0;
@@ -3005,10 +3072,29 @@ function renderJournal() {
       if (focusedLead === lead.id) restoredFocus = track;
       item.append(track);
     }
+    const square = squares.get(lead.id);
+    if (square) {
+      // The map is the party's record: a lead links only to the explored square where it was learned.
+      const map = document.createElement("button");
+      map.type = "button";
+      map.className = "lead-map";
+      map.dataset.mapLeadId = lead.id;
+      map.textContent = "Map";
+      map.setAttribute("aria-label", `Show ${lead.title} on the map`);
+      map.addEventListener("click", () => void showLeadOnMap(square));
+      item.append(map);
+    }
+    if (marked?.includes(lead.id)) {
+      item.classList.add("map-linked");
+      markedFirst ??= item;
+    }
     item.append(detail);
     leads.append(item);
   }
-  if (focusedLead) (restoredFocus ?? closeJournal).focus({ preventScroll: true });
+  if (markedFirst && firstMarking) {
+    markedFirst.scrollIntoView({ block: "nearest" });
+    (markedFirst.querySelector("button") ?? closeJournal).focus({ preventScroll: true });
+  } else if (focusedLead) (restoredFocus ?? closeJournal).focus({ preventScroll: true });
 }
 
 // The Enhanced code wheel.
@@ -3688,7 +3774,13 @@ closeMap.addEventListener("click", toggleAutomap);
 closeTravelMap.addEventListener("click", toggleAutomap);
 document.querySelector("#close-phlan-approaches").addEventListener("click", closePhlanApproaches);
 markMap.addEventListener("click", markCurrentLocation);
-localMap.addEventListener("click", () => { mapMode = "local"; renderAutomap(); });
+localMap.addEventListener("click", () => {
+  // Local always comes back to the party's own map.
+  if (mapFocus) { mapFocus = undefined; mapSelection = undefined; }
+  mapMode = "local";
+  renderAutomap();
+});
+mapJournal.addEventListener("click", () => void showSquareInJournal());
 regionMap.addEventListener("click", () => { mapMode = "region"; renderAutomap(); });
 atlasMap.addEventListener("click", () => { mapMode = "atlas"; renderAutomap(); });
 atlasSheet.addEventListener("change", renderAutomap);

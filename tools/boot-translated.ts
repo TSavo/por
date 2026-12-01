@@ -396,7 +396,7 @@ if (recording) {
 const automap = liveAt === undefined ? undefined : openAutomap(root);
 const seenLeadIds = new Set<string>();
 let seedJournalMarks = false;
-function stampAutomap(kind: AutomapMarkerKind): void {
+function stampAutomap(kind: AutomapMarkerKind, leadId?: string): void {
   if (!automap) return;
   const segment = cpu.read16(unit.data, data.eclGlobals + 2);
   const offset = cpu.read16(unit.data, data.eclGlobals);
@@ -409,7 +409,7 @@ function stampAutomap(kind: AutomapMarkerKind): void {
     y: useCamera ? cameraY : cpu.read16(segment, offset + eclGlobalOffset(0x49f1)),
     facing: cpu.read8(cpu.ds, data.facing) & 7,
   }) : undefined;
-  automap.mark(kind, position);
+  automap.mark(kind, position, leadId);
 }
 function noteNewJournalLeads(leads: JournalLead[]): void {
   if (seedJournalMarks) {
@@ -420,7 +420,7 @@ function noteNewJournalLeads(leads: JournalLead[]): void {
   for (const lead of leads) {
     if (seenLeadIds.has(lead.id)) continue;
     seenLeadIds.add(lead.id);
-    stampAutomap("journal");
+    stampAutomap("journal", lead.id);
   }
 }
 const journal = (transcript = adventureLog?.() ?? ""): JournalLead[] => {

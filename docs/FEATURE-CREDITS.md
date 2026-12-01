@@ -8,5 +8,6 @@ The Enhanced improvements tracked in [#385](https://github.com/TSavo/por/issues/
 - Designating melee and missile weapons with a direct Fire command was inspired by jjanow's OpenGoldBox. [OpenGoldBox weapon handling](https://github.com/jjanow/OpenGoldBox/blob/main/src/GoldBox.Client/Play/WeaponSetQol.cs)
 
 - Notes on explored map squares were inspired by Joonas's Gold Box Companion annotated automaps and jjanow's OpenGoldBox automap notes. [Gold Box Companion](https://gbc.zorbus.net/), [OpenGoldBox](https://github.com/jjanow/OpenGoldBox#status)
+- Linking journal leads to the squares where they were learned, and back, was inspired by how Joonas's Gold Box Companion and jjanow's OpenGoldBox combine their automaps, annotations and journals; the cross-link design is this project's own. [Gold Box Companion](https://gbc.zorbus.net/), [OpenGoldBox](https://github.com/jjanow/OpenGoldBox#status)
 
 These credits describe the sources of the feature ideas. Implementation status and verification are tracked in the linked issues.
