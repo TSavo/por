@@ -80,6 +80,22 @@
       "what": "The Temple of Bane interior Atlas plate restored by Dirten to Ilmater (R6): a 1536 by 1024 PNG in the style of the existing Atlas plates (upgrades/maps/*-concept-v1.png): the same projection, palette and hand-drawn finish, so it can replace the plate without the view jumping. Start from temple-of-bane-interior-concept-v1.png and keep the floor plan; replace Bane's black hand and dark trappings with Ilmater's symbols (bound hands on a red cord), clean stone, candles, and a few acolytes tending the halls. The Atlas shows it once the temple commission is reported (ECL global 0x4abd is 255), after Dirten's own farewell line. No new dialogue: Dirten's original words are all that is said.",
       "asked": "The owner, 2026-12-01: \"As for the art, you need to build the art list for the art agent.\" (#401, restoring Phlan: docs/design/phlan-restoration.md, rows R3 to R6)",
       "done": "b5b010f540b8842ab5c46b3905ad9e1eb11a89a8"
+    },
+    {
+      "id": "restoration-river-barren-gloom",
+      "key": "scene-illustration:area:0:ecl:a113:cue:river-barren",
+      "file": "upgrades/new-phlan-river-barren.png (replace)",
+      "what": "Redraw new-phlan-river-barren.png so it reads as poisoned: an overcast, grey-brown sky in place of the bright blue one with white clouds, muted hills, and a bare, dead far bank (no green; dry mud, dead stumps). Keep the viewpoint, the quay, the broken pier and the scummy water exactly as they are, so it still pairs with new-phlan-river-clean.png. Same size (352 by 352) and key.",
+      "asked": "The owner, 2026-12-01, on review of the first versions: \"Of course you should\" (send the two touch-ups).",
+      "done": null
+    },
+    {
+      "id": "restoration-slums-cleared-visible",
+      "key": "atlas:phlan-city-slums-cleared-v1.png",
+      "file": "upgrades/maps/phlan-city-slums-cleared-v1.png (replace)",
+      "what": "Redraw the Slums change on phlan-city-slums-cleared-v1.png so it is plain at Atlas size: a large council banner (the city's blue and gold tower) over the Slums gate and on its square, mended roofs in place of the dark collapsed ones, clean streets with townsfolk, and the quarter's colours brought up to match the rest of the city. Everything outside the Slums stays exactly as in phlan-city-concept-v1.png. Same size (1536 by 1024).",
+      "asked": "The owner, 2026-12-01, on review of the first versions: \"Of course you should\" (send the two touch-ups).",
+      "done": null
     }
   ]
 }
