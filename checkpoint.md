@@ -57,3 +57,8 @@ Done, on the branch, PR open for review:
   Enhanced display, settings panel, code wheel frame, original-files dialog, etc.) and list them
   for the owner.
 - Packaged Electron check of the editor (`check-packaged-qol.mjs` pattern) not yet run.
+
+## Native Settings panel (audit item 3)
+
+Branch `claude/project-thread-virqqz`, PR #412. Settings moved inside the game frame with native rows
+and a `Settings: Exit` line. Plan, status and next steps: `docs/checkpoints/native-settings.md`.

@@ -230,6 +230,13 @@ const failedEnhancedFrames = new WeakSet();
 function syncAudioControls() {
   for (const key of ["hardware", "master", "effects", "narration"])
     audioControls[key].value = String(audioPreferences[key]);
+  // Each volume reads like the game, "Master: 8", over a ten-segment meter.
+  for (const key of ["master", "effects", "narration"]) {
+    const level = Math.round(audioPreferences[key] * 10);
+    audioControls[key].style.setProperty("--level", `${level * 10}%`);
+    const output = audioControls[key].parentElement.querySelector("output");
+    if (output) output.value = String(level);
+  }
   audioControls.muted.checked = audioPreferences.muted;
   if (currentEffect) currentEffect.volume = audioPreferences.muted ? 0 : audioPreferences.master * audioPreferences.effects;
   if (currentVoice) currentVoice.volume = audioPreferences.muted ? 0 :
@@ -417,9 +424,11 @@ function toggleSettings() {
   settingsPanel.hidden = !settingsPanel.hidden;
   audioToggle.setAttribute("aria-expanded", String(!settingsPanel.hidden));
   if (settingsPanel.hidden) (journal.hidden ? screen : closeJournal).focus({ preventScroll: true });
+  else audioControls.hardware.focus({ preventScroll: true });
   resumeBlockedAudio();
 }
 audioToggle.addEventListener("click", toggleSettings);
+document.querySelector("#settings-exit").addEventListener("click", toggleSettings);
 if (window.porGameHost) {
   const panel = document.querySelector("#save-import");
   const button = document.querySelector("#save-import-button");
@@ -953,8 +962,8 @@ async function syncOriginalFiles() {
   originalFiles.path.placeholder = setting.example ?? "";
   // The browser build has the player pick the folder (#226): there is no path to type.
   if (setting.picker) {
-    originalFiles.path.closest("label").hidden = true;
-    originalFiles.use.textContent = "Choose the folder…";
+    originalFiles.path.closest("p").hidden = true;
+    originalFiles.use.textContent = "Choose";
   }
   describeOriginalFiles(setting);
   originalFiles.panel.hidden = false;
