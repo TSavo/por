@@ -198,6 +198,8 @@
     #roster-characters .library-items { flex-basis: 100%; margin: 0 0 0 1em; color: #a8d6a0; font-size: .9em; }
     /* A character's record (#399): a page over the View sheet, like the save list. */
     #character-record { position: absolute; inset: 4% 2.5% 8%; z-index: 6; overflow: auto; padding: .6em 1em; }
+    /* Scrolling panels in the game's gold and dark, never the browser's gray bar. */
+    :is(#save-catalog, #roster-library, #character-record) { scrollbar-width: thin; scrollbar-color: #ad8545 #100e12; }
     #character-record[hidden], #record-command[hidden] { display: none; }
     #character-record h2 { margin: 0 0 .6em; font: inherit; font-size: 1.3em; color: #fff0cf; }
     #character-record dl { display: grid; grid-template-columns: max-content max-content; gap: .3em 2em; margin: 0; }
