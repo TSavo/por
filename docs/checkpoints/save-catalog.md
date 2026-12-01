@@ -52,3 +52,25 @@ Save/Load prompts in the game font; a row only presses that slot's letter at the
 - Autosaves at proven safe boundaries;
   managed slots beyond A-J. Electron File menu uses the same prompts, so it gets the list too
   (not yet checked packaged).
+
+## Stage 3 plan: autosave snapshots (2026-12-01)
+- First prove a snapshot equals a native save. `tools/save-snapshot.ts` runs the game's own Save
+  procedure (slice 17) in a copy of memory: its key reads (int 16) get the slot letter and No to Quit
+  to DOS, its file calls (int 21) go to a capture, not the disk. The live game, dice and screen are
+  untouched. A check saves natively and by snapshot from the same prompt and compares the files.
+- Then: opt-in autosaves at the first exploring prompt after an area change, kept as a small ring
+  beside the slots, restored into a slot through the existing overwrite backup.
+
+## Stage 3a done (2026-12-01): snapshots equal the native save
+- `tools/save-snapshot.ts` `snapshotSave(cpu, nativeSave, letter)`: the unwrapped slice 17 Save runs on a
+  copy of the CPU. Key reads (int 16) are paced like a player: the slot's letter, then No if asked; a
+  poll right after a read finds the buffer empty, because the game's read drains the key behind it.
+  File calls (int 21) go to an in-memory capture; MkDir reports the folder exists; Get Time moves a
+  hundredth per reading so the game's pauses end. Anything else throws, and the caller reports
+  `POR_SNAPSHOT_FAILED` without touching the live game.
+- The runner command `:snapshot-save X` (only with `POR_SNAPSHOT_OUT=dir`) writes the files there.
+- `npm run verify:save-snapshot`: at Camp, the snapshot's 18 files equal the native save's, but for
+  the slot letter and the stack residue after each party file name in the save's last block (natively
+  that residue is the Camp menu's text). A snapshot taken while exploring loads back to the same
+  screen: square, facing, time and party.
+- Next: the autosave ring itself (opt-in, first exploring prompt after an area change).
