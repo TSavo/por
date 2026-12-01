@@ -43,7 +43,9 @@ Later (not this PR): area-only clues and explicit quest locations, Atlas plate l
   opens the Region map with that place ringed (`regionFocus`, cleared when the map closes). An
   undiscovered place gives no Region, so nothing new is revealed. `verify:journal-map` checks Sokal
   Keep and Slums offered, the auction (Podal Plaza undiscovered) not.
-- Other leads' area clues (not commissions) still to do.
+- (Done 2026-12-01) Errands the journal files as commissions also map to their places: records (Mendor's
+  Library), textile (Cadorna Textile House), ohlo (the Slums), bottle (Kobold Caves), bottle-vampire
+  (Valhingen Graveyard); the river adds Yarash's island (22), since the pyramid's lower level is not drawn.
 - (Done 2026-12-01) Atlas beside Map: a linked lead whose place has an illustrated plate offers Atlas,
   which closes the journal and opens the map's Atlas view on that plate (`atlasPlate`: the floor's own
   plate, else the area's; the same rule the Atlas view uses). `verify:journal-map` checks it.
