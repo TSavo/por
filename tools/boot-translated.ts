@@ -34,6 +34,7 @@ import { standaloneTrace } from "./standalone-trace.js";
 import { narrationLedger } from "./narration-ledger.js";
 import { nodeGame } from "./resources/node-play.js";
 import { readJsonNow } from "../src/resources/provider.js";
+import { reclaimedAreas } from "./reclaimed-places.js";
 
 // Where the engine runs (#225): this Node process, or a Web Worker in the page with its resources.
 const host = engineHost();
@@ -460,6 +461,7 @@ const input = liveAt === undefined ? undefined : liveInput(liveStep, () => {
 }, recording, automap, Boolean(port), port?.data.pictures, narrationManifest?.units);
 const saves = input && openSaveSlots(gameResources);
 input?.setJournalStamp(() => adventureMessages);
+input?.setReclaimed(() => reclaimedAreas(cpu, unit.data));
 if (saves) input.setRosterLibrary(() => saves.rosterLibrary(files));
 if (saves) input.setSaveCopies(saves);
 if (saves) input.setSaveCatalog(() => saves.catalog(), (letter) => saves.restore(letter), (letter, text) => saves.describe(letter, text));

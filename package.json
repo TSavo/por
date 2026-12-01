@@ -22,6 +22,7 @@
     "verify:map-journal": "node tools/verify-map-journal.mjs",
     "verify:map-notes": "node tools/web/check-map-notes.mjs",
     "verify:journal-map": "node tools/web/check-journal-map.mjs",
+    "verify:reclaimed-places": "tsx tools/verify-reclaimed-places.ts && node tools/web/check-reclaimed-places.mjs",
     "verify:character-progress": "node tools/web/check-character-progress.mjs",
     "verify:equipment-info": "node tools/web/check-equipment-info.mjs",
     "verify:shop-equipment": "node tools/web/check-shop-equipment.mjs",
