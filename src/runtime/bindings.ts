@@ -86,6 +86,8 @@ export const data = resolve({
   eclArchive: { "1.0": 0x52d4, "1.3": 0x5376 },
   /** Pointer to the combatant whose turn it is. */
   actor: { "1.0": 0x5cf0, "1.3": 0x5d92 },
+  /** Damage of the current hit, including modifiers before the combat report. */
+  weaponDamage: { "1.0": 0x6776, "1.3": 0x6818 },
   /** Pointer to the first combatant. */
   combatRoster: { "1.0": 0x5cf4, "1.3": 0x5d96 },
   /** Four pointers to the wall glyph banks. */
@@ -403,6 +405,8 @@ export const code = resolve({
   eclOperand: { "1.0": { slice: 0x7, at: 0x0 }, "1.3": { slice: 0x7, at: 0x0 } },
   eclStore: { "1.0": { slice: 0x7, at: 0xc93 }, "1.3": { slice: 0x7, at: 0xc77 } },
   eclLoad: { "1.0": { slice: 0x7, at: 0x353 }, "1.3": { slice: 0x7, at: 0x341 } },
+  /** Store the weapon damage roll in slice 13, before attacker and defender effects. */
+  weaponDamageStore: { "1.0": { slice: 13, at: 0x1cf }, "1.3": { slice: 13, at: 0x1cf } },
   /** Apply damage to a combatant. */
   damageCombatant: { "1.0": { slice: 0x19, at: 0x2266 }, "1.3": { segment: 0xba, at: 0x2dc8 } },
   /**

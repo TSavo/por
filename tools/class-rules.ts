@@ -1,3 +1,4 @@
+import { installRangerDamage } from "./ranger-damage.js";
 import type { Cpu } from "../src/cpu/machine.js";
 import { code, codeSegment, data, segment as unit, type Where } from "../src/runtime/bindings.js";
 import { loadedSlices } from "../src/runtime/overlay.js";
@@ -97,6 +98,7 @@ export function installClassRules(cpu: Cpu, classes = addedClasses): void {
   }
   installClassReads(cpu, classes);
   extraAttacks(classes);
+  installRangerDamage(cpu);
 }
 
 /** Supply the rules at native reads. Outside those particular instructions every byte is the game's own. */
@@ -261,11 +263,15 @@ export function alignmentRefusal(cpu: Cpu, candidate: string, classes = addedCla
   if (!file) return undefined;
   const paladinLevel = (read: (offset: number) => number) => classes.some(added => added.id === paladin.id && read(record.levels + added.id) > 0);
   const joining = { paladin: paladinLevel((offset) => file.data[offset] ?? 0), evil: evil.has(file.data[alignment] ?? 0) };
+  const joiningRanger = (file.data[0x9a] ?? 0) > 0;
+  let rangers = 0;
   for (const member of partyMembers(cpu)) {
     const read = (offset: number) => cpu.read8(member.segment, (member.offset + offset) & 0xffff);
     if (recordName(read) === candidate) continue;
+    if (read(0x9a)) rangers++;
     if (joining.paladin && evil.has(read(alignment))) return "Paladins do not join with evil scum.";
     if (joining.evil && paladinLevel(read)) return `${recordName(read)} will tolerate no evil!`;
   }
+  if (joiningRanger && rangers >= 3) return "Too many rangers in party.";
   return undefined;
 }
