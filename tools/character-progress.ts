@@ -17,7 +17,7 @@ import type { Character } from "./original-call.js";
  * those belong to the visit, not the character, and are left to the trainer. Reading only.
  */
 
-const record = { strength: 0x10, race: 0x2e, levels: 0x96, experience: 0xac };
+const record = { strength: 0x10, race: 0x2e, thiefSkills: 0x77, levels: 0x96, thiefLevel: 0x9c, experience: 0xac };
 const classNames = ["Cleric", "Druid", "Fighter", "Paladin", "Ranger", "Magic-User", "Thief", "Monk"];
 const cleric = 0, fighter = 2;
 
@@ -31,7 +31,17 @@ export interface ClassProgress {
   /** Why there is no next level: the race's limit, or the class's own table. */
   closed?: "race" | "class";
 }
-export interface CharacterProgress { experience: number; classes: ClassProgress[] }
+export interface CharacterProgress {
+  experience: number;
+  classes: ClassProgress[];
+  /**
+   * A thief's skills, in percent, as the game keeps them on the record (+0x77 to +0x7e) and tests
+   * them (ovl14 0544 Open Locks, ovl03 1624 Find Traps): Pick Pockets, Open Locks, Find/Remove
+   * Traps, Move Silently, Hide in Shadows, Hear Noise, Climb Walls, Read Languages. ovl23 0333
+   * writes them from the thief level, race and dexterity tables when the thief's level changes.
+   */
+  thiefSkills?: number[];
+}
 
 /** The trainer's race limits, as ovl16 2a5e-2b6b tests them. */
 export function raceClosed(race: number, classId: number, level: number, strength: number): boolean {
@@ -68,5 +78,7 @@ export function characterProgress(cpu: Cpu, member: Character): CharacterProgres
     if (next <= 0) classes.push({ name, level, ready: false, closed: "class" });
     else classes.push({ name, level, next, ready: free || experience >= next });
   }
-  return { experience: experience >>> 0, classes };
+  const progress: CharacterProgress = { experience: experience >>> 0, classes };
+  if (byte(record.thiefLevel) > 0) progress.thiefSkills = Array.from({ length: 8 }, (_, skill) => byte(record.thiefSkills + skill));
+  return progress;
 }

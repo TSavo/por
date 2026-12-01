@@ -5,10 +5,11 @@
 //   - View shows the line for the viewed character, naming each of its classes with the game's
 //     experience for the next level, and "ready to train" exactly when its experience has reached it;
 //   - the sheet's own EXP is the figure the line counts from; the line goes away when View is left;
-//   - opening it moves nothing and sends the game nothing.
+//   - a thief's sheet, and only a thief's, has a line with the skills the game keeps on the record;
+//   - opening it moves nothing.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -21,7 +22,9 @@ if (shots) mkdirSync(shots, { recursive: true });
 const work = mkdtempSync(join(tmpdir(), "por-check-progress-"));
 const saves = join(work, "saves");
 mkdirSync(saves);
-cpSync(new URL("../../qa/fixtures/walk-grishnak-inn/after/H.json", import.meta.url), join(saves, "H.json"));
+const fixtureFile = new URL("../../qa/fixtures/walk-grishnak-inn/after/H.json", import.meta.url);
+const fixture = JSON.parse(readFileSync(fixtureFile, "utf8"));
+cpSync(fixtureFile, join(saves, "H.json"));
 const log = (line) => console.log(line);
 
 async function freePort() {
@@ -74,6 +77,39 @@ try {
   if (shots) await chrome.screenshot(join(shots, "view-next-level.png"));
   await page.press("e", exploring);
   await chrome.until("the line hidden", "characterProgressLine.hidden", 10);
+
+  // A thief's skills: from Camp, each member's sheet in turn. Only thieves get the line, with the
+  // percentages the game keeps on the record (+0x77) and tests.
+  await page.press("e", /Camp:/);
+  const thieves = {};
+  for (const [file, value] of Object.entries(fixture.party)) {
+    if (!file.endsWith(".SAV")) continue;
+    const bytes = Buffer.from(typeof value === "string" ? value : value.data, "base64");
+    const name = bytes.subarray(1, 1 + bytes[0]).toString("latin1");
+    thieves[name] = bytes[0x9c] > 0 ? [...bytes.subarray(0x77, 0x7f)] : undefined;
+  }
+  const viewed = new Set();
+  for (let views = 0; views < 7; views++) {
+    await page.press("v", /VIEW:/i);
+    await chrome.until("the progress line", "!characterProgressLine.hidden", 10);
+    text = await page.text();
+    const name = Object.keys(thieves).find((member) => new RegExp(`^\\s*${member}\\b`, "m").test(text));
+    assert.ok(name, `a party member's sheet: ${text}`);
+    const line = await chrome.evaluate("thiefSkillsLine.hidden ? '' : thiefSkillsLine.textContent");
+    const names = ["Pick Pockets", "Open Locks", "Traps", "Move Silently", "Hide", "Hear", "Climb", "Read"];
+    const expected = thieves[name] ? `Thief: ${thieves[name].map((v, i) => `${names[i]} ${v}%`).join("  ")}` : "";
+    assert.equal(line, expected, `${name}'s thief line`);
+    if (expected) {
+      log(`ok   ${name}: ${line}`);
+      if (shots) await chrome.screenshot(join(shots, "view-thief-skills.png"));
+    }
+    viewed.add(name);
+    await page.press("e", /Camp:/);
+    await page.press("end");
+  }
+  assert.ok(Object.entries(thieves).some(([name, skills]) => skills && viewed.has(name)), "a thief's sheet was seen");
+  log(`ok   only thieves show the thief line (${viewed.size} sheets)`);
+  await page.press("e", exploring);
   assert.equal(await chrome.evaluate("JSON.stringify(state.exploration)"), where, "Viewing never moved the party");
   log("ok   the line goes away when View is left");
 } catch (error) {

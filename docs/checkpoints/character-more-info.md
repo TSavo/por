@@ -44,9 +44,16 @@ thief skills, Turn Undead by undead type, effects with durations, level drain.
 - `npm run verify:character-progress` (Chrome) passes on the shipped data. Screenshot in
   docs/screenshots/more-info/.
 
+## Done, part 2: thief skills
+
+- The game keeps a thief's eight skills on the record at +0x77..+0x7e (PP, OL, F/RT, MS, HS, HN, CW,
+  RL), written by ovl23 0333 from thief level (+0x9c), race and DEX tables (1.0 0x3c6b/0x3cb3/0x3cc6,
+  1.3 0x3cf3/0x3d3b/0x3d4e) and tested by ovl14 0544 and ovl03 1624. The sheet shows those bytes.
+- `verify:character-progress` views all 7 fixture members from Camp: only FINN (thief) gets the line,
+  equal to his record bytes. Screenshot docs/screenshots/more-info/view-thief-skills.png.
+
 ## Next steps
 
-- Thief skills by the game's own tables (find the thief-skill routine and its tables).
 - Turn Undead results by undead type for clerics.
 - Active effects with durations only where reliable; level drain.
 - Run the Chrome check on GOG 1.3 (Battleaxe) and in packaged Electron.
