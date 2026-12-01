@@ -1012,16 +1012,21 @@ function originalFilesRestartKey(event) {
   const key = event.key.toLowerCase();
   if (key === "y") confirmOriginalFilesRestart();
   else if (key === "n" || key === "escape") closeOriginalFilesRestart();
-  else if (key !== "enter" && key !== " " && key !== "tab" && !key.startsWith("arrow")) { event.preventDefault(); return true; }
-  else {
-    if (key.startsWith("arrow")) {
-      (document.activeElement === originalFiles.proceed ? originalFiles.cancel : originalFiles.proceed).focus();
-      event.preventDefault();
-    }
-    return true;
-  }
+  else if (key.startsWith("arrow") || key === "tab") {
+    // Like the modal dialog it replaces, focus stays on Yes and No.
+    (document.activeElement === originalFiles.proceed ? originalFiles.cancel : originalFiles.proceed).focus();
+  } else if ((key === "enter" || key === " ") && originalFiles.restart.contains(document.activeElement)) return true;
   event.preventDefault();
   return true;
+}
+// While a message box is up, the pointer answers only the box, as with the modal dialogs these replaced.
+for (const type of ["pointerdown", "mousedown", "click"]) {
+  document.addEventListener(type, (event) => {
+    const box = document.querySelector(".message-box:not([hidden])");
+    if (!box || box.contains(event.target)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
 }
 originalFiles.use.addEventListener("click", () => {
   if (originalFilesState?.picker) { requestOriginalFiles({ pick: true }); return; }
