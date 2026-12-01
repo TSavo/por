@@ -59,6 +59,7 @@ const script = resourceText("page:play.js");
 const enhancedControls = resourceText("page:enhanced-controls.css");
 const heldPortraitLoops = resourceText("page:held-portrait-loops.mjs");
 const mapNotes = resourceText("page:map-notes.mjs");
+const mapPicturePage = resourceText("page:map-picture.mjs");
 const journalMapLinks = resourceText("page:journal-map-links.mjs");
 const saveCatalogPage = resourceText("page:save-catalog.mjs");
 const rosterLibraryPage = resourceText("page:roster-library.mjs");
@@ -188,6 +189,8 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(heldPortraitLoops);
   } else if (req.method === "GET" && req.url === "/map-notes.mjs") {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(mapNotes);
+  } else if (req.method === "GET" && req.url === "/map-picture.mjs") {
+    res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(mapPicturePage);
   } else if (req.method === "GET" && req.url === "/journal-map-links.mjs") {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(journalMapLinks);
   } else if (req.method === "GET" && req.url === "/save-catalog.mjs") {
