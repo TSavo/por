@@ -700,8 +700,17 @@ if (input && saves) {
           weaponSets(m).restore(saved?.enhancements?.weapons);
           characterStatistics(m).restore(saved?.enhancements?.statistics);
         } else {
-          saves.save(slot.name, slot.data, journal(), input.tracked(), [...party.values()], automap?.snapshot(), enhancementsNow(m), savedPlace());
           committed = true;
+          // A save the store cannot write (a full or read-only disk) leaves the slot's earlier save as it
+          // was and says so on the status line; the game goes on (#402).
+          try {
+            saves.save(slot.name, slot.data, journal(), input.tracked(), [...party.values()], automap?.snapshot(), enhancementsNow(m), savedPlace());
+          } catch (error) {
+            const reason = error instanceof Error ? error.message : String(error);
+            console.error(`POR_SAVE_FAILED ${letter} ${reason}`);
+            print(`POR_NOTICE Slot ${letter} could not be saved, so it still holds its earlier save. Free some space and save again.`);
+            return;
+          }
         }
         // Autosaves belong to the slot the party last loaded or saved, and start from where it is now.
         if (letter) homeSlot = letter;
