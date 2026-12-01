@@ -27,7 +27,7 @@
     "verify:character-progress": "node tools/web/check-character-progress.mjs",
     "verify:equipment-info": "node tools/web/check-equipment-info.mjs",
     "verify:shop-equipment": "node tools/web/check-shop-equipment.mjs",
-    "verify:character-record": "node --import tsx tools/verify-character-stats.ts && node tools/web/check-character-record.mjs",
+    "verify:character-record": "node --import tsx tools/verify-character-stats.ts && node tools/verify-record-roster.mjs && node tools/web/check-character-record.mjs",
     "verify:quick-bandage": "node tools/verify-quick-bandage.mjs",
     "verify:ai-routing": "tsx tools/verify-ai-routing.ts",
     "verify:save-snapshot": "node tools/verify-save-snapshot.mjs",
