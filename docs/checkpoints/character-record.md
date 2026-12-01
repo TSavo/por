@@ -55,6 +55,13 @@ with its own definition.
 - Money is not counted: five coin kinds, pooled and shared, with no total the game keeps.
 - Unit check: the native Take Items with a stand-in selector (Take, then Exit) on both versions.
 
+## The roster (2026-12-01)
+- When the game writes a character's .CHA to the roster (Remove, a new character), the campaign's
+  Record for that character (name, race, age key) goes into the roster's enhancements beside the
+  spell plans (`save:roster` -> `enhancements.statistics`). When the game reads a .CHA from the roster
+  (Add), the Record comes with it unless this campaign already keeps one for that character.
+- `tools/verify-character-stats.ts` checks the round trip and that a campaign's own Record wins.
+
 ## Next steps
-- Roster import/export (spell plans' roster handling) so a character's record follows it between parties.
+- A Chrome check that removes a character at the training hall and adds it in another save.
 - A replay with a real kill in Chrome (this route's other fights are developer wins).
