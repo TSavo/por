@@ -79,6 +79,8 @@
   through it is kept, memory untouched. Red without the tie-break, green with it.
 
 ## Next steps
-- A cloud in a real fight in Chrome (needs a fixture where Stinking Cloud has been cast).
+- (Done 2026-12-01, at the runner) `tools/verify-move-cloud-fight.mjs`: in the spell-aim fight a party
+  member casts Stinking Cloud with the game's Aim and Target; the next member's Move marks the cloud's
+  reachable squares, all of them squares the cast covered. Passes on game/ and 1.3. Not yet in Chrome.
 - Packaged: `tools/web/check-packaged-features.mjs` shows the reachable squares in the staged Linux app
   (qa/electron-features-*), and G, the step keys and Enter walk to a square two steps away there.
