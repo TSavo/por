@@ -106,3 +106,8 @@ Save/Load prompts in the game font; a row only presses that slot's letter at the
 - (Done 2026-12-01) The place a save records goes through `arrivalArea(area, block)` (live-input's
   district-road arrivals table): on the first prompt after a road the record still names the district
   left, while the arrival's script runs. An autosave on entering the Slums now lists as the Slums.
+
+## Packaged (2026-12-01)
+- `tools/web/check-packaged-features.mjs` on the staged Linux app: Autosave set in Settings, the walk into
+  the Slums keeps an autosave in the app's own save store, and the Save prompt lists it on A's row.
+  Evidence in qa/electron-features-*.

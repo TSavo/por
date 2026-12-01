@@ -11,4 +11,5 @@ Done:
 - Check: `npm run verify:map-picture` (Chrome): the Local picture's size and colours (background, walls,
   party marker), P on Region, no Picture on Atlas, nothing sent to the game. Passes on the shipped data.
 
-Next: run the check on 1.3 and in the Electron build (a download there opens Electron's save dialog).
+Passes on 1.3 too, and in the packaged Electron app (tools/web/check-packaged-features.mjs, evidence in
+qa/electron-features-*). Not checked: Electron's own save dialog for the download.

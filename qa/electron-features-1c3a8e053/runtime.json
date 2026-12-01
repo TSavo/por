@@ -1,0 +1,13 @@
+{
+  "binary": "/home/user/por/dist/stage/linux/pool-of-radiance-0.1.0-beta.4/pool-of-radiance",
+  "profile": "/tmp/por-electron-features-profile-I6KVii",
+  "passed": [
+    "Settings: Autosave No until chosen, then Yes",
+    "map Picture saved map-new-phlan-discovered-map.png",
+    "walking into the Slums kept an autosave: \"Autosave 1 Dec 2026, 15:57: AELAR, BRENNAN +4  ·  The Slums  ·  1 Dec 2026, 15:57 Forget\""
+  ],
+  "page": {
+    "url": "por://localhost/",
+    "version": "v0.1 Beta 4 (d039065)"
+  }
+}
