@@ -1,4 +1,4 @@
-import { openSpellPlans } from "./spell-plans.js";
+import { openSpellPlans, readSpellPlans } from "./spell-plans.js";
 import { openBestiary } from "./bestiary.js";
 import { weaponSets } from "./weapon-sets.js";
 /**
@@ -441,7 +441,10 @@ const input = liveAt === undefined ? undefined : liveInput(liveStep, () => {
   return leads;
 }, recording, automap, Boolean(port), port?.data.pictures, narrationManifest?.units);
 const saves = input && openSaveSlots(gameResources);
-const rosterClosed: DosFileClosed = (name, data, written) => { if (written) saves?.saveRoster(name, data); };
+const rosterClosed: DosFileClosed = (name, data, written) => {
+  if (written) saves?.saveRoster(name, data);
+  else if (/\.CHA$/i.test(name)) openSpellPlans(cpu).adoptRosterRecord(data, saves?.rosterEnhancements()?.spellPlans);
+};
 let slotClosed = rosterClosed;
 let finishBrowserSave: (() => void) | undefined;
 let loadingSlot = false;
@@ -483,8 +486,12 @@ const cpu = fresh(requestKey && ((machine, keys, blocking) => {
   (name) => loadingSlot && saveSlotLetter(name) ? saves?.partyFiles(name) ?? [] : undefined);
 const spellPlans = openSpellPlans(cpu);
 spellPlans.restore(saves?.rosterEnhancements()?.spellPlans);
-spellPlans.onChange(() => saves?.saveRosterEnhancements({
-  ...saves.rosterEnhancements(), spellPlans: spellPlans.snapshot(),
+spellPlans.onChange(identity => saves?.saveRosterEnhancements({
+  ...saves.rosterEnhancements(),
+  spellPlans: {
+    ...readSpellPlans(saves.rosterEnhancements()?.spellPlans),
+    [identity]: spellPlans.snapshot()[identity]!,
+  },
 }));
 const soundTracePath = env.POR_SOUND_TRACE;
 let narrationObserver: EclNarrationObserver | undefined;
