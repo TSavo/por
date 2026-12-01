@@ -9,7 +9,7 @@ import { callOriginal } from "./original-call.js";
  * when the computer is about to run such a member's turn (slice 9 000f, the turn monsters also take)
  * and a party member is dying, the member does what the player could have chosen: the game's own
  * Bandage (slice 8 0fff in 1.3, 0fe9 in the first release), then the turn ends as Done's Bandage ends
- * it (START.EXE 31d7 / 116a). Monsters, Classic, and turns with no one dying are the game's own.
+ * it (START.EXE 31d7; slice 25 266d in the first release). Monsters, Classic, and turns with no one dying are the game's own.
  * Idea: Talonius / Brazen Crows (AiMoveAttack's BandageDying), after Curse of the Azure Bonds.
  */
 let enabled = false;
