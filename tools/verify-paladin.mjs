@@ -148,6 +148,7 @@ if (process.env.POR_PALADIN_POWERS !== "off") {
       await game.send(`:cure-disease ${caelum}`);
       if (game.frame.paladinMessage !== "CAELUM is cured of disease.") game.fail(`Cure on a diseased CAELUM said ${JSON.stringify(game.frame.paladinMessage)}.`);
       const left = game.frame.paladinPowers?.curesLeft;
+      if (left !== 1) game.fail(`The level 7 paladin has ${left} weekly cures left after one Cure.`);
       await game.send(`:cure-disease ${caelum}`);
       if (game.frame.paladinMessage !== "CAELUM is not diseased.") game.fail(`Cure on a cured CAELUM said ${JSON.stringify(game.frame.paladinMessage)}.`);
       console.log(`Heal: "${said}"; Heal then gone for the day; Cure: "CAELUM is cured of disease." (cures left ${left} of 2), then "CAELUM is not diseased.".`);
@@ -162,7 +163,8 @@ if (process.env.POR_PALADIN_POWERS !== "off") {
     try {
       const powers = await viewElspeth(again);
       if (powers.heal) again.fail("After a save and a load the day's Heal is offered again.");
-      console.log("After saving in slot I and loading it, the day's Heal stays used.");
+      if (powers.curesLeft !== 1) again.fail(`After reloading, the paladin has ${powers.curesLeft} weekly cures left, expected one.`);
+      console.log("After reloading slot I, the daily Heal stays used and one weekly Cure remains.");
     } finally {
       again.close();
     }
@@ -192,6 +194,7 @@ if (process.env.POR_PALADIN_PARTY !== "off") {
     const before = game.reported().length;
     await game.press("a", undefined, "", { mayChangeNothing: true });
     const rule = game.reported().slice(before).split("\n").find((line) => line.startsWith("POR_PARTY_RULE "))?.slice(15);
+    if (rule && game.frame.partyRefusal !== rule) game.fail("Add refused the character without sending its reason to the player.");
     return { added: game.rows().some((row) => row.trim() === `* ${name}`), rule };
   };
   for (const [first, second, expected] of [["ELSPETH", "FINN", "ELSPETH will tolerate no evil!"], ["FINN", "ELSPETH", "Paladins do not join with evil scum."]]) {
@@ -216,3 +219,5 @@ if (process.env.POR_PALADIN_PARTY !== "off") {
     }
   }
 }
+
+await import("./verify-paladin-duel.mjs");

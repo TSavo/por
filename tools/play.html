@@ -28,6 +28,8 @@
       position: absolute; z-index: 1; right: .5rem; bottom: 6%; display: flex; flex-wrap: wrap; gap: .3rem;
       max-width: 60%; justify-content: flex-end; font-size: clamp(.7rem, 2.2cqi, .9rem);
     }
+    #party-refusal:not(:empty) { position: absolute; z-index: 2; bottom: 6%; margin: .5rem; padding: .35rem .6rem; background: #141414; }
+    #party-refusal:empty { display: none; }
     #paladin-powers button { padding: .25rem .5rem; }
     #paladin-powers p { flex-basis: 100%; margin: 0; text-align: right; }
     #fix-party:not([hidden]) {
@@ -371,6 +373,7 @@
       <p id="party-guide" hidden></p>
       <button id="max-character" type="button" aria-keyshortcuts="X" aria-label="Max attributes and HP" hidden><span>M</span><span>a</span><span>X</span></button>
       <p id="max-character-status" role="status"></p>
+      <p id="party-refusal" role="status"></p>
       <div id="paladin-powers" role="group" aria-label="Paladin" hidden></div>
       <button id="fix-party" type="button" aria-keyshortcuts="F" aria-label="Fix: heal the party with the clerics' cures" hidden><span>F</span><span>i</span><span>x</span></button>
       <section id="code-wheel" aria-label="Translation wheel" hidden>

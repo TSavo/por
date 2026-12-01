@@ -261,6 +261,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let lastRulesTrace: string | undefined;
   /** A paladin's Heal and Cure on the View menu (#380), and what the last one did. */
   let powers: PaladinPowers | undefined;
+  let partyRefusal: string | undefined;
   let powersMessage: string | undefined;
   let fixRestMenu = false;
   /** The Rest menu's time at the last prompt, and whether it changed since: the rest is running. */
@@ -1095,6 +1096,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         fixAvailable: !leads && fixOffered || undefined,
         paladinPowers: !leads && powers || undefined,
         paladinMessage: powersMessage,
+        partyRefusal,
         journal: leads && { objective: currentObjective(leads, trackedId), leads,
           trackedId: trackedJournalObjective(leads, trackedId) },
       };
@@ -1380,9 +1382,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         const refusal = chosen.length === 1 ? alignmentRefusal(cpu, chosen[0]!) : undefined;
         if (refusal) {
           console.error(`POR_PARTY_RULE ${refusal}`);
-          powersMessage = refusal;
+          partyRefusal = refusal;
           showFrame(undefined, undefined, false, automaticCombat);
-          powersMessage = undefined;
+          partyRefusal = undefined;
           continue;
         }
       }

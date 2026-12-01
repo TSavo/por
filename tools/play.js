@@ -2443,6 +2443,7 @@ async function showScreen(retryEnhanced = true) {
   }
   renderMaxCharacter(view);
   renderFixParty(view);
+  document.querySelector("#party-refusal").textContent = view.partyRefusal ?? "";
   renderPaladinPowers(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;

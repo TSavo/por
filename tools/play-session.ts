@@ -92,6 +92,7 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   /** A paladin's Heal and Cure on the View menu (#380). */
   paladinPowers?: { heal: boolean; cure: boolean; curesLeft: number; party: string[] };
   paladinMessage?: string;
+  partyRefusal?: string;
   tileInventory?: TileInventoryCell[];
   battleTileInventory?: TileInventoryCell[];
   panelFrame?: PanelFrameStamp[];
