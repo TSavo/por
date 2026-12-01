@@ -18,7 +18,7 @@ try{
  game=await loadParty({seconds:600},dir,"H");
  await game.send(":presentation enhanced");
  await game.viewSheet("DORIAN");
- const list=game.frame.weaponControls?.choices;assert.ok(list?.length>=2,JSON.stringify(game.frame));
+ const list=game.frame.weaponControls?.choices;assert.ok(list?.length>=2,"View supplies both melee and missile choices");
  const melee=list.findIndex(item=>item.name.includes("Long Sword")),bow=list.findIndex(item=>item.name.includes("Short Bow"));
  assert.ok(melee>=0&&bow>=0);
  await game.send(":weapon "+melee);await game.send(":weapon "+bow);
@@ -34,10 +34,10 @@ try{
  await game.walk("EN");await game.press("y");await game.press("e");await game.walk("SENNEEEENE");
  if(/Press.*continue/i.test(game.menu()))await game.press("enter");
  await game.press("y",/WHO WILL DUEL/i);await selectMember(game,"DORIAN");await game.press("enter");
- console.log("COMBAT",game.menu(),game.frame.weaponControls);
+ 
  assert.ok(game.frame.weaponControls?.missile);
  await game.send(":fire");
- console.log("FIRE",game.menu(),game.text());
+
  game.expect(/Aim/i);
  assert.equal(game.combatant().weapon,"Short Bow");
  await game.press("e");
@@ -45,15 +45,15 @@ try{
  assert.equal(game.combatant().ac,4,"two-handed bow excludes shield AC");
  await game.send(":melee");await game.press("e");
  assert.equal(game.combatant().weapon,"Long Sword");
- const targets=await game.combatants();console.log("TARGETS",targets);
+ const targets=await game.combatants();
  await game.send(":fire");await game.press("e");
  const enemies=targets.filter(target=>target.name!=="DORIAN");
  assert.ok(enemies.length);
  const hit=await game.aim(target=>target.name===enemies[0].name);
  assert.ok(hit,"native bow can reach the duelist four squares away");
- console.log("ATTACK",game.menu(),game.text());
+
  await game.press("v");await game.press("i");
- console.log("AMMO",game.items());
+
  if(process.env.POR_WEAPON_LAST_ARROW){
    assert.ok(!game.items().some(item=>/Arrow/.test(item.name)),"last arrow is consumed");
    await game.press("e");await game.press("e");await game.send(":fire");
@@ -61,4 +61,5 @@ try{
    assert.equal(reachable,undefined,"no ranged shot is offered without ammunition");
  }else assert.ok(game.items().some(item=>/^19 Arrows/.test(item.name)),"one native shot consumes exactly one arrow");
 
+ console.log("Native ranged action, cancellation, equipment, ammunition and full-restart designations passed.");
 }finally{game?.close();rmSync(dir,{recursive:true,force:true});}
