@@ -1435,6 +1435,12 @@ window.addEventListener("keydown", (event) => {
 // The whole battlefield (#517), Enhanced: F6 in a fight shows the arena from the frame's `battlefield`
 // (the game's own map and combatant table), and the Settings row remembers the choice.
 const battlefieldPanel = document.querySelector("#battlefield-overview");
+// Aim at enemies first (#518): on unless the Settings row is cleared; the runner is told with each key.
+const aimEnemiesSetting = document.querySelector("#aim-enemies-setting");
+try { aimEnemiesSetting.checked = localStorage.getItem("por.aim-enemies.v1") !== "off"; } catch {}
+aimEnemiesSetting.addEventListener("input", () => {
+  try { localStorage.setItem("por.aim-enemies.v1", aimEnemiesSetting.checked ? "on" : "off"); } catch {}
+});
 const battlefieldSetting = document.querySelector("#battlefield-setting");
 let battlefieldModule;
 void import("/battlefield-panel.mjs").then((module) => { battlefieldModule = module; });
@@ -4388,7 +4394,7 @@ async function send(key) {
     // is kept so the two approaches can be compared.
     const startWheel = false;
     const headers = { "X-POR-Frame": String(sequence), "X-POR-Page": pageId, "X-POR-Presentation": enhanced ? "enhanced" : "classic",
-      "X-POR-Autosave": autosaveControl.checked ? "on" : "off" };
+      "X-POR-Autosave": autosaveControl.checked ? "on" : "off", "X-POR-Options-Off": aimEnemiesSetting.checked ? "" : "aim-enemies" };
     if (startWheel) headers["X-POR-Code-Wheel"] = "enhanced";
     const result = await gameFetch("/key", {
       method: "POST", headers, body: startWheel ? "backspace" : key,

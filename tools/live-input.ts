@@ -10,6 +10,7 @@ import { autoJoin } from "./auto-join.js";
 import { canSortItems, sortItems } from "./item-sort.js";
 import { setQuickBandage } from "./quick-bandage.js";
 import { setAiRouting } from "./ai-routing.js";
+import { setAimOrder } from "./aim-order.js";
 import { characterStatistics, type CharacterRecord } from "./character-stats.js";
 import { selectedEquipmentInformation, shopBuyState, type EquipmentInformation } from "./equipment-info.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
@@ -187,6 +188,8 @@ export function getKey(command: string): number | undefined {
 
 /** The presentation the page last named ("enhanced" or "classic"), before a key or alone (#380). */
 let toldPresentation: string | undefined;
+/** The page's Settings rows that are off (#518), such as "aim-enemies". */
+let optionsOff = new Set<string>();
 
 function readCommand(): string | undefined {
   // POR_TRACE_STANDALONE: the runner is killed while it waits here, so the trace is written before each wait.
@@ -199,6 +202,13 @@ function readCommand(): string | undefined {
     setAiRouting(toldPresentation === "enhanced" && env.POR_AI_ROUTING !== "off");
     line = told[2] ?? ":presentation";
   }
+  // The page's Settings rows the runner acts on (#518), before a key or alone: the ones switched off.
+  const options = line === undefined ? null : /^:options ([a-z,-]*)(?:\|(.*))?$/.exec(line);
+  if (options) {
+    optionsOff = new Set(options[1]!.split(",").filter(Boolean));
+    line = options[2] ?? ":presentation";
+  }
+  setAimOrder(toldPresentation === "enhanced" && !optionsOff.has("aim-enemies") && env.POR_AIM_ORDER !== "off");
   // The page's Autosave setting (#402 stage 3), before a key or alone.
   const autosave = line === undefined ? null : /^:autosave (on|off)(?:\|(.*))?$/.exec(line);
   if (!autosave) return line;
