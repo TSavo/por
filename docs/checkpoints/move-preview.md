@@ -53,5 +53,9 @@
 - The Chrome check walks two steps with G, the keys and Enter (no key reaches the game until Enter,
   then one per step), then the click walk as before.
 
+## Equivalence (2026-12-01)
+- `tools/web/check-move-preview.mjs` records the POR_KEY commands both preview walks sent, replays them
+  by hand in a fresh game from the same save, and asserts the same square, moves left and screen.
+
 ## Next steps
 - Scroll the cursor past the battlefield's edge (the game's view only shows 7 by 7 squares).

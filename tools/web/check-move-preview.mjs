@@ -2,7 +2,9 @@
 //
 // Combat movement preview (#408) in headless Chrome, from the spell-aim fixture's fight: at a party
 // member's Move the battlefield shows the reachable squares and the line under it; selecting a square three
-// steps away walks there with one native step key per square of the previewed route.
+// steps away walks there with one native step key per square of the previewed route. Then, from the same
+// save and seed in a fresh game, pressing those same step keys by hand ends in the same place, with the
+// same moves left and the same screen: a walk is exactly the player's own keys (#408's acceptance).
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
@@ -14,23 +16,25 @@ import { gamePage, openChrome } from "./chrome-check.mjs";
 const args = process.argv.slice(2);
 const shots = args.includes("--shots") ? resolve(args[args.indexOf("--shots") + 1]) : undefined;
 if (shots) mkdirSync(shots, { recursive: true });
-const saves = makeSpellAimFixture();
-const probe = createServer();
-await new Promise((done) => probe.listen(0, "127.0.0.1", done));
-const port = probe.address().port;
-await new Promise((done) => probe.close(done));
-const server = spawn(process.execPath, ["--import", "tsx", "tools/browser-play.ts"], {
-  env: { ...process.env, POR_PLAY_PORT: String(port), POR_SAVE_DIR: saves, POR_CLOCK: "fixed", POR_TRACE_KEYS: "1" },
-  stdio: ["ignore", "pipe", "pipe"],
-});
-let output = "";
-const url = await new Promise((found, failed) => {
-  server.stdout.on("data", (chunk) => { output += chunk; const match = output.match(/http:\/\/127\.0\.0\.1:\d+/); if (match) found(match[0]); });
-  server.stderr.on("data", (chunk) => { output += chunk; });
-  server.on("exit", (code) => failed(new Error(`Server exited ${code}: ${output}`)));
-});
-let chrome;
-try {
+let saves, server, output = "", chrome;
+
+/** A fresh game from the spell-aim fixture, at the first party member's Move. */
+async function toMove() {
+  saves = makeSpellAimFixture();
+  const probe = createServer();
+  await new Promise((done) => probe.listen(0, "127.0.0.1", done));
+  const port = probe.address().port;
+  await new Promise((done) => probe.close(done));
+  output = "";
+  server = spawn(process.execPath, ["--import", "tsx", "tools/browser-play.ts"], {
+    env: { ...process.env, POR_PLAY_PORT: String(port), POR_SAVE_DIR: saves, POR_CLOCK: "fixed", POR_TRACE_KEYS: "1" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const url = await new Promise((found, failed) => {
+    server.stdout.on("data", (chunk) => { output += chunk; const match = output.match(/http:\/\/127\.0\.0\.1:\d+/); if (match) found(match[0]); });
+    server.stderr.on("data", (chunk) => { output += chunk; });
+    server.on("exit", (code) => failed(new Error(`Server exited ${code}: ${output}`)));
+  });
   chrome = await openChrome(url);
   await chrome.until("first frame", "typeof state === 'object' && state.sequence > 0 && state.ready", 240);
   const page = gamePage(chrome);
@@ -45,6 +49,25 @@ try {
   assert.equal(await chrome.evaluate("Boolean(state.movePreview)"), false, "no preview at the combat menu");
   await page.press("m");
   await chrome.until("the reachable squares", "Boolean(state.movePreview) && !spellPreviewCanvas.hidden && !spellInformationPanel.hidden", 20);
+  return page;
+}
+
+async function closeGame() {
+  await chrome?.close().catch(() => {});
+  server?.kill();
+  if (saves) rmSync(saves, { recursive: true, force: true });
+  chrome = undefined;
+}
+
+/** Where the walk left the game: the combatant's square, its moves, and the screen's words. */
+async function outcome(page) {
+  await page.settle();
+  return { preview: JSON.parse(await chrome.evaluate("JSON.stringify(state.movePreview ? [state.movePreview.from, state.movePreview.moves] : null)")), screen: await page.text() };
+}
+
+try {
+  const page = await toMove();
+  const atMove = output.match(/^POR_KEY .*$/gm)?.length ?? 0;
   const preview = JSON.parse(await chrome.evaluate("JSON.stringify(state.movePreview)"));
   assert.ok(preview.cells.length > 0);
   assert.match(await chrome.evaluate("spellSummary.textContent"), /^Reachable this turn: \d+ squares · Select one, or G to choose with the keys, to walk there step by step · Leaving an enemy still draws its free attack$/);
@@ -99,13 +122,24 @@ try {
   if (after) assert.deepEqual(after.from, target.square, "the walk ends on the selected square");
   console.log(`ok   selecting ${target.square} walked ${keys.length} native steps along the previewed route`);
   if (shots) await chrome.screenshot(join(shots, "combat-move-after-walk.png"));
+
+  // The same keys pressed by hand, in a fresh game from the same save and seed, end the same way.
+  const walked = (output.match(/^POR_KEY .*$/gm) ?? []).slice(atMove)
+    .filter((line) => !/ (?:discarded|dropped|swallowed)/.test(line)).map((line) => JSON.parse(/^POR_KEY (".*?")/.exec(line)[1]));
+  const expected = await outcome(page);
+  await closeGame();
+  const again = await toMove();
+  for (const key of walked) {
+    await chrome.key(key);
+    await again.settle();
+  }
+  assert.deepEqual(await outcome(again), expected, `pressing ${walked.join(" ")} by hand ends as the walks did`);
+  console.log(`ok   pressing the same ${walked.length} keys by hand from the same save ends on the same square, moves and screen`);
 } catch (error) {
   console.log(output.split("\n").filter((line) => /POR_KEY|rror/.test(line)).slice(-20).join("\n"));
   console.log(await chrome?.evaluate("JSON.stringify({ preview: state.movePreview, walking: Boolean(walking), hidden: spellPreviewCanvas.hidden, menu: gameMenuText() })").catch(() => ""));
   throw error;
 } finally {
-  await chrome?.close().catch(() => {});
-  server.kill();
-  rmSync(saves, { recursive: true, force: true });
+  await closeGame();
 }
 console.log("Verified the combat movement preview in Chrome.");
