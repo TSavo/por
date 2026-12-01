@@ -20,6 +20,25 @@ let chrome;
 try {
  chrome=await openChrome(url);
  await chrome.until("first frame","typeof state === 'object' && state.sequence>0 && state.ready",240);
+ const targetingSnapshot = () => chrome.evaluate(`({
+   frame: state.frame, text: state.text, preview: state.spellPreview,
+   information: state.spellInformation, exploration: state.exploration
+ })`);
+ async function journalRoundTrip(context) {
+  const before = await targetingSnapshot();
+  const guestKeysBefore = output.match(/^POR_KEY .*$/gm) ?? [];
+  await chrome.evaluate("journalToggle.click()");
+  await chrome.until("Journal opens", "Boolean(state.journal) && !journal.hidden && state.ready",20);
+  await chrome.until("Journal hides spell surfaces", "[spellInformationPanel,spellInfoPage,spellPreviewCanvas].every(element=>element.hidden)",20);
+  assert.deepEqual(await chrome.evaluate(`[spellInformationPanel, spellInfoPage, spellPreviewCanvas].map(element => ({
+    hidden: element.hidden, display: getComputedStyle(element).display,
+    visibleRects: element.getClientRects().length
+  }))`), Array.from({length:3},()=>({hidden:true,display:"none",visibleRects:0})),context);
+  await chrome.evaluate("closeJournal.click()");
+  await chrome.until("Return restores native spell surface", "!state.journal && journal.hidden && state.ready && !spellInformationPanel.hidden",20);
+  assert.deepEqual(await targetingSnapshot(),before,"Journal round trip preserves native spell selection and targeting");
+  assert.deepEqual(output.match(/^POR_KEY .*$/gm) ?? [],guestKeysBefore,"Journal sends no guest input that could spend a turn or spell");
+ }
  const page=gamePage(chrome);await page.settle(240);
  await chrome.until("publisher finishes","!publisherSplashUp()",40);
  await page.pressUntil("enter",/Load Saved Game/);
@@ -39,12 +58,16 @@ try {
   await chrome.key("f10");
   await chrome.until("Enhanced returns","enhanced",20);
  }
+ await chrome.evaluate("if (spellInfoPage.hidden) spellInfoToggle.click()");
+ await chrome.until("Info opens before Journal", "!spellInfoPage.hidden",20);
+ await journalRoundTrip("from expanded Info");
  await chrome.evaluate("spellInfoClose.click()");
  await page.press("enter",/Aim:Next/);
  if(process.env.POR_SPELL_PREVIEW !== "off") await chrome.until("native preview overlay","state.spellPreview?.spell.id===21 && !spellPreviewCanvas.hidden",20);
  if(process.env.POR_SPELL_PREVIEW !== "off") assert.ok((await chrome.evaluate("state.spellPreview.cells")).length);
  await page.press("m");await page.press("right");
  if(process.env.POR_SPELL_PREVIEW !== "off") assert.equal(await chrome.evaluate("state.spellPreview.spell.id"),21);
+ await journalRoundTrip("from targeting");
  if(await chrome.evaluate("state.classicAvailable ?? false")) {
   const nativeFrame = await chrome.evaluate("state.frame");
   const aim = await chrome.evaluate("state.spellPreview.aim");
@@ -53,5 +76,5 @@ try {
   assert.equal(await chrome.evaluate("state.frame"),nativeFrame);
   assert.deepEqual(await chrome.evaluate("state.spellPreview.aim"),aim);
  }
- console.log("Chrome native spell summary/Info and graphical targeting preview passed; inspection consumed no input.");
+ console.log("Chrome native spell summary/Info and graphical targeting preview and Journal isolation passed; inspection consumed no input.");
 } catch(error) {console.error(output);throw error;} finally {if(chrome)await chrome.close();server.kill();rmSync(saves,{recursive:true,force:true});}
