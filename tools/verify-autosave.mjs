@@ -16,9 +16,11 @@ const saves = mkdtempSync(join(tmpdir(), "por-autosave-"));
 for (const file of readdirSync(guidePartyFixture).filter((name) => name.endsWith(".json"))) cpSync(join(guidePartyFixture, file), join(saves, file));
 const slotA = () => JSON.parse(readFileSync(join(saves, "A.json"), "utf8"));
 const original = slotA();
-const reports = (game) => game.reported().split("\n").filter((line) => line.startsWith("POR_AUTOSAVE"));
+const reports = (game) => game.reported().split("\n").filter((line) => line.startsWith("POR_AUTOSAVE") && !line.startsWith("POR_AUTOSAVE_STATE"));
+// Each autosave leaves the live game's memory (dice, clock, dispatch state) and registers as they were.
+const states = (game) => game.reported().split("\n").filter((line) => line.startsWith("POR_AUTOSAVE_STATE"));
 
-let game = await startGame({ seconds: 500, pregen: false, saves, env: { POR_AUTOSAVE: "on" } });
+let game = await startGame({ seconds: 500, pregen: false, saves, env: { POR_AUTOSAVE: "on", POR_TRACE_AUTOSAVE: "1" } });
 let slums;
 try {
   await game.send(":presentation enhanced");
@@ -31,6 +33,7 @@ try {
   const made = reports(game);
   assert.equal(made.length, 1, `one autosave, at the Slums' first prompt, none in New Phlan on the way: ${made.join("; ")}`);
   assert.match(made[0], /^POR_AUTOSAVE kept A block \d+$/);
+  assert.deepEqual(states(game), ["POR_AUTOSAVE_STATE unchanged"], "the autosave left the live game as it was");
   // Where the game holds the party: Encamp and Exit redraw the view (the arrival prompt still shows the
   // square the party stepped from).
   await game.press("e", campMenu);
@@ -63,7 +66,7 @@ try {
 // Before a fight: the Slums fixture's slot B stands before a set fight. Starting it keeps one autosave,
 // made from the prompt before the step that began it, and that autosave loads back to that prompt.
 const fight = makeSpellAimFixture(21);
-game = await startGame({ seconds: 500, pregen: false, saves: fight, env: { POR_AUTOSAVE: "on" } });
+game = await startGame({ seconds: 500, pregen: false, saves: fight, env: { POR_AUTOSAVE: "on", POR_TRACE_AUTOSAVE: "1" } });
 let before;
 try {
   await game.send(":presentation enhanced");
@@ -78,6 +81,7 @@ try {
   assert.deepEqual(made.map((line) => line.replace(/block \d+/, "block N")), ["POR_AUTOSAVE kept B block N before a fight"], "one autosave as the fight starts");
   for (let turn = 0; turn < 3 && game.fighting(); turn++) await game.press(/Move/.test(game.menu()) ? "g" : "enter", undefined, "", { mayChangeNothing: true });
   assert.equal(reports(game).length, 1, "and no more while it goes on");
+  assert.deepEqual(states(game), ["POR_AUTOSAVE_STATE unchanged"], "the fight's autosave left the live game as it was");
   console.log(`verified one autosave as a fight starts (${made[0]})`);
 } finally {
   game.close();

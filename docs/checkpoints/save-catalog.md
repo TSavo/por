@@ -111,3 +111,9 @@ Save/Load prompts in the game font; a row only presses that slot's letter at the
 - `tools/web/check-packaged-features.mjs` on the staged Linux app: Autosave set in Settings, the walk into
   the Slums keeps an autosave in the app's own save store, and the Save prompt lists it on A's row.
   Evidence in qa/electron-features-*.
+
+## Live state untouched (2026-12-01)
+- The runner hashes the live game's memory (dice, clock, the game's dispatch state) and registers before
+  and after a snapshot: `POR_SNAPSHOT_STATE unchanged` with `:snapshot-save`, and
+  `POR_AUTOSAVE_STATE unchanged` for each autosave when `POR_TRACE_AUTOSAVE` is set.
+  `verify-save-snapshot` and `verify-autosave` (area and fight) assert it.
