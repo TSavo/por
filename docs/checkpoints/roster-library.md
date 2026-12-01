@@ -29,5 +29,6 @@ characters the game itself put on the roster; nothing copies a character out of 
 ## Next steps
 - Import of an exported file back to the roster needs a rule against duplication (a character already
   in a party or on the roster); hold until that is decided.
-- Packaged Electron: Export through the save dialog.
+- Packaged: `tools/web/check-packaged-features.mjs` downloads an Export in the staged Linux app and
+  checks its files (qa/electron-features-*). Electron's save dialog itself is not driven.
 - Curse of the Azure Bonds export (issue stage 3) after verifying its import rules.
