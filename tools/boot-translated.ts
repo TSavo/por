@@ -1,3 +1,4 @@
+import { openSpellPlans } from "./spell-plans.js";
 /**
  * Run translated START.EXE from its real entry, and the ECL/DAX loader
  * procedure, against the game files in POR_GAMEDATA. Prints the first
@@ -568,8 +569,9 @@ if (input && saves) {
           seedJournalMarks = true;
           input.restoreTracked(saved?.tracked);
           automap?.restore(saved?.automap);
+          openSpellPlans(m).restore(saved?.enhancements?.spellPlans);
         } else {
-          saves.save(slot.name, slot.data, journal(), input.tracked(), [...party.values()], automap?.snapshot());
+          saves.save(slot.name, slot.data, journal(), input.tracked(), [...party.values()], automap?.snapshot(), { spellPlans: openSpellPlans(m).snapshot() });
           committed = true;
         }
         if (letter) print(`POR_SAVE_SLOT ${loading ? "load" : "save"} ${letter}`);

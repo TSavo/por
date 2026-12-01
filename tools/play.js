@@ -537,6 +537,48 @@ async function maximizeCharacter() {
 }
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
+const spellPreparationPanel = document.querySelector("#spell-preparation");
+let lastPreparation;
+function renderSpellPreparation(view) {
+  const preparation = enhanced && !view.journal ? view.spellPreparation : undefined;
+  spellPreparationPanel.hidden = !preparation;
+  if (preparation === lastPreparation) return;
+  lastPreparation = preparation;
+  const content = document.querySelector("#spell-plan-content");
+  content.replaceChildren();
+  if (!preparation) return;
+  const action = (label, command) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", () => void sendToGameInTurn(command));
+    return button;
+  };
+  content.append(action("Remember current spells", ":plan remember"), action("Restore usual spells", ":plan restore"));
+  const table = document.createElement("table");
+  const heading = table.insertRow();
+  for (const label of ["Spell", "Ready", "Queued", "Usual", "Change usual"]) {
+    const cell = document.createElement("th"); cell.textContent = label; heading.append(cell);
+  }
+  for (const [pool, slots] of Object.entries(preparation.slots)) {
+    const group = table.insertRow().insertCell();
+    group.colSpan = 5;
+    const [kind, level] = pool.split(":");
+    group.textContent = (kind === "0" ? "Cleric" : "Magic-user") + " level " + level +
+      " — " + Math.max(0, slots.capacity - slots.occupied) + " slots remaining";
+    for (const spell of preparation.spells.filter(spell => spell.pool === pool)) {
+      const row = table.insertRow();
+      for (const value of [spell.name, spell.ready, spell.queued, spell.usual]) row.insertCell().textContent = String(value);
+      const controls = row.insertCell();
+      const remove = action("−", ":plan remove " + spell.id), add = action("+", ":plan add " + spell.id);
+      remove.setAttribute("aria-label", "Prepare fewer " + spell.name);
+      add.setAttribute("aria-label", "Prepare more " + spell.name);
+      controls.append(remove,add);
+    }
+  }
+  content.append(table);
+}
+
 const paladinPanel = document.querySelector("#paladin-powers");
 const paladinHeal = document.querySelector("#paladin-heal");
 const paladinCure = document.querySelector("#paladin-cure");
@@ -2512,6 +2554,7 @@ async function showScreen(retryEnhanced = true) {
   renderMaxCharacter(view);
   renderFixParty(view);
   document.querySelector("#party-refusal").textContent = view.partyRefusal ?? "";
+  renderSpellPreparation(view);
   renderPaladinPowers(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;

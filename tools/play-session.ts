@@ -1,3 +1,4 @@
+import type { SpellPreparationView } from "./spell-plans.js";
 /**
  * The game page's side of a running game (#228): what the runner's lines mean for the page, and which
  * keys and commands the page may give. The Node server (tools/browser-play.ts) runs it beside its
@@ -93,6 +94,7 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   /** A paladin's Heal and Cure on the View menu (#380). */
   paladinPowers?: { heal: boolean; cure: boolean; curesLeft: number; party: string[] };
   paladinMessage?: string;
+  spellPreparation?: SpellPreparationView;
   partyRefusal?: string;
   tileInventory?: TileInventoryCell[];
   battleTileInventory?: TileInventoryCell[];
@@ -358,14 +360,16 @@ export class PlaySession {
     const validDeveloperVictory = command === developerVictoryCommand && expected === String(sequence) &&
       frame.developerVictoryAvailable;
     const refreshPicker = command === ":presentation" && presentation && frame.classPickerOpen && expected === String(sequence);
+    const validPlan = /^:plan (remember|restore|(?:add|remove) [1-9]\d?)$/.test(command) &&
+      expected === String(sequence) && Boolean(frame.spellPreparation) && presentation === "enhanced";
     const validFix = command === ":fix" && expected === String(sequence) && frame.fixAvailable;
     const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
     const validPower = Boolean(power && expected === String(sequence) && frame.paladinPowers &&
       (power[1] === "lay-on-hands" ? frame.paladinPowers.heal : frame.paladinPowers.cure) && +power[2] < frame.paladinPowers.party.length);
     const validLabel = /^:map-label(?: [\x20-\x7e]{0,40})?$/.test(command) && Boolean(frame.exploration);
-    if (command.length > 16 && !validLabel) return 400;
+    if (command.length > 16 && !validLabel && !validPlan) return 400;
     const gameKey = command.startsWith("key ") ? command.slice(4) : command;
-    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validPower && !validLabel && getKey(gameKey) === undefined) ||
+    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validPlan && !validPower && !validLabel && getKey(gameKey) === undefined) ||
         (frame.journal && command.toLowerCase() !== "j" && !validTrack)) return 400;
     const enableCodeWheel = codeWheel && this.options.codeWheelAvailable &&
       command === "backspace" && expected === String(sequence) &&

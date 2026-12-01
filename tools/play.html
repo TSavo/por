@@ -24,6 +24,10 @@
     #screen { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #000; }
     .code-wheel-open #play { max-width: 32rem; margin-inline: auto; }
     #play { position: relative; border: 1px solid #546577; container-type: inline-size; }
+    #spell-preparation { position: absolute; z-index: 3; bottom: 6%; right: 1%; max-height: 80%; max-width: 98%; overflow: auto; padding: .5rem; background: #141414; font-size: .85rem; }
+    #spell-preparation table { border-collapse: collapse; }
+    #spell-preparation td, #spell-preparation th { padding: .2rem .35rem; text-align: left; }
+    #spell-preparation button { padding: .15rem .4rem; }
     #paladin-powers:not([hidden]) {
       position: absolute; z-index: 1; right: .5rem; bottom: 6%; display: flex; flex-wrap: wrap; gap: .3rem;
       max-width: 60%; justify-content: flex-end; font-size: clamp(.7rem, 2.2cqi, .9rem);
@@ -375,6 +379,10 @@
       <button id="max-character" type="button" aria-keyshortcuts="X" aria-label="Max attributes and HP" hidden><span>M</span><span>a</span><span>X</span></button>
       <p id="max-character-status" role="status"></p>
       <p id="party-refusal" role="status"></p>
+      <details id="spell-preparation" hidden>
+        <summary>Spell plan</summary>
+        <div id="spell-plan-content"></div>
+      </details>
       <div id="paladin-powers" role="group" aria-label="Paladin" tabindex="-1" hidden>
         <button id="paladin-heal" type="button">Heal</button>
         <button id="paladin-cure" type="button">Cure</button>

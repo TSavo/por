@@ -1,3 +1,4 @@
+import { openSpellPlans, type SpellPreparationView } from "./spell-plans.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { observeNativeEncounterArt } from "./native-encounter-art.js";
 import { captureNativeExploration, type NativeExploration } from "./native-exploration.js";
@@ -262,6 +263,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let lastRulesTrace: string | undefined;
   /** A paladin's Heal and Cure on the View menu (#380), and what the last one did. */
   let powers: PaladinPowers | undefined;
+  let spellPreparation: SpellPreparationView | undefined;
   let partyRefusal: string | undefined;
   let powersMessage: string | undefined;
   let fixRestMenu = false;
@@ -1096,6 +1098,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         developerVictoryAvailable: !leads && developerVictoryAvailable || undefined,
         classPickerOpen: !leads && pickingClass || undefined,
         fixAvailable: !leads && fixOffered || undefined,
+        spellPreparation: !leads ? spellPreparation : undefined,
         paladinPowers: !leads && powers || undefined,
         paladinMessage: powersMessage,
         partyRefusal,
@@ -1326,6 +1329,11 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
           if (result) console.error(`POR_FIX ${result.cures} cures, ${result.rested ? `healed ${result.healed}` : "rest interrupted"}`);
         }
       }
+      spellPreparation = undefined;
+      if (awaitsKey && menu === "CASTMEMORIZESCRIBEDISPLAYRESTEXIT") {
+        const member = {offset:cpu.read16(unit.data,data.actor),segment:cpu.read16(unit.data,data.actor+2)};
+        spellPreparation = openSpellPlans(cpu).view(member);
+      }
       pickingClass = classPickerOpen(cpu);
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
       powers = awaitsKey && menu.startsWith("VIEW:") ? paladinPowers(cpu) : undefined;
@@ -1393,6 +1401,21 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
           partyRefusal = undefined;
           continue;
         }
+      }
+      const planCommand = /^:plan (remember|restore|add|remove)(?: ([1-9]\d?))?$/.exec(command);
+      if (planCommand && spellPreparation && toldPresentation === "enhanced") {
+        const book=openSpellPlans(cpu);
+        const member={offset:cpu.read16(unit.data,data.actor),segment:cpu.read16(unit.data,data.actor+2)};
+        if (planCommand[1]==="remember") book.remember(member);
+        else if (planCommand[1]==="restore") book.replenish();
+        else book.change(member,Number(planCommand[2]),planCommand[1]==="add");
+        spellPreparation=book.view(member);
+        showFrame(undefined,undefined,false,automaticCombat);
+        continue;
+      }
+      if (toldPresentation==="enhanced" && command.toLowerCase()==="r" &&
+          menuText(visibleGameText())==="CASTMEMORIZESCRIBEDISPLAYRESTEXIT" && !fixPending()) {
+        openSpellPlans(cpu).replenish();
       }
       const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
       if (power) {

@@ -1,3 +1,7 @@
+import type { Cpu } from "../src/cpu/machine.js";
+import { knownSpells, spellSlots } from "./spell-info.js";
+import { partyMembers, type Character } from "./original-call.js";
+
 /** A usual preparation plan contains spell IDs, including duplicate copies. */
 export type SpellPlans = Record<string, number[]>;
 export interface PreparationSpell {
@@ -54,3 +58,80 @@ export function readSpellPlans(value: unknown): SpellPlans {
   }
   return plans;
 }
+
+export interface SpellPreparationView {
+  character: string;
+  spells: { id: number; name: string; pool: string; ready: number; queued: number; usual: number }[];
+  slots: Record<string, { capacity: number; occupied: number }>;
+}
+
+function identity(cpu: Cpu, member: Character): string {
+  const read = (at: number) => cpu.read8(member.segment, (member.offset + at) & 0xffff);
+  const name = Array.from({length: Math.min(15,read(0))}, (_,i) => String.fromCharCode(read(i+1))).join("");
+  return [name,read(0x2e),read(0x30)].join("|");
+}
+
+export function openSpellPlans(cpu: Cpu) {
+  const existing = stores.get(cpu);
+  if (existing) return existing;
+  let plans: SpellPlans = Object.create(null);
+  const values = (member: Character) => Array.from({length:21},(_,i)=>cpu.read8(member.segment,(member.offset+0x17+i)&0xffff));
+  const legal = (member: Character) => knownSpells(cpu,member).filter(spell => spellSlots(cpu,member,spell)>0)
+    .map(spell=>({...spell,pool:spell.castingClass+":"+spell.level}));
+  const book = {
+    snapshot: (): SpellPlans => readSpellPlans(plans),
+    restore: (saved: unknown) => { plans = readSpellPlans(saved); },
+    view(member: Character): SpellPreparationView {
+      const current = values(member);
+      const plan = plans[identity(cpu,member)] ?? [];
+      const slots: SpellPreparationView["slots"] = {};
+      const spells = legal(member).map(spell=>{
+        slots[spell.pool] ??= {capacity:spellSlots(cpu,member,spell),occupied:0};
+        const matching=current.filter(value => (value&0x7f)===spell.id);
+        slots[spell.pool]!.occupied+=matching.length;
+        return {id:spell.id,name:spell.name,pool:spell.pool,ready:matching.filter(value=>!(value&0x80)).length,
+          queued:matching.filter(value=>value&0x80).length,usual:plan.filter(id=>id===spell.id).length};
+      });
+      return {character:identity(cpu,member).split("|")[0]!,spells,slots};
+    },
+    remember(member: Character): void {
+      const allowed = new Set(legal(member).map(spell=>spell.id));
+      plans[identity(cpu,member)]=values(member).map(value=>value&0x7f).filter(id=>allowed.has(id));
+    },
+    change(member: Character, id: number, increment: boolean): boolean {
+      const spell=legal(member).find(spell=>spell.id===id);
+      if (!spell) return false;
+      const plan=[...plans[identity(cpu,member)] ?? []];
+      if (increment) {
+        const pool=new Set(legal(member).filter(other=>other.pool===spell.pool).map(other=>other.id));
+        if (plan.length>=21 || plan.filter(other=>pool.has(other)).length>=spellSlots(cpu,member,spell)) return false;
+        plan.push(id);
+      } else {
+        const index=plan.lastIndexOf(id);
+        if (index<0) return false;
+        plan.splice(index,1);
+      }
+      plans[identity(cpu,member)]=plan;
+      return true;
+    },
+    replenish(): number {
+      let added=0;
+      for (const member of partyMembers(cpu)) {
+        const current=values(member), spells=legal(member);
+        const capacity=Object.fromEntries(spells.map(spell=>[spell.pool,spellSlots(cpu,member,spell)]));
+        const next=replenishSpellPlan(current,plans[identity(cpu,member)] ?? [],spells,capacity);
+        next.forEach((value,i)=>{
+          if (value!==current[i]) { cpu.write8(member.segment,(member.offset+0x17+i)&0xffff,value); added++; }
+        });
+      }
+      return added;
+    },
+  };
+  stores.set(cpu,book);
+  return book;
+}
+type SpellPlanStore = {
+  snapshot(): SpellPlans; restore(value: unknown): void; view(member: Character): SpellPreparationView;
+  remember(member: Character): void; change(member: Character,id:number,increment:boolean): boolean; replenish():number;
+};
+const stores = new WeakMap<Cpu,SpellPlanStore>();
