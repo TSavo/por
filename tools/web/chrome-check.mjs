@@ -7,8 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-export async function openChrome(url, { chromePath = process.env.POR_CHROME ?? "/usr/bin/google-chrome", args = [], log, bypassCsp = false } = {}) {
-  const profile = mkdtempSync(join(tmpdir(), "por-web-chrome-"));
+export async function openChrome(url, { chromePath = process.env.POR_CHROME ?? "/usr/bin/google-chrome", args = [], log, bypassCsp = false, profileDirectory } = {}) {
+  const profile = profileDirectory ?? mkdtempSync(join(tmpdir(), "por-web-chrome-"));
+  if (profileDirectory) rmSync(join(profile, "DevToolsActivePort"), { force: true });
   const chrome = spawn(chromePath, ["--headless", "--mute-audio", "--no-first-run", "--no-default-browser-check",
     "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
     "--window-size=1280,900", ...args, "about:blank"], { stdio: "ignore" });
@@ -85,7 +86,7 @@ export async function openChrome(url, { chromePath = process.env.POR_CHROME ?? "
       await Promise.race([exited, command("Browser.close").catch(() => chrome.kill())]);
       socket?.close();
       await exited;
-      try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch {}
+      try { if (!profileDirectory) rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch {}
     },
   };
 }
