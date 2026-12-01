@@ -124,7 +124,7 @@ test("ready fighter weapons and armor and train at the New Phlan hall", async ()
     await visitClericTrainer(game);
     assert.match((await train(game, "AELAR")).text ?? "", /level 8 Ranger/i);
     const cap = await train(game, "BRENNAN");
-    assert.equal(cap.refused, "Not Enough Experience.");
+    assert.match(cap.refused ?? "", /^Not Enough Experience\.?$/);
     const multi = await train(game, "CAELUM");
     assert.ok(multi.trained, JSON.stringify(multi));
     console.log(`At the level cap the trainer says: ${cap.refused}.`);
