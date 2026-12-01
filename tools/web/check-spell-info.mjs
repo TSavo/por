@@ -29,9 +29,10 @@ try {
  await page.press("c",/Choose Spell: Cast/);
  await chrome.until("selected spell summary","state.spellInformation?.spell.id===21 && !spellInformationPanel.hidden",20);
  const sequence=await chrome.evaluate("state.sequence");
- await chrome.evaluate('spellInformationPanel.querySelector("summary").click()');
+ await chrome.evaluate('spellInfoToggle.click()');
  assert.match(await chrome.evaluate("spellInformationPanel.textContent"),/Sleep.*Range/s);
  assert.equal(await chrome.evaluate("state.sequence"),sequence);
+ await chrome.evaluate("spellInfoClose.click()");
  await page.press("enter",/Aim:Next/);
  if(process.env.POR_SPELL_PREVIEW !== "off") await chrome.until("native preview overlay","state.spellPreview?.spell.id===21 && !spellPreviewCanvas.hidden",20);
  if(process.env.POR_SPELL_PREVIEW !== "off") assert.ok((await chrome.evaluate("state.spellPreview.cells")).length);

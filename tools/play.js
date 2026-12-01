@@ -538,14 +538,38 @@ async function maximizeCharacter() {
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
 const spellInformationPanel = document.querySelector("#spell-information");
+const spellSummary = document.querySelector("#spell-summary");
+const spellInfoToggle = document.querySelector("#spell-info-toggle");
+const spellInfoPage = document.querySelector("#spell-info-page");
+const spellInfoContent = document.querySelector("#spell-info-content");
+const spellInfoClose = document.querySelector("#spell-info-close");
+function closeSpellInfo() {
+  spellInfoPage.hidden = true;
+  screen.focus({ preventScroll: true });
+}
+function openSpellInfo() {
+  if (spellInformationPanel.hidden || spellInfoToggle.hidden) return;
+  spellInfoPage.hidden = false;
+  spellInfoClose.focus({ preventScroll: true });
+}
+spellInfoToggle.addEventListener("click", openSpellInfo);
+spellInfoClose.addEventListener("click", closeSpellInfo);
 spellInformationPanel.addEventListener("keydown", event => {
   event.stopPropagation();
-  if (event.key === "Escape") {
-    event.preventDefault();
-    for (const details of spellInformationPanel.querySelectorAll("details")) details.open = false;
-    screen.focus({ preventScroll: true });
-  }
+  if (event.key === "Escape") { event.preventDefault(); closeSpellInfo(); }
 });
+window.addEventListener("keydown", event => {
+  if (!enhanced || spellInformationPanel.hidden) return;
+  if (!spellInfoPage.hidden) {
+    event.stopImmediatePropagation();
+    if (event.key === "Escape") { event.preventDefault(); closeSpellInfo(); }
+    else if (event.key !== "Tab" && event.target !== spellInfoClose) event.preventDefault();
+    return;
+  }
+  if (event.key.toLowerCase() === "i" && !spellInfoToggle.hidden) {
+    event.preventDefault(); event.stopImmediatePropagation(); openSpellInfo();
+  }
+}, true);
 let spellInformationId;
 const spellPreviewCanvas = document.querySelector("#spell-preview-cells");
 function renderSpellInformation(view) {
@@ -574,21 +598,20 @@ function renderSpellInformation(view) {
     targets.textContent = `Before saves and immunities: ${preview.targets.map(target => target.name).join(", ") || "No creatures"}`;
     const path = document.createElement("p");
     path.textContent = `Squares ${preview.cells.map(([x,y])=>`(${x}, ${y})`).join(" → ")}`;
-    spellInformationPanel.replaceChildren(summary, targets, path);
+    closeSpellInfo();
+    spellInfoToggle.hidden = true;
+    spellSummary.textContent = [summary.textContent,targets.textContent].join(" · ");
     return;
   }
   spellInformationPanel.hidden = !info;
-  if (!info) { spellInformationId = undefined; return; }
+  if (!info) { spellInformationId = undefined; spellInfoPage.hidden = true; return; }
   const key = JSON.stringify(info);
   if (spellInformationId === key) return;
   spellInformationId = key;
   const { spell, casterLevel, range } = info;
   const summary = document.createElement("p");
   summary.textContent = `${info.itemName ? `${info.itemName} · ` : ""}${spell.name} · Level ${spell.level} · Range ${range} squares · ${["Camp", "Combat", "Camp or combat"][spell.when]}`;
-  const details = document.createElement("details");
-  const label = document.createElement("summary");
-  label.textContent = "Spell info";
-  details.append(label);
+  const content = document.createDocumentFragment();
   for (const entry of info.itemSpells ?? [spell]) {
     const duration = entry.durationFixed + entry.durationPerLevel * casterLevel;
     const exceptions = { 40: "1d6 × 10 minutes", 57: "5d4 minutes", 61: "5d4 minutes", 59: "1d4 × 10 + 40 minutes", 63: "2d10 × 10 minutes in combat; (1d10 + 10) × 10 minutes in camp", 67: "24 hours" };
@@ -598,9 +621,11 @@ function renderSpellInformation(view) {
     const facts = document.createElement("p");
     const saves = ["paralysis", "petrification", "wands", "breath", "spells"];
     facts.textContent = `${entry.name}. ${entry.description} Caster level ${casterLevel}. Area ${area}. Duration ${durationText}. Casting time ${entry.castingTime}. ${entry.savingThrow ? `Saving throw against ${saves[entry.saveColumn] ?? "spells"}.` : "No saving throw."}`;
-    details.append(facts);
+    content.append(facts);
   }
-  spellInformationPanel.replaceChildren(summary, details);
+  spellInfoToggle.hidden = false;
+  spellSummary.textContent = summary.textContent;
+  spellInfoContent.replaceChildren(content);
 }
 
 const paladinPanel = document.querySelector("#paladin-powers");
