@@ -66,6 +66,7 @@ const saveCatalogPage = resourceText("page:save-catalog.mjs");
 const rosterLibraryPage = resourceText("page:roster-library.mjs");
 const combatLogPage = resourceText("page:combat-log-panel.mjs");
 const mousePlayPage = resourceText("page:mouse-play.mjs");
+const pageModules = new Set(pageSources().keys());
 const streetRenderer = resourceText("page:renderer.js");
 const wheelPage = resourceText("page:code-wheel");
 const wheelScript = resourceText("page:code-wheel.js");
@@ -206,6 +207,9 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(combatLogPage);
   } else if (req.method === "GET" && req.url === "/mouse-play.mjs") {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(mousePlayPage);
+  } else if (req.method === "GET" && req.url && /^\/[a-z-]+\.mjs$/.test(req.url) && pageModules.has(req.url)) {
+    // Any other page module tools/web/static-files.ts lists (#515 on).
+    res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(resourceText(`page:${req.url.slice(1)}`));
   } else if (req.method === "GET" && /^\/code-wheel(?:\?|$)/.test(req.url ?? "")) {
     res.setHeader("content-security-policy", "default-src 'self'; style-src 'self' 'unsafe-inline'");
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(wheelPage);
