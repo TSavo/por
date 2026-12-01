@@ -857,6 +857,11 @@ function equipmentSummary(item) {
       : readied.armorClass !== undefined ? `armor class ${readied.armorClass}` : readied.shield ? `improves armor class by ${readied.shield}` : "";
     parts.push(`Readied: ${readied.name}${known ? `, ${known}` : ""}`);
   } else if (item.buyer) parts.push("Nothing of this kind readied");
+  // And which of the buyer's readied things already take hands, for a weapon or shield (#407).
+  if (item.handsInUse?.length) {
+    const total = item.handsInUse.reduce((sum, held) => sum + held.hands, 0);
+    parts.push(`Hands in use: ${total} (${item.handsInUse.map((held) => held.name).join(", ")})`);
+  }
   return parts.join(" · ");
 }
 function renderSpellInformation(view) {

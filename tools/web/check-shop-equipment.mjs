@@ -8,7 +8,8 @@
 //   - switching the buyer at the shop menu (the game's own roster choice) switches the line;
 //   - shop goods show only their kind's rules, never an identified bonus;
 //   - in Chrome, from slot A, the line shows in the game font under the stock list;
-//   - the buyer is named over the list, and U (next bUyer) switches it through the game's own shop menu.
+//   - the buyer is named over the list, and U (next bUyer) switches it through the game's own shop menu;
+//   - a weapon's or shield's line names the buyer's readied things that take hands.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -65,6 +66,9 @@ try {
       assert.ok(info.kind === "weapon" || info.kind === "armor" || info.kind === "shield" || info.kind === "ammunition", info.kind);
       if (info.kind === "weapon") assert.ok(info.damage && typeof info.usable === "boolean", JSON.stringify(info));
       assert.equal(info.identifiedBonus, undefined, `${info.name}: shop goods show only their kind's rules`);
+      // The buyer's readied weapon of the kind takes a hand, so it is among the hands in use (#407).
+      if (info.kind === "weapon" && info.readied) assert.ok(info.handsInUse?.some((held) => held.name === info.readied.name && held.hands > 0), JSON.stringify(info));
+      if (info.kind === "armor") assert.equal(info.handsInUse, undefined, "armor takes no hands, so no hands line");
     }
     log(`ok   ${[...buyers][0]} at Buy: ${[...seen.keys()].join(", ")}`);
     await game.press("e", shopMenu);
@@ -115,6 +119,16 @@ try {
   }
   assert.match(line, / looks at .* · /, line);
   log(`ok   ${line}`);
+  // A weapon's line also says which readied things take hands.
+  let weaponLine = "";
+  for (let presses = 0; presses < 16 && !weaponLine; presses++) {
+    const shown = await chrome.evaluate("spellInformationPanel.hidden ? '' : spellSummary.textContent");
+    if (/ · Damage /.test(shown) && /Readied: /.test(shown)) weaponLine = shown;
+    else await page.press("end", buyMenu);
+  }
+  assert.match(weaponLine, / · Hands in use: \d \([^)]+\)/, weaponLine);
+  log(`ok   ${weaponLine}`);
+  if (shots) await chrome.screenshot(join(shots, "shop-buy-hands.png"));
   if (shots) await chrome.screenshot(join(shots, "shop-buy.png"));
   // The buyer is named over the list; U hands the purchase to the next character through the game's
   // own shop menu and comes back to the same row.
