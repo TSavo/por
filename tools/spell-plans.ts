@@ -68,7 +68,7 @@ export interface SpellPreparationView {
 function identity(cpu: Cpu, member: Character): string {
   const read = (at: number) => cpu.read8(member.segment, (member.offset + at) & 0xffff);
   const name = Array.from({length: Math.min(15,read(0))}, (_,i) => String.fromCharCode(read(i+1))).join("");
-  return [name,read(0x2e),read(0x30)].join("|");
+  return [name,read(0x2e),read(0x9e)].join("|");
 }
 
 export function openSpellPlans(cpu: Cpu) {
