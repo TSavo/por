@@ -14,11 +14,16 @@
   (`POR_QUICK_BANDAGE=off` disables it), in battle, for a party member on Quick whose status is Okay:
   if Bandage(0) finds someone dying, it runs Bandage(1) and the turn-ending routine, exactly the Done
   menu's choice, and skips the computer's turn. Otherwise the native turn runs unchanged.
-- `POR_TRACE_BANDAGE=1` prints `POR_QUICK_BANDAGE` each time.
+- `POR_TRACE_BANDAGE=1` prints `POR_QUICK_BANDAGE` to stderr each time. The engine also always prints
+  `POR_QUICK_BANDAGE <segment>:<offset>` (the bandaging member) on its own output, which the page ignores:
+  the bandage line passes between the page's frames and does not go through the text routine, so the
+  desktop check reads this line from the engine worker.
 
 ## Checks
 - `npm run verify:quick-bandage`: spell-aim fixture, everyone on Quick, one member dying. Classic: no
   bandage (the original). Enhanced: a Quick member bandages.
+- `tools/web/check-packaged-features.mjs` (packaged Electron): the same fight imported as slot C, run
+  by itself on Quick; passes (qa/electron-features-1c3a8e053).
 
 ## Next steps
 - Combat routing around obstacles for computer-run combatants (#403's other half).
