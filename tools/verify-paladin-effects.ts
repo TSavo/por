@@ -6,6 +6,7 @@ import { farCall, farCallObservers } from "../src/runtime/far.js";
 import { installImage } from "../src/runtime/overlay.js";
 import { affectTypes, installClassRules, keepClassAffects } from "./class-rules.js";
 import { gameFiles, gameProgram, readGameFile, requireBrowserGameRoot, usePortPaths } from "./gamedata.js";
+import { layOnHands, paladinPowers } from "./paladin-powers.js";
 import { callOriginal } from "./original-call.js";
 
 const root = requireBrowserGameRoot();
@@ -88,3 +89,18 @@ for (const alignment of [2, 0]) {
 assert.equal(duration(), 0);
 assert.deepEqual(affectTypes(cpu, paladin), [8]);
 console.log(`${version}: both disease applications rejected before input; imported disease causes no STR or HP loss. Innate Protection adjusts the native evil attack by two after a dispel; good attacks unchanged.`);
+
+// A large enough wound exposes the exact healing amount. The saved-game replay also covers
+// clamping a smaller wound and keeping the daily and weekly uses across a restart.
+cpu.write16(ds, data.actor + 2, paladin.segment);
+cpu.write8(paladin.segment, 0x99, 7);
+cpu.write8(paladin.segment, 0x32, 42);
+cpu.write8(paladin.segment, 0x11b, 10);
+assert.equal(paladinPowers(cpu), undefined, "no powers during combat");
+cpu.write8(ds, data.gameState, 0);
+assert.equal(paladinPowers(cpu)?.curesLeft, 2);
+layOnHands(cpu, 0);
+assert.equal(cpu.read8(paladin.segment, 0x11b), 24);
+assert.equal(layOnHands(cpu, 0), undefined);
+assert.equal(cpu.read8(paladin.segment, 0x11b), 24);
+console.log("Level-seven Lay on Hands restored exactly 14 HP once; unavailable during combat.");
