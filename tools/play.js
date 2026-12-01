@@ -538,6 +538,8 @@ async function maximizeCharacter() {
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
 const spellPreparationPanel = document.querySelector("#spell-preparation");
+spellPreparationPanel.addEventListener("keydown", event => event.stopPropagation());
+spellPreparationPanel.addEventListener("keyup", event => event.stopPropagation());
 let lastPreparation;
 function renderSpellPreparation(view) {
   const preparation = enhanced && !view.journal ? view.spellPreparation : undefined;
