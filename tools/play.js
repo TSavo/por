@@ -568,7 +568,7 @@ spellPreparationPanel.addEventListener("keyup", event => {
 });
 let lastPreparation;
 function renderSpellPreparation(view) {
-  const preparation = enhanced && !view.journal ? view.spellPreparation : undefined;
+  const preparation = enhanced && !state.journal && !view.journal ? view.spellPreparation : undefined;
   spellPreparationPanel.hidden = !preparation;
   if (preparation === lastPreparation) return;
   lastPreparation = preparation;
@@ -626,7 +626,7 @@ function renderSpellPreparation(view) {
 }
 const weaponPanel = document.querySelector("#weapon-controls");
 function renderWeaponControls(view) {
-  const controls = enhanced && !view.journal && !view.stopped ? view.weaponControls : undefined;
+  const controls = enhanced && !state.journal && !view.journal && !view.stopped ? view.weaponControls : undefined;
   weaponPanel.hidden = !controls;
   weaponPanel.replaceChildren();
   if (!controls) return;
@@ -689,8 +689,8 @@ window.addEventListener("keydown", event => {
 let spellInformationId;
 const spellPreviewCanvas = document.querySelector("#spell-preview-cells");
 function renderSpellInformation(view) {
-  const preview = enhanced && !view.journal && view.spellPreview;
-  const info = enhanced && !view.journal && view.spellInformation;
+  const preview = enhanced && !state.journal && !view.journal && view.spellPreview;
+  const info = enhanced && !state.journal && !view.journal && view.spellInformation;
   spellInformationPanel.classList.toggle("combat-spell-info", Boolean(preview || info?.combat));
   spellPreviewCanvas.hidden = !preview;
   if (preview) {
@@ -755,7 +755,7 @@ let paladinSaid = "";
 
 /** A paladin's Heal and Cure, Enhanced only, on the character sheet (#380). */
 function renderPaladinPowers(view) {
-  const powers = enhanced && !view.stopped && !view.journal ? view.paladinPowers : undefined;
+  const powers = enhanced && !state.journal && !view.stopped && !view.journal ? view.paladinPowers : undefined;
   if (!powers) {
     if (paladinPanel.contains(document.activeElement)) screen.focus({ preventScroll: true });
     paladinChoosing = undefined;
