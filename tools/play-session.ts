@@ -7,6 +7,7 @@
  * It reads the game's data through the resource layer (#224): the active root's files for the
  * packaged terrain, the overland routes and New Phlan's street, and the narration manifests.
  */
+import type { SpellPreviewView } from "./spell-preview.js";
 import type { SpellInformationView } from "./spell-info.js";
 import { createHash } from "node:crypto";
 import { isOpenObjective, type JournalLead, type JournalObjective } from "../src/runtime/adventure-log.js";
@@ -93,6 +94,7 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   fixAvailable?: boolean;
   /** A paladin's Heal and Cure on the View menu (#380). */
   paladinPowers?: { heal: boolean; cure: boolean; curesLeft: number; party: string[] };
+  spellPreview?: SpellPreviewView;
   spellInformation?: SpellInformationView;
   paladinMessage?: string;
   partyRefusal?: string;

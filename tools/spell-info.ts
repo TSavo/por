@@ -45,7 +45,7 @@ export function knownSpells(cpu: Cpu, member: Character): SpellInfo[] {
 }
 
 export function spellSlots(cpu: Cpu, member: Character, spell: Pick<SpellInfo, "castingClass" | "level">): number {
-  if (spell.castingClass > 1 || spell.level < 1 || spell.level > (spell.castingClass === 0 ? 3 : 4)) return 0;
+  if (spell.castingClass > 1 || spell.level < 1 || spell.level > 3) return 0;
   return cpu.read8(member.segment, (member.offset + 0xb2 + spell.castingClass * 3 + spell.level - 1) & 0xffff);
 }
 

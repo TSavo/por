@@ -24,6 +24,7 @@
     #screen { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #000; }
     .code-wheel-open #play { max-width: 32rem; margin-inline: auto; }
     #play { position: relative; border: 1px solid #546577; container-type: inline-size; }
+    #spell-preview-cells { position:absolute; left:2.5%; top:4%; width:55%; height:88%; pointer-events:none; z-index:2; }
     #spell-information { padding: .6rem; background: #141414; }
     #spell-information p { margin: .35rem 0; }
     #paladin-powers:not([hidden]) {
@@ -365,6 +366,7 @@
     </section>
     <section id="spell-information" aria-label="Spell information" hidden></section>
     <div id="play">
+      <canvas id="spell-preview-cells" width="176" height="176" aria-hidden="true" hidden></canvas>
       <img id="screen" width="320" height="200" alt="" tabindex="-1">
       <p id="screen-loading">Loading…</p>
       <img id="publisher-splash" alt="Strategic Simulations, Inc. presents" hidden>

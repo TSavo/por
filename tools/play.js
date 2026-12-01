@@ -539,8 +539,36 @@ maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
 const spellInformationPanel = document.querySelector("#spell-information");
 let spellInformationId;
+const spellPreviewCanvas = document.querySelector("#spell-preview-cells");
 function renderSpellInformation(view) {
+  const preview = enhanced && view.spellPreview;
   const info = enhanced && view.spellInformation;
+  spellPreviewCanvas.hidden = !preview;
+  if (preview) {
+    const context = spellPreviewCanvas.getContext("2d");
+    context.clearRect(0,0,176,176);
+    const [ox,oy] = preview.viewportOrigin;
+    for (const [x,y] of preview.cells) {
+      const left=(x-ox)*24, top=(y-oy)*24;
+      context.fillStyle="rgba(255,190,45,.20)";
+      context.strokeStyle="rgba(255,215,90,.90)";
+      context.fillRect(left,top,24,24);
+      context.strokeRect(left+.5,top+.5,23,23);
+    }
+  }
+  if (preview) {
+    spellInformationPanel.hidden = false;
+    spellInformationId = undefined;
+    const summary = document.createElement("p");
+    const allies = preview.targets.filter(target => target.ally).length;
+    summary.textContent = `${preview.spell.name} · ${allies} allies and ${preview.targets.length-allies} enemies in area`;
+    const targets = document.createElement("p");
+    targets.textContent = preview.targets.map(target => target.name).join(", ");
+    const path = document.createElement("p");
+    path.textContent = `Squares ${preview.cells.map(([x,y])=>`(${x}, ${y})`).join(" → ")}`;
+    spellInformationPanel.replaceChildren(summary, targets, path);
+    return;
+  }
   spellInformationPanel.hidden = !info;
   if (!info) { spellInformationId = undefined; return; }
   const key = JSON.stringify(info);
@@ -548,14 +576,22 @@ function renderSpellInformation(view) {
   spellInformationId = key;
   const { spell, casterLevel, range } = info;
   const summary = document.createElement("p");
-  summary.textContent = `${spell.name} · Level ${spell.level} · Range ${range} squares · ${["Camp", "Combat", "Camp or combat"][spell.when]}`;
+  summary.textContent = `${info.itemName ? `${info.itemName} · ` : ""}${spell.name} · Level ${spell.level} · Range ${range} squares · ${["Camp", "Combat", "Camp or combat"][spell.when]}`;
   const details = document.createElement("details");
   const label = document.createElement("summary");
   label.textContent = "Spell info";
-  const facts = document.createElement("p");
-  const duration = spell.durationFixed + spell.durationPerLevel * casterLevel;
-  facts.textContent = `Caster level ${casterLevel}. ${spell.id === 40 ? "Duration 1d6 × 10 minutes." : `Duration ${duration} minutes.`} Casting time ${spell.castingTime}. ${spell.savingThrow ? "Allows a saving throw." : "No saving throw."}`;
-  details.append(label, facts);
+  details.append(label);
+  for (const entry of info.itemSpells ?? [spell]) {
+    const duration = entry.durationFixed + entry.durationPerLevel * casterLevel;
+    const exceptions = { 40: "1d6 × 10 minutes", 57: "5d4 minutes", 61: "5d4 minutes", 59: "1d4 × 10 + 40 minutes", 63: "2d10 × 10 minutes in combat; (1d10 + 10) × 10 minutes in camp", 67: "24 hours" };
+    const durationText = exceptions[entry.id] ?? (duration ? `${duration} minutes` : "instantaneous");
+    const mode = entry.area & 15;
+    const area = entry.id === 47 || entry.id === 64 ? "radius 2 squares" : entry.id === 51 ? "lightning path, 8 squares beyond the aim" : entry.id === 60 ? "lightning path, 3 squares beyond the aim" : mode >= 8 && mode <= 14 ? `radius ${entry.area & 7} squares` : mode === 0 ? "caster" : mode === 15 ? "chosen creature or square" : `up to ${(entry.area & 3) + 1} chosen creatures`;
+    const facts = document.createElement("p");
+    const saves = ["paralysis", "petrification", "wands", "breath", "spells"];
+    facts.textContent = `${entry.name}. Caster level ${casterLevel}. Area ${area}. Duration ${durationText}. Casting time ${entry.castingTime}. ${entry.savingThrow ? `Saving throw against ${saves[entry.saveColumn] ?? "spells"}.` : "No saving throw."}`;
+    details.append(facts);
+  }
   spellInformationPanel.replaceChildren(summary, details);
 }
 
