@@ -1413,8 +1413,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         showFrame(undefined,undefined,false,automaticCombat);
         continue;
       }
-      if (toldPresentation==="enhanced" && command.toLowerCase()==="r" &&
-          menuText(visibleGameText())==="CASTMEMORIZESCRIBEDISPLAYRESTEXIT" && !fixPending()) {
+      if (toldPresentation==="enhanced" && inputKey.toLowerCase()==="r" &&
+          ["CASTMEMORIZESCRIBEDISPLAYRESTEXIT",fixCampMenuText].includes(menuText(visibleGameText())) && !fixPending()) {
         openSpellPlans(cpu).replenish();
       }
       const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
