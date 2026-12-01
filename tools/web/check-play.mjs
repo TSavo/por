@@ -252,7 +252,7 @@ async function checkOpenClassPicker(page) {
   await page.press("c", /Half-Elf/);
   await clickChoice("Half-Elf");
   await chrome.until("Pick Gender", 'gameMenuText().includes("Male Female")');
-  await clickChoice("Male");
+  await page.press("enter", /Cleric\/Ranger/);
   await chrome.until("expanded half-elf list", 'state.classPickerOpen && gameMenuText().includes("Cleric/Ranger")');
   // One actual F10 must renew the native text cells without a gameplay key.
   await chrome.key("f10");
@@ -261,6 +261,7 @@ async function checkOpenClassPicker(page) {
   await chrome.until("expanded class list again", 'enhanced && gameMenuText().includes("Cleric/Ranger")');
   await clickChoice("Cleric/Ranger");
   await chrome.until("good alignments", 'gameMenuText().includes("Chaotic Good") && !gameMenuText().includes("Lawful Evil")');
+  await chrome.until("the class click to finish", "!choosingMenuRow");
   await clickChoice("Neutral Good");
   const sheet = await chrome.until("matching rolled character", 'gameMenuText().includes("Keep this character") && gameMenuText()');
   assert.match(sheet, /Cleric\/Ranger/);

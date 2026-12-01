@@ -2077,7 +2077,7 @@ function menuChoices(view) {
   if (/^Pick (Race|Gender|Class|Alignment)$/.test(choices[0]?.label)) choices.shift();
   if (!choices.length || !choices.every(({ row }, i) => row === choices[0].row + i)) return [];
   const names = choices.map(({ label }) => label);
-  const classes = /^(Cleric|Fighter|Magic-User|Thief)$/;
+  const classes = /^(Cleric|Fighter|Paladin|Ranger|Magic-User|Thief)$/;
   const alignment = /^(True Neutral|(Lawful|Neutral|Chaotic) (Good|Neutral|Evil))$/;
   return names.join("|") === "Dwarf|Elf|Gnome|Half-Elf|Halfling|Human" || names.join("|") === "Male|Female" ||
     names.every(name => name.split("/").every(part => classes.test(part))) ||
