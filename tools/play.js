@@ -602,6 +602,7 @@ function renderWeaponControls(view) {
   weaponPanel.hidden = !controls;
   weaponPanel.replaceChildren();
   if (!controls) return;
+  weaponPanel.dataset.combat = String(controls.combat);
   for (const mode of ["melee", "missile"]) {
     const select = document.createElement("select");
     select.setAttribute("aria-label", mode === "melee" ? "Melee weapon" : "Missile weapon");
@@ -610,7 +611,10 @@ function renderWeaponControls(view) {
       if (item.mode === mode) select.add(new Option(item.name,String(index),false,item.selected));
     });
     select.addEventListener("change", () => { if (select.value !== "") void sendToGameInTurn(":weapon " + select.value); });
-    weaponPanel.append(select);
+    const label = document.createElement("label");
+    label.textContent = mode === "melee" ? "Melee" : "Missile";
+    label.append(select);
+    weaponPanel.append(label);
   }
   if (controls.combat) for (const [label,command,enabled] of [["Fire",":fire",controls.missile],["Melee",":melee",controls.melee]]) {
     const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=!enabled;

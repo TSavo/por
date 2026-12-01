@@ -1,0 +1,193 @@
+/* Enhanced controls occupy the original game's panes and leave its command row clear. */
+[data-presentation="enhanced"] #play {
+  --control-paper: #fff0cf;
+  --control-green: #8cda8a;
+  --control-gold: #ad8545;
+  --control-dark: #100e12;
+}
+[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary) {
+  color: var(--control-paper);
+  font: 700 clamp(10px, 1.65cqw, 24px) / 1.45 "Game Web Font", ui-monospace, monospace;
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary) :is(button, select) {
+  color: var(--control-green);
+  font: inherit;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: .12em .28em;
+  min-height: 1.6em;
+}
+[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary) button:hover {
+  color: var(--control-paper);
+  border-color: var(--control-gold);
+}
+[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary) :is(button, select, summary):focus-visible {
+  outline: 1px solid var(--control-paper);
+  outline-offset: 1px;
+  color: var(--control-paper);
+}
+[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary) :disabled {
+  color: #898476;
+  opacity: .65;
+}
+[data-presentation="enhanced"] #spell-preparation {
+  z-index: 3;
+  left: 43%;
+  right: 2.5%;
+  top: 53%;
+  bottom: auto;
+  max-width: none;
+  max-height: 9%;
+  padding: 0;
+  overflow: hidden;
+  background: var(--control-dark);
+  border: 0;
+}
+[data-presentation="enhanced"] #spell-preparation summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--control-green);
+  padding: .18em .3em;
+  font-size: 1.12em;
+}
+[data-presentation="enhanced"] #spell-preparation summary::-webkit-details-marker { display: none; }
+[data-presentation="enhanced"] #spell-preparation[open] {
+  top: 4%;
+  bottom: 36%;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  padding: 1.1% 1%;
+}
+[data-presentation="enhanced"] #spell-preparation[open] summary {
+  color: var(--control-paper);
+  border-bottom: 1px solid var(--control-gold);
+  margin-bottom: .3em;
+  padding: 0 0 .3em;
+}
+[data-presentation="enhanced"] #spell-plan-content {
+  overflow: auto;
+  min-height: 0;
+  scrollbar-color: var(--control-gold) var(--control-dark);
+}
+[data-presentation="enhanced"] #spell-plan-content > button {
+  padding: .25em .3em;
+  margin: 0 .25em .35em 0;
+  text-align: left;
+}
+[data-presentation="enhanced"] #spell-preparation table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font: inherit;
+}
+[data-presentation="enhanced"] #spell-preparation :is(td, th) {
+  text-align: center;
+  vertical-align: middle;
+  padding: .2em .22em;
+  line-height: 1.4;
+}
+[data-presentation="enhanced"] #spell-preparation :is(th, td):first-child { text-align: left; }
+[data-presentation="enhanced"] #spell-preparation th { color: var(--control-paper); font-size: .84em; }
+[data-presentation="enhanced"] #spell-preparation td { color: var(--control-green); }
+[data-presentation="enhanced"] #spell-preparation td[colspan] {
+  color: var(--control-paper);
+  padding-top: .6em;
+  padding-bottom: .35em;
+  border-top: 1px solid #654c2d;
+}
+[data-presentation="enhanced"] #spell-preparation td:last-child { white-space: nowrap; }
+[data-presentation="enhanced"] #weapon-controls:not([hidden]) {
+  left: 58%;
+  right: 2.5%;
+  bottom: 13%;
+  max-width: none;
+  max-height: 34%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: .35em .7em;
+  padding: .3em 0;
+  background: var(--control-dark);
+  overflow: auto;
+  z-index: 2;
+}
+[data-presentation="enhanced"] #weapon-controls[data-combat="false"]:not([hidden]) {
+  left: 3%;
+  right: 32%;
+  bottom: 9%;
+}
+[data-presentation="enhanced"] #weapon-controls label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .65em;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  color: var(--control-paper);
+}
+[data-presentation="enhanced"] #weapon-controls select {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  border-bottom-color: var(--control-gold);
+  padding-right: .7em;
+  cursor: pointer;
+}
+[data-presentation="enhanced"] #weapon-controls option {
+  background: var(--control-dark);
+  color: var(--control-green);
+}
+[data-presentation="enhanced"] #weapon-controls button { text-align: left; }
+[data-presentation="enhanced"] #bestiary h3 {
+  font: inherit;
+  font-size: 1.2em;
+  color: var(--control-paper);
+  margin: 1.2em 0 .5em;
+  border-bottom: 1px solid var(--control-gold);
+}
+[data-presentation="enhanced"] #bestiary-entries { list-style: none; padding: 0; }
+[data-presentation="enhanced"] #bestiary-entries li { border-top: 1px solid #654c2d; padding: .6em 0; }
+[data-presentation="enhanced"] #bestiary-entries strong { color: var(--control-paper); }
+[data-presentation="enhanced"] #bestiary-entries p { color: var(--control-green); margin: .3em 0; }
+[data-presentation="enhanced"] #bestiary-status { color: var(--control-paper); min-height: 1.4em; }
+[data-presentation="enhanced"] #spell-information {
+  position: absolute;
+  left: 43%;
+  right: 2.5%;
+  top: 48%;
+  bottom: auto;
+  z-index: 4;
+  margin: 0;
+  padding: .4em .25em;
+  max-height: 14%;
+  background: var(--control-dark);
+  border: 0;
+}
+[data-presentation="enhanced"] #spell-information.combat-spell-info { left: 58%; top: 63%; max-height: 23%; }
+[data-presentation="enhanced"] #spell-summary { margin: 0; }
+[data-presentation="enhanced"] #spell-info-toggle { padding-left: 0; }
+[data-presentation="enhanced"] #spell-info-page:not([hidden]) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 28cqw;
+  max-height: 54cqw;
+  padding: .5em;
+  background: var(--control-dark);
+  border: 0;
+  overflow: auto;
+  scrollbar-color: var(--control-gold) var(--control-dark);
+}
+[data-presentation="enhanced"] #spell-info-content p { margin: .4em 0; color: var(--control-green); }
+[data-presentation="enhanced"] #spell-info-content p:first-child { color: var(--control-paper); }
+[data-presentation="enhanced"] #spell-info-close { color: var(--control-green); }
+@container (max-width: 650px) {
+  [data-presentation="enhanced"] #spell-preparation[open] { left: 2.5%; padding: 1.2%; }
+  [data-presentation="enhanced"] #spell-information { left: 2.5%; }
+}

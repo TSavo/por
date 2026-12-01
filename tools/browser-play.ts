@@ -55,6 +55,7 @@ const gameBuild = detectGameVersion(readGameFile(gameRoot, "GAME.OVR"));
 useGameVersion(gameBuild);
 const page = resourceText("page:play.html");
 const script = resourceText("page:play.js");
+const enhancedControls = resourceText("page:enhanced-controls.css");
 const heldPortraitLoops = resourceText("page:held-portrait-loops.mjs");
 const streetRenderer = resourceText("page:renderer.js");
 const wheelPage = resourceText("page:code-wheel");
@@ -174,6 +175,8 @@ const server = createServer(async (req, res) => {
   } else if (req.method === "GET" && (req.url === "/" || req.url?.startsWith("/?"))) {
     res.setHeader("content-security-policy", "default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'");
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page);
+  } else if (req.method === "GET" && req.url === "/enhanced-controls.css") {
+    res.writeHead(200, { "content-type": "text/css; charset=utf-8" }).end(enhancedControls);
   } else if (req.method === "GET" && req.url === "/play.js") {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(script);
   } else if (req.method === "GET" && req.url === "/held-portrait-loops.mjs") {

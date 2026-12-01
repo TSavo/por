@@ -326,6 +326,7 @@
     html.electron-app.code-wheel-open #play { width: min(32rem, 100vw); height: auto; margin-inline: auto; }
     html.electron-app #original-files label, html.electron-app #original-files-use { display: none; }
   </style>
+  <link rel="stylesheet" href="/enhanced-controls.css">
   <script src="/play.js" defer></script>
 </head>
 <body>
@@ -380,11 +381,11 @@
       <button id="max-character" type="button" aria-keyshortcuts="X" aria-label="Max attributes and HP" hidden><span>M</span><span>a</span><span>X</span></button>
       <p id="max-character-status" role="status"></p>
       <p id="party-refusal" role="status"></p>
-      <details id="spell-preparation" hidden>
+      <details class="enhanced-controls" id="spell-preparation" hidden>
         <summary>Spell plan</summary>
         <div id="spell-plan-content"></div>
       </details>
-      <div id="weapon-controls" role="group" aria-label="Weapon selection" hidden></div>
+      <div class="enhanced-controls" id="weapon-controls" role="group" aria-label="Weapon selection" hidden></div>
       <div id="paladin-powers" role="group" aria-label="Paladin" tabindex="-1" hidden>
         <button id="paladin-heal" type="button">Heal</button>
         <button id="paladin-cure" type="button">Cure</button>
@@ -427,7 +428,7 @@
         <button id="auto-track" type="button" hidden>Resume automatic tracking</button>
         <div id="objective"></div>
         <ul id="leads"></ul>
-        <section id="bestiary" aria-label="Bestiary">
+        <section class="enhanced-controls" id="bestiary" aria-label="Bestiary">
           <h3>Bestiary</h3>
           <p id="bestiary-empty">No creatures encountered yet.</p>
           <p id="bestiary-status" role="status"></p>
