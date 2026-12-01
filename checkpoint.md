@@ -1,5 +1,23 @@
 # Checkpoint
 
+## Current task: CI `checks` job hangs in verify:arrow-menus (2026-12-01)
+
+Branch `claude/project-thread-56pzl0`. Diagnosis from the GitHub job logs: on the self-hosted
+runner Chrome sometimes fails to write DevToolsActivePort within 30 s. `openChrome` then throws
+"Chrome did not start" but leaves the spawned Chrome running, so its child-process handle keeps
+node alive; the check prints "1 failed" and then hangs until the 30-minute job timeout. With one
+runner, that hang also queues every other run behind it.
+
+Plan: openChrome kills Chrome and removes its profile when startup fails, fails fast if Chrome
+exits early, reports Chrome's stderr, and retries startup once. check-play exits even if a handle
+lingers. The arrow-menus step gets a 10-minute step timeout so a future hang fails fast.
+
+Done: `tools/web/chrome-launch.mjs` (new) does the start, kill-on-failure, stderr report and one
+retry; `chrome-check.mjs` uses it. Reproduced with a fake Chrome that never opens a port: old code
+prints "1 failed" then hangs; new code exits in ~95 s with Chrome's stderr. Real run: all passed
+in 2m21s. Next: if CI shows the new "Chrome did not start" report, its stderr says why the
+runner's Chrome is slow to start (stale profiles, a Chrome update, load).
+
 ## Current task: native Moonsea travel map (bolted-on UI audit item 4)
 
 Started 2026-12-01. Branch `claude/project-thread-pz2ldc`.

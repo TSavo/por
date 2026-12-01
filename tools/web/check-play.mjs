@@ -729,3 +729,5 @@ try {
 }
 log(failures.length ? `${failures.length} failed` : "all passed");
 process.exitCode = failures.length ? 1 : 0;
+// Nothing should outlive the check, but a stray handle must never hold CI until its job timeout.
+setTimeout(() => { log("exiting: a handle was still open after the check finished"); process.exit(); }, 10_000).unref();
