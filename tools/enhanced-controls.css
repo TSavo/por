@@ -252,7 +252,7 @@
 /* Leads opened from the map's Journal command (#397), and each lead's Map command beside Track. */
 /* Marked like the tracked objective above the list: a gold bar down the lead's left side. */
 [data-presentation="enhanced"] #journal #leads li.map-linked { box-shadow: inset 3px 0 #edca79; padding-left: 12px; }
-[data-presentation="enhanced"] #journal #leads .lead-map { margin-left: .5em; }
+[data-presentation="enhanced"] #journal #leads :is(.lead-map, .lead-atlas) { margin-left: .5em; }
 [data-presentation="enhanced"] #journal::-webkit-scrollbar { width: .45em; }
 [data-presentation="enhanced"] #journal::-webkit-scrollbar-thumb { background: var(--control-gold); }
 [data-presentation="enhanced"] #journal::-webkit-scrollbar-track { background: var(--control-dark); }

@@ -2608,15 +2608,19 @@ function preferredAtlasSheet(sheets, { area, mapId }) {
     (mapId !== undefined || sheet.areas.length === 1));
 }
 
+/** The plate for a place: its own floor's, else its area's (#397). */
+function atlasPlate(sheets, position) {
+  return preferredAtlasSheet(sheets, position) ??
+    sheets.find(sheet => sheet.areas.includes(position.area) && sheet.mapId === undefined);
+}
+
 function renderAtlas(sheets, position) {
   const selection = atlasSheet.value;
   if (atlasSheet.options.length !== sheets.length || sheets.some((sheet, index) =>
     atlasSheet.options[index].value !== sheet.file)) {
     atlasSheet.replaceChildren(...sheets.map(({ title, file }) => new Option(title, file)));
   }
-  const sheet = sheets.find(({ file }) => file === selection) ??
-    preferredAtlasSheet(sheets, position) ??
-    sheets.find(sheet => sheet.areas.includes(position.area) && sheet.mapId === undefined) ?? sheets[0];
+  const sheet = sheets.find(({ file }) => file === selection) ?? atlasPlate(sheets, position) ?? sheets[0];
   atlasSheet.value = sheet.file;
   automapTitle.textContent = "Illustrated atlas";
   const url = `/atlas/${encodeURIComponent(sheet.file)}`;
@@ -2703,6 +2707,19 @@ async function showLeadOnMap(square) {
   if (automap.hidden) toggleAutomap();
   else renderAutomap();
   automapSvg.focus({ preventScroll: true });
+}
+
+/** The journal's Atlas command: close the journal, then show the plate of the lead's place (#397). */
+async function showLeadOnAtlas(square) {
+  if (state.journal && !await sendToGameInTurn("j", () => Boolean(state.journal))) return;
+  if (state.journal || !state.exploration || !enhanced) return;
+  mapMode = "atlas";
+  mapFocus = mapLinks.sameMap(square, state.exploration) ? undefined : { area: square.area, mapId: square.mapId };
+  mapSelection = { ...square };
+  atlasSheet.selectedIndex = -1;
+  if (automap.hidden) toggleAutomap();
+  else renderAutomap();
+  atlasSheet.focus({ preventScroll: true });
 }
 
 /** The map's Journal command: close the map and open the journal with the square's leads marked. */
@@ -3442,6 +3459,17 @@ function renderJournal() {
       map.setAttribute("aria-label", `Show ${lead.title} on the map`);
       map.addEventListener("click", () => void showLeadOnMap(square));
       item.append(map);
+      const plate = atlasPlate(atlas, square);
+      if (plate) {
+        const atlasCommand = document.createElement("button");
+        atlasCommand.type = "button";
+        atlasCommand.className = "lead-atlas";
+        atlasCommand.dataset.atlasLeadId = lead.id;
+        atlasCommand.textContent = "Atlas";
+        atlasCommand.setAttribute("aria-label", `Show ${lead.title} on the ${plate.title} plate of the atlas`);
+        atlasCommand.addEventListener("click", () => void showLeadOnAtlas(square));
+        item.append(atlasCommand);
+      }
     }
     if (marked?.includes(lead.id)) {
       item.classList.add("map-linked");

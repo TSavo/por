@@ -8,7 +8,8 @@ import assert from "node:assert/strict";
 import { Cpu } from "../src/cpu/machine.js";
 import { code, data, loadTranslation, segment } from "../src/runtime/bindings.js";
 import { installImage } from "../src/runtime/overlay.js";
-import { routeDirection } from "./ai-routing.js";
+import { installAiRouting, routeDecision, routeDirection, setAiRouting } from "./ai-routing.js";
+import { loadedSlices } from "../src/runtime/overlay.js";
 import { gameProgram, readGameFile, requireBrowserGameRoot } from "./gamedata.js";
 import { callOriginal } from "./original-call.js";
 
@@ -176,4 +177,52 @@ const throughCloud = walk();
 assert.ok(throughCloud.some((square) => cloudAt(...square)), "a protected combatant walks straight through");
 assert.ok(throughCloud.length < aroundCloud.length, "which is shorter");
 console.log(`${version}: cloud: around it in ${aroundCloud.length} steps; protected, through it in ${throughCloud.length}`);
+// Allies alone close the way (a one-square-wide passage): the combatant steps up behind them, then waits.
+const passage = [
+  "######.#####",
+  "######.#####",
+  "######T#####",
+  "######.#####",
+  "######b#####",
+  "######.#####",
+  "######.#####",
+  "######A#####",
+  "............",
+];
+scene(passage);
+assert.deepEqual(routeDecision(cpu, who(1), who(2)), { direction: 0 }, "two squares behind the ally: step up");
+const queued = walk(3);
+assert.equal(queued.length, 2, `it steps up behind the ally and stops: ${queued}`);
+assert.deepEqual(routeDecision(cpu, who(1), who(2)), { wait: true }, "right behind the ally: wait");
+console.log(`${version}: allies close the passage: up behind them in ${queued.length} steps, then it waits`);
+
+// The game's own step is wrapped: waiting sets the moves left to none before it runs, so it takes the
+// game's own way out of moves; otherwise the moves are untouched.
+const stepSlice = loadedSlices.find(({ index }) => index === (code.aiStep as { slice: number }).slice)!;
+const realStep = stepSlice.near.get(code.aiStep.at)!;
+let movesSeen = -1;
+const combat = { segment: 0x7e00, offset: 0 };
+stepSlice.near.set(code.aiStep.at, (m) => { movesSeen = m.read8(combat.segment, combat.offset + 6); m.retf(4); });
+installAiRouting(cpu);
+setAiRouting(true);
+const step = (moves: number) => {
+  cpu.write16(who(1).segment, 0x108, combat.offset); cpu.write16(who(1).segment, 0x10a, combat.segment);
+  cpu.write16(combat.segment, 0xa, who(2).offset); cpu.write16(combat.segment, 0xc, who(2).segment);
+  cpu.write8(combat.segment, 0x14, 0); cpu.write8(combat.segment, 6, moves);
+  const sp = cpu.sp;
+  cpu.sp -= 8;
+  cpu.write16(cpu.ss, cpu.sp, 0x1234); cpu.write16(cpu.ss, cpu.sp + 2, 0x5678);
+  cpu.write16(cpu.ss, cpu.sp + 4, who(1).offset); cpu.write16(cpu.ss, cpu.sp + 6, who(1).segment);
+  stepSlice.near.get(code.aiStep.at)!(cpu);
+  assert.equal(cpu.sp, sp, "the step returns as the game's own does");
+  return movesSeen;
+};
+assert.equal(step(12), 0, "right behind the ally the step runs with no moves left");
+scene(passage);
+assert.equal(step(12), 12, "with a free square ahead the moves are untouched");
+setAiRouting(false);
+scene(passage); walk(3);
+assert.equal(step(12), 12, "Classic: the game's own step");
+stepSlice.near.set(code.aiStep.at, realStep);
+console.log(`${version}: the game's own step waits with its moves set to none; Classic is unchanged`);
 console.log("Verified routing for computer-run combatants against the game's own step probe.");
