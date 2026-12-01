@@ -10,12 +10,13 @@ import { weaponSets } from "./weapon-sets.js";
 import { installClassRules, useCharacterFiles } from "./class-rules.js";
 import { characterStatistics, installCharacterStatistics } from "./character-stats.js";
 import { installQuickBandage } from "./quick-bandage.js";
+import { parseRosterImport, rosterImportFiles, rosterImportRefusal } from "./roster-import.js";
 import { installAiRouting } from "./ai-routing.js";
 import "./enhanced-art-env.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { Cpu } from "../src/cpu/machine.js";
 import { locationKindFromText, openAutomap, type AutomapMarkerKind } from "./automap.js";
-import { DosExit, attachDos, consoleText, dosLog, noon, timeOfDay, type BiosKey, type DosFile, type DosFileClosed } from "../src/runtime/dos.js";
+import { DosExit, attachDos, mountDosFiles, consoleText, dosLog, noon, timeOfDay, type BiosKey, type DosFile, type DosFileClosed } from "../src/runtime/dos.js";
 import { intrCounts } from "../src/runtime/intr.js";
 import { journalFrame, paletteObservers, screen, stampPanelFrame, videoSummary, visibleGameText, type PanelFrameStamp } from "../src/runtime/video.js";
 import { encodePng } from "./png.js";
@@ -477,7 +478,21 @@ const saves = input && openSaveSlots(gameResources);
 for (const { letter, reason } of saves ? saves.unreadable() : []) console.error(`POR_SAVE_UNREADABLE ${letter} ${reason}`);
 input?.setJournalStamp(() => adventureMessages);
 input?.setReclaimed(() => reclaimedAreas(cpu, unit.data));
-if (saves) input.setRosterLibrary(() => saves.rosterLibrary(files));
+if (saves) input.setRosterLibrary(() => saves.rosterLibrary(files), (command) => {
+  // An exported character joins the roster unless it is already here (#404).
+  const entry = parseRosterImport(command);
+  if (typeof entry === "string") return `That file cannot join the roster: ${entry}.`;
+  const roster = saves.mountRoster(files);
+  const refused = rosterImportRefusal(entry, roster, saves.savedPartyRecords());
+  if (refused) { console.error(`POR_ROSTER_IMPORT refused ${entry.file}`); return `${entry.name} did not join the roster: ${refused}.`; }
+  const added = rosterImportFiles(entry, roster);
+  try { saves.addRosterFiles(added, entry.release ?? gameVersion()); }
+  catch (error) { console.error(`POR_ROSTER_IMPORT failed ${entry.file} ${error instanceof Error ? error.message : error}`); return `${entry.name} could not be written to the roster. Free some space and try again.`; }
+  // The game reads the roster from its disk: the files go there too, as its own Remove leaves them.
+  mountDosFiles([...added].map(([name, data]) => ({ name, data })));
+  console.error(`POR_ROSTER_IMPORT added ${entry.file}`);
+  return `${entry.name} joined the roster.`;
+});
 if (saves) input.setSaveCopies(saves);
 if (saves) input.setSaveCatalog(() => saves.catalog(), (letter) => saves.restore(letter), (letter, text) => saves.describe(letter, text));
 const rosterClosed: DosFileClosed = (name, data, written) => {

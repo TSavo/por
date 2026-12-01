@@ -1018,10 +1018,33 @@ function saveTextFile(name, text) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
+// Import (#404): an exported character file joins the roster, unless that character is already here
+// (the runner decides and says so on the status line, kept here under the title).
+const rosterImportButton = document.querySelector("#roster-import");
+const rosterImportFile = document.querySelector("#roster-import-file");
+const rosterImportStatus = document.querySelector("#roster-import-status");
+rosterImportButton.addEventListener("click", () => rosterImportFile.click());
+rosterImportFile.addEventListener("change", async () => {
+  const [file] = rosterImportFile.files;
+  rosterImportFile.value = "";
+  if (!file) return;
+  let command;
+  try { command = `:roster-import ${JSON.stringify(JSON.parse(await file.text()))}`; } catch { command = ":roster-import {}"; }
+  // The game takes it at its party menu: from the Add list, Exit first (the game writes its list), and
+  // Add again after, so the list it reads shows the newcomer.
+  const partyMenu = () => Array.isArray(state.rosterLibrary) && /Add Character to Party/.test(gameMenuText()) && !/Add a character:/.test(gameMenuText());
+  const fromList = /Add a character: Add Exit/.test(gameMenuText());
+  if (fromList && !await sendToGameInTurn("e", () => /Add a character: Add Exit/.test(gameMenuText()))) return;
+  if (!await sendToGameInTurn(command, partyMenu)) return;
+  const said = state.notice ?? "";
+  if (fromList) await sendToGameInTurn("a", partyMenu);
+  rosterImportStatus.textContent = said;
+  rosterImportStatus.hidden = !said;
+});
 function renderRosterLibrary(view) {
   const library = enhanced && rosterLibraryView && !view.stopped && !view.journal ? view.rosterLibrary : undefined;
-  rosterLibraryPanel.hidden = !library?.length;
-  if (!library?.length) return;
+  rosterLibraryPanel.hidden = !library;
+  if (!library) { rosterImportStatus.hidden = true; return; }
   rosterLibraryView.renderLibrary(document.querySelector("#roster-characters"), library, { save: (name, text) => saveTextFile(name, text) });
 }
 function renderSaveCatalog(view) {

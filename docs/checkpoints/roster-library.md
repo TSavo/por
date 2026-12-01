@@ -26,9 +26,26 @@ characters the game itself put on the roster; nothing copies a character out of 
   original's own vault: Trade items to a character, Remove it, and see them here before Add.
 - `verify:roster-library` checks one name per record on every row.
 
+## Import (2026-12-01)
+- Rule (recommended on a decision card, taken while it waits): refuse a character already here. "Here"
+  is any .CHA on the roster as the game reads it (listed, or in a party: the game keeps its file) and any
+  record in a saved party, matched by name, race and +0x9e (the Record's key). A different character
+  whose 8-letter file name is taken is refused too; nothing is overwritten.
+- `tools/roster-import.ts` parses the Export file (`:roster-import <json>`, up to 8 KB through the session,
+  the Node server and the worker) and decides; `save-slots` `addRosterFiles` writes the files and
+  CHARLIST.TXT in one roster write; `mountDosFiles` (src/runtime/dos.ts) puts them on the running game's
+  disk. The notice says "NAME joined the roster." or why not.
+- Taken at the party menu only. Leaving the Add list the game rewrites CHARLIST.TXT from its own copy
+  (create 3c), and opening the list reads the file (open 3d), so an import at the list would be lost.
+  The library panel now also stands beside the party menu that offers Add (an empty roster opens no
+  list). From the list the page presses Exit, imports, and presses Add again.
+- Page: Import in the panel's title, a file chooser, and the answer under the title.
+- Checks: `tools/verify-roster-import.mjs` (refused where exported; joins elsewhere byte for byte and
+  survives the game's own rewrite of its list; a second import refused; a saved party's member refused;
+  nothing taken at the Add list) and `check-roster-library.mjs` (Chrome: refusal, a new character joins
+  and the reopened native list shows it). Screenshot docs/screenshots/roster-library/roster-import.png.
+
 ## Next steps
-- Import of an exported file back to the roster needs a rule against duplication (a character already
-  in a party or on the roster); hold until that is decided.
 - Packaged: `tools/web/check-packaged-features.mjs` downloads an Export in the staged Linux app and
   checks its files (qa/electron-features-*). Electron's save dialog itself is not driven.
 - Curse of the Azure Bonds export (issue stage 3) after verifying its import rules.

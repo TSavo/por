@@ -4,6 +4,7 @@ import { linkedLeads } from "./automap-leads.js";
 import { openSpellPlans, type SpellPreparationView } from "./spell-plans.js";
 import { openBestiary, type Bestiary } from "./bestiary.js";
 import { parseMapNoteCommand } from "./map-note-command.js";
+import { rosterImportCommand } from "./roster-import.js";
 import { weaponCommand, weaponControls } from "./weapon-sets.js";
 import { autoJoin } from "./auto-join.js";
 import { canSortItems, sortItems } from "./item-sort.js";
@@ -336,6 +337,11 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let saveCatalog: (() => SlotSummary[]) | undefined;
   let slotCatalog: SlotSummary[] | undefined;
   let rosterLibrary: (() => RosterCharacter[]) | undefined;
+  let rosterImport: ((command: string) => string) | undefined;
+  /** The roster beside the game's Add list, and beside the party menu that offers Add (#404): Enhanced only. */
+  const rosterAt = (menu: string) => toldPresentation === "enhanced" && (/^ADD ?A ?CHARACTER/.test(menu) ||
+    /^CHOOSE ?A ?FUNCTION/.test(menu) && visibleGameText().map((glyph) => String.fromCharCode(glyph[1])).join("").toUpperCase().includes("ADDCHARACTERTOPARTY"))
+    ? rosterLibrary?.() : undefined;
   let rosterShown: RosterCharacter[] | undefined;
   let restoreSave: ((letter: string) => boolean) | undefined;
   let describeSave: ((letter: string, text: string) => boolean) | undefined;
@@ -1488,8 +1494,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       sheetProgress = awaitsKey && menu.startsWith("VIEW:") ? viewedProgress(cpu) : undefined;
       sheetRecord = awaitsKey && menu.startsWith("VIEW:") ? viewedRecord(cpu) : undefined;
       slotCatalog = awaitsKey && /^(?:LOAD|SAVE) ?WHICH ?GAME/.test(menu) ? saveCatalog?.() : undefined;
-      // The roster beside the game's own Add list (#404): read only, Enhanced only.
-      rosterShown = awaitsKey && toldPresentation === "enhanced" && /^ADD ?A ?CHARACTER/.test(menu) ? rosterLibrary?.() : undefined;
+      // The roster beside the game's own Add list and the party menu that offers Add (#404): Enhanced only.
+      // Import is taken there too: with an empty roster the game's Add opens no list.
+      rosterShown = awaitsKey ? rosterAt(menu) : undefined;
       // Added classes keep their lasting effects (#380): a paladin's Protection from Evil.
       if (awaitsKey && cpu.read8(unit.data, data.gameState) !== 5) {
         if (keepClassAffects(cpu)) console.error("POR_CLASS_AFFECTS added");
@@ -1610,6 +1617,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         continue;
       }
       if (command === ":presentation") {
+        rosterShown = rosterAt(menuText(visibleGameText()));
         spellPreview = toldPresentation === "enhanced" && env.POR_SPELL_PREVIEW !== "off" ? currentSpellPreview(cpu) : undefined;
         showFrame(undefined, undefined, false, automaticCombat);
         continue;
@@ -1626,6 +1634,16 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         if (note && mappedPosition) {
           automap?.annotate({ area: mappedPosition.area, mapId: mappedPosition.mapId, x: note.x, y: note.y }, note.label, note.note);
         }
+        showFrame(undefined, undefined, false, automaticCombat);
+        continue;
+      }
+      if (command.startsWith(rosterImportCommand)) {
+        // An exported character joins the roster (#404), at the party menu only: leaving the Add list the
+        // game writes CHARLIST.TXT from its own copy, and opening it reads the file again.
+        const atPartyMenu = /^CHOOSE ?A ?FUNCTION/.test(menuText(visibleGameText()));
+        const said = rosterShown && atPartyMenu && rosterImport ? rosterImport(command) : undefined;
+        if (said) print(`POR_NOTICE ${said}`);
+        if (rosterShown) rosterShown = rosterLibrary?.();
         showFrame(undefined, undefined, false, automaticCombat);
         continue;
       }
@@ -2186,7 +2204,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     setCodeWheel: (question: CodeWheelQuestion | undefined) => { codeWheel = question; },
     tracked: () => trackedId,
     restoreTracked: (id: string | undefined) => { trackedId = id; },
-    setRosterLibrary: (read: () => RosterCharacter[]) => { rosterLibrary = read; },
+    setRosterLibrary: (read: () => RosterCharacter[], add?: (command: string) => string) => { rosterLibrary = read; rosterImport = add; },
     setJournalStamp: (read: () => number) => { journalStamp = read; },
     /** The areas the council has reclaimed (#401), sent with the map. */
     setReclaimed: (read: () => number[]) => { reclaimed = read; },

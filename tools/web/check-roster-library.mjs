@@ -3,10 +3,11 @@
 // The character library (#404, first part) in headless Chrome: at the game's own "Add a character"
 // list the panel lists the roster's characters (here the ready-made party) with their classes, and a
 // row's Export hands over that character's native files exactly as the roster holds them. The game's
-// list still works beside it, and the panel is gone once the list is.
+// list still works beside it. Import (#404) refuses a character already here and takes a new one, which
+// the game's own Add list then shows. The panel also stands beside the party menu that offers Add.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -38,7 +39,7 @@ try {
   await page.settle(240);
   await chrome.until("publisher finishes", "!publisherSplashUp()", 40);
   await page.pressUntil("enter", /Add Character to Party/);
-  assert.equal(await chrome.evaluate("rosterLibraryPanel.hidden"), true, "no library at the first menu");
+  await chrome.until("the library beside the party menu", "!rosterLibraryPanel.hidden && !document.querySelector('#roster-import').hidden", 20);
   await page.press("a", /Add a character: Add Exit/);
   await chrome.until("the library", "!rosterLibraryPanel.hidden && document.querySelectorAll('#roster-characters li').length > 0", 20);
   const rows = JSON.parse(await chrome.evaluate(`JSON.stringify([...document.querySelectorAll("#roster-characters li")].map((li) => li.innerText.replace(/\\s+/g, " ").trim()))`));
@@ -65,12 +66,41 @@ try {
   assert.deepEqual(file.files, library[0].files, "the export holds the roster's native files exactly");
   assert.ok(file.files[`${library[0].file}.CHA`], "including the character record");
   console.log(`ok   Export gives ${exported.name} with ${Object.keys(file.files).join(", ")}`);
+  // Import: the file just exported is refused (that character is on this roster); a new character joins,
+  // and the page reopens the game's own list, which then shows it.
+  const importFile = async (name, text) => {
+    const path = join(saves, "..", name);
+    writeFileSync(path, text);
+    const { root } = await chrome.command("DOM.getDocument");
+    const { nodeId } = await chrome.command("DOM.querySelector", { nodeId: root.nodeId, selector: "#roster-import-file" });
+    await chrome.command("DOM.setFileInputFiles", { nodeId, files: [path] });
+  };
+  const said = async (pattern) => chrome.until(`the library says ${pattern}`, `${pattern}.test(document.querySelector("#roster-import-status").textContent) && !document.querySelector("#roster-import-status").hidden`, 20);
+  await importFile(exported.name, exported.text);
+  await said(/did not join the roster: .* is already on the roster\.$/);
+  console.log(`ok   Import of ${exported.name} here: "${await chrome.evaluate("document.querySelector('#roster-import-status').textContent")}"`);
+  const record = Buffer.from(file.files[`${library[0].file}.CHA`], "base64");
+  record.fill(0x20, 1, 16);
+  record[0] = 8;
+  record.write("NEWCOMER", 1, "latin1");
+  const newcomer = { ...file, name: "NEWCOMER", file: "NEWCOMER", files: Object.fromEntries(Object.entries(file.files)
+    .map(([name, data]) => [name.replace(library[0].file, "NEWCOMER"), name.endsWith(".CHA") ? record.toString("base64") : data])) };
+  await importFile("NEWCOMER.por-character.json", JSON.stringify(newcomer));
+  await said(/^NEWCOMER joined the roster\.$/);
+  await chrome.until("the game's list reopened", "/Add a character: Add Exit/.test(gameMenuText()) && state.ready", 20);
+  // The game's list shows a window of names; End moves down it to the last.
+  let listed = await page.text();
+  for (let presses = 0; presses < 8 && !/NEWCOMER/.test(listed); presses++) listed = await page.press("end");
+  assert.match(listed, /NEWCOMER/, "the game's own Add list shows the newcomer");
+  assert.ok(JSON.parse(await chrome.evaluate("JSON.stringify(state.rosterLibrary.map((entry) => entry.name))")).includes("NEWCOMER"), "and the library lists it");
+  if (shots) await chrome.screenshot(join(shots, "roster-import.png"));
+  console.log("ok   NEWCOMER joins the roster, and the game's own Add list shows it");
   // The game's own list still works beside the panel.
   await page.press("a");
   assert.match(await page.text(), /\* /, "the game's Add still adds the highlighted character");
-  await page.press("e");
-  await chrome.until("the library put away", "rosterLibraryPanel.hidden", 20);
-  console.log("ok   the game's Add works beside it, and the panel goes with the list");
+  await page.press("e", /Add Character to Party/);
+  await chrome.until("the library beside the party menu", "!rosterLibraryPanel.hidden", 20);
+  console.log("ok   the game's Add works beside it, and the panel stays beside the party menu");
 } finally {
   await chrome?.close().catch(() => {});
   server.kill();

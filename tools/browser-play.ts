@@ -14,6 +14,7 @@ import { pageSources } from "./web/static-files.js";
 import { useNodeResources } from "./resources/node-play.js";
 import { inspectOriginalFiles, readOriginalFilesSetting, writeOriginalFilesSetting } from "./release/original-files.js";
 import { mapNoteCommandLimit } from "./map-note-command.js";
+import { rosterImportCommand, rosterImportCommandLimit } from "./roster-import.js";
 
 const port = Number(process.env.POR_PLAY_PORT ?? 43124);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -344,7 +345,8 @@ const server = createServer(async (req, res) => {
     try {
       for await (const chunk of req) {
         command += chunk.toString("utf8");
-        if (command.length > (command.startsWith(":map-note ") ? mapNoteCommandLimit : 64)) { res.writeHead(400).end(); return; }
+        const limit = command.startsWith(":map-note ") ? mapNoteCommandLimit : command.startsWith(rosterImportCommand) ? rosterImportCommandLimit : 64;
+        if (command.length > limit) { res.writeHead(400).end(); return; }
       }
     } catch {
       return;
