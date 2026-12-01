@@ -20,6 +20,30 @@ interface Slot {
   /** The tiles the party had discovered when it saved. */
   automap?: AutomapData;
   enhancements?: SaveEnhancements;
+  /** When the slot was written, in milliseconds since 1970 (#402). Older slots have none. */
+  savedAt?: number;
+  /** The area (and floor) the party was in when it saved (#402). */
+  place?: { area: number; mapId?: number };
+}
+
+/** What the save and load prompts list for a slot (#402): nothing from inside the game's own data. */
+export interface SlotSummary {
+  letter: string;
+  savedAt?: number;
+  place?: { area: number; mapId?: number };
+  /** The party's names, from its saved character files, in party order. */
+  party: string[];
+}
+
+function partyNames(party: Record<string, string> | undefined): string[] {
+  return Object.entries(party ?? {})
+    .filter(([name]) => /\.SAV$/i.test(name))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, bytes]) => {
+      const record = Buffer.from(bytes, "base64");
+      return record.subarray(1, 1 + Math.min(15, record[0] ?? 0)).toString("latin1").trim();
+    })
+    .filter(Boolean);
 }
 
 export function saveSlotLetter(name: string): string | undefined {
@@ -104,8 +128,17 @@ export function openSaveSlots(directory: string | ResidentResources) {
       if (!slot?.party) return;
       return Object.entries(slot.party).map(([filename, data]) => ({ name: savePath(filename), data: Buffer.from(data, "base64") }));
     },
+    /** Every slot A-J, occupied or not, for the save and load prompts (#402). */
+    catalog(): SlotSummary[] {
+      return [..."ABCDEFGHIJ"].map((letter) => {
+        const slot = slots.get(letter);
+        if (!slot) return { letter, party: [] };
+        return { letter, party: partyNames(slot.party),
+          ...(slot.savedAt ? { savedAt: slot.savedAt } : {}), ...(slot.place ? { place: slot.place } : {}) };
+      });
+    },
     save(name: string, data: Uint8Array, leads: JournalLead[], tracked: string | undefined, party: DosFile[],
-      automap?: AutomapData, enhancements?: SaveEnhancements) {
+      automap?: AutomapData, enhancements?: SaveEnhancements, place?: { area: number; mapId?: number }, savedAt = Date.now()) {
       const letter = saveSlotLetter(name);
       if (!letter) throw new Error(`Invalid Pool of Radiance save filename ${name}`);
       const slot: Slot = {
@@ -115,6 +148,8 @@ export function openSaveSlots(directory: string | ResidentResources) {
           .map((file) => [file.name, Buffer.from(file.data).toString("base64")])),
         ...(automap ? { automap } : {}),
         ...(enhancements ? { enhancements: structuredClone(enhancements) } : {}),
+        savedAt,
+        ...(place ? { place } : {}),
       };
       writeRecord(store, letter, slot);
       slots.set(letter, slot);

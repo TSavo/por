@@ -798,6 +798,25 @@ let paladinChoosing;
 let paladinPending = false;
 let paladinSaid = "";
 
+// The save catalog (#402), tools/save-catalog.mjs.
+let saveCatalogView;
+void import("/save-catalog.mjs").then((module) => { saveCatalogView = module; });
+const saveCatalogPanel = document.querySelector("#save-catalog");
+
+/** Beside the game's Save and Load prompts, Enhanced lists the slots; the game still takes the letter. */
+function renderSaveCatalog(view) {
+  const catalog = enhanced && saveCatalogView && !view.stopped && !view.journal ? view.saveCatalog : undefined;
+  saveCatalogPanel.hidden = !catalog;
+  if (!catalog) return;
+  const loading = /Load Which Game:/i.test(gameMenuText(view));
+  document.querySelector("#save-catalog-title").textContent = loading ? "Load a saved game" : "Save the game";
+  saveCatalogView.renderCatalog(document.querySelector("#save-slots"), catalog, {
+    loading,
+    placeName: (area) => geographyModel.areas?.find((entry) => entry.id === area)?.label ?? areaNames[area] ?? `Area ${area}`,
+    choose: (letter) => void sendToGameInTurn(letter.toLowerCase(), () => Boolean(state.saveCatalog)),
+  });
+}
+
 const characterProgressLine = document.querySelector("#character-progress");
 const thiefSkillsLine = document.querySelector("#thief-skills");
 const turnUndeadLine = document.querySelector("#turn-undead");
@@ -3006,6 +3025,7 @@ async function showScreen(retryEnhanced = true) {
   renderSpellInformation(view);
   renderPaladinPowers(view);
   renderCharacterProgress(view);
+  renderSaveCatalog(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;
   if (choices.length || choiceMenu.childElementCount) choiceMenu.replaceChildren(...choiceButtons(choices));

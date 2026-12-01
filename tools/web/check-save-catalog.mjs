@@ -1,0 +1,106 @@
+// node tools/web/check-save-catalog.mjs [--shots DIR]   (npm run verify:save-catalog)
+//
+// The save catalog (#402) beside the game's Load and Save prompts, in headless Chrome with the runner,
+// from qa/fixtures/walk-grishnak-inn/after (slot H, saved before the catalog existed). Requires:
+//   - at "Load Which Game" the panel lists the slots the game offers: H, with its party's names;
+//   - choosing H's row loads slot H through the game's own prompt (the party is exploring after);
+//   - at "Save Which Game" every row is enabled; saving to E writes the real time and the party's area
+//     into slot E, and the next Load lists E with its place and time;
+//   - the panel is gone once the prompt is.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { gamePage, openChrome } from "./chrome-check.mjs";
+
+const args = process.argv.slice(2);
+const shots = args.includes("--shots") ? resolve(args[args.indexOf("--shots") + 1]) : undefined;
+if (shots) mkdirSync(shots, { recursive: true });
+const work = mkdtempSync(join(tmpdir(), "por-check-saves-"));
+const saves = join(work, "saves");
+mkdirSync(saves);
+cpSync(new URL("../../qa/fixtures/walk-grishnak-inn/after/H.json", import.meta.url), join(saves, "H.json"));
+const log = (line) => console.log(line);
+
+async function freePort() {
+  const probe = createServer();
+  await new Promise((done) => probe.listen(0, "127.0.0.1", done));
+  const { port } = probe.address();
+  await new Promise((done) => probe.close(done));
+  return port;
+}
+
+async function session(name, body) {
+  const env = { ...process.env, POR_TRACE_KEYS: "1", POR_PLAY_PORT: String(await freePort()), POR_CLOCK: "fixed", POR_SAVE_DIR: saves };
+  const server = spawn(process.execPath, ["--import", "tsx", "tools/browser-play.ts"], { env, stdio: ["ignore", "pipe", "pipe"] });
+  let output = "";
+  const url = await new Promise((found, failed) => {
+    const read = (chunk) => { output += chunk; const match = /(http:\/\/127\.0\.0\.1:\d+\/?\S*)/.exec(output); if (match) found(match[1]); };
+    server.stdout.on("data", read);
+    server.stderr.on("data", (chunk) => { output += chunk; });
+    server.on("exit", (code) => failed(new Error(`the server exited (${code}):\n${output}`)));
+  });
+  let chrome;
+  try {
+    chrome = await openChrome(url, { log: (line) => /exception/i.test(line) && log(`  page ${line}`) });
+    await chrome.until("the game's first frame", "typeof state === 'object' && state.sequence > 0 && state.ready", 240);
+    const page = gamePage(chrome);
+    await page.settle(240);
+    let text = await page.text();
+    for (let presses = 0; !/Load Saved Game/.test(text) && presses < 12; presses++) text = await page.press("enter");
+    await page.press("l", /Load Which Game:/);
+    await chrome.until("the catalog", "!saveCatalogPanel.hidden && document.querySelectorAll('#save-slots button').length > 0", 20);
+    await body(chrome, page);
+    log(`ok   ${name}`);
+  } catch (error) {
+    log(`  runner: ${output.split("\n").filter((line) => /POR_KEY|rror/.test(line)).slice(-20).join("\n  runner: ")}`);
+    throw error;
+  } finally {
+    await chrome?.close().catch(() => {});
+    server.kill();
+  }
+}
+
+const rows = (chrome) => chrome.evaluate(`JSON.stringify([...document.querySelectorAll("#save-slots button")].map((b) => [b.dataset.slot, b.textContent.trim(), b.disabled]))`).then(JSON.parse);
+
+let area;
+await session("Load lists the slots, loads by its row, and Save stamps place and time", async (chrome, page) => {
+  let list = await rows(chrome);
+  // Load offers only H, as the game's own prompt does; H predates place and time.
+  assert.deepEqual(list, [["H", "H AELAR, BRENNAN +5", false]]);
+  if (shots) await chrome.screenshot(join(shots, "load-catalog.png"));
+  // H's row presses H at the game's own prompt.
+  await chrome.evaluate(`document.querySelector('#save-slots button[data-slot="H"]').click()`);
+  await chrome.until("exploring after the load", "saveCatalogPanel.hidden && Boolean(state.exploration)", 60);
+  area = await chrome.evaluate("state.exploration.area");
+  // Save to E from Camp.
+  await page.settle();
+  await page.press("e", /Camp: Save View Magic Rest Alter Exit/);
+  await page.press("s", /Save Which Game/);
+  await chrome.until("the save catalog", "!saveCatalogPanel.hidden", 10);
+  list = await rows(chrome);
+  assert.deepEqual(list.map(([letter]) => letter), [..."ABCDEFGHIJ"], "Save lists every slot");
+  assert.ok(list.every(([, , disabled]) => !disabled), "Every slot can be saved over");
+  assert.equal(list.find(([letter]) => letter === "A")[1], "A Empty");
+  if (shots) await chrome.screenshot(join(shots, "save-catalog.png"));
+  assert.equal(await chrome.evaluate(`document.querySelector("#save-catalog-title").textContent`), "Save the game");
+  const before = Date.now();
+  await page.press("e", /Quit TO DOS Yes No/i);
+  const slot = JSON.parse(readFileSync(join(saves, "E.json"), "utf8"));
+  assert.ok(slot.savedAt >= before - 60_000 && slot.savedAt <= Date.now(), `E keeps the real time: ${slot.savedAt}`);
+  assert.deepEqual(slot.place, { area }, "E keeps the party's area");
+});
+
+await session("the next Load lists E with its place and time", async (chrome) => {
+  const list = await rows(chrome);
+  const e = list.find(([letter]) => letter === "E");
+  const place = await chrome.evaluate(`geographyModel.areas?.find((entry) => entry.id === ${area})?.label ?? areaNames[${area}] ?? "Area ${area}"`);
+  assert.match(e[1], new RegExp(`^E AELAR, BRENNAN \\+5  ·  ${place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}  ·  \\d{1,2} [A-Z][a-z]{2} \\d{4}, \\d{2}:\\d{2}$`), e[1]);
+  log(`ok   ${e[1]}`);
+  if (shots) await chrome.screenshot(join(shots, "load-catalog-dated.png"));
+});
+
+rmSync(work, { recursive: true, force: true });
+console.log("Verified the save catalog beside the game's Load and Save prompts.");

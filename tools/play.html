@@ -181,6 +181,12 @@
       font: 700 2.55cqw / 1 "Game Web Font", ui-monospace, monospace; }
     #journal { position: absolute; inset: 4%; overflow: auto; padding: clamp(12px, 3vw, 26px); background: #17232e; border: 1px solid #8495a8; }
     /* The map opens inside the game's frame like the journal, in the game's font, with a native command line (#396). */
+    #save-catalog { position: absolute; inset: 4% 2.5% 8%; z-index: 4; overflow: auto; padding: .6em 1em; }
+    #save-catalog[hidden] { display: none; }
+    #save-catalog h2 { margin: 0 0 .4em; font: inherit; font-size: 1.3em; color: #fff0cf; }
+    #save-slots { list-style: none; margin: 0; padding: 0; display: grid; gap: .15em; }
+    #save-slots button { width: 100%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #save-slots .slot-letter { color: #fff0cf; display: inline-block; min-width: 1.4em; }
     #automap { position: absolute; inset: 4% 2.5% 8%; z-index: 4; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
       gap: .3em; overflow: hidden; padding: 1.2% 2%; background: #100e12; }
     #automap[hidden] { display: none; }
@@ -617,6 +623,11 @@
           <button id="phlan-more" type="button" aria-expanded="false" aria-controls="phlan-more-options" hidden>More</button>
           <button id="close-phlan-approaches" type="button" hidden>Back</button>
           <button id="close-travel-map" type="button" aria-keyshortcuts="Escape">Exit</button></p>
+      </section>
+      <!-- Saved games beside the game's Save and Load prompts (#402); the game still takes the letter. -->
+      <section id="save-catalog" class="enhanced-controls" aria-label="Saved games" hidden>
+        <h2 id="save-catalog-title">Saved games</h2>
+        <ol id="save-slots"></ol>
       </section>
       <section id="journal" aria-label="Adventure journal" hidden>
         <h2>Adventure journal</h2>
