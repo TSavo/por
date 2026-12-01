@@ -2,6 +2,7 @@ import type { Cpu } from "../src/cpu/machine.js";
 import { code, data, segment, type Where } from "../src/runtime/bindings.js";
 import { loadedSlices } from "../src/runtime/overlay.js";
 import { callOriginal } from "./original-call.js";
+import { engineHost } from "./engine-host.js";
 
 /**
  * Quick-mode bandaging (#403), Enhanced only. In the original, a party member on Quick never uses the
@@ -40,5 +41,7 @@ function quickBandage(m: Cpu): boolean {
   callOriginal(m, code.bandageDying, [1]);
   callOriginal(m, code.endCombatTurn, [actor.segment, actor.offset]);
   if (process.env.POR_TRACE_BANDAGE === "1") console.error("POR_QUICK_BANDAGE");
+  // The game's Bandage says nothing on Quick, so the engine notes it for checks (the page ignores the line).
+  engineHost().print(`POR_QUICK_BANDAGE ${actor.segment.toString(16)}:${actor.offset.toString(16)}`);
   return true;
 }

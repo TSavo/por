@@ -15,11 +15,16 @@ Passed:
 - at Items the Long Sword's rules line, "Long Sword · Damage 1d8 man-sized, 1d12 large · One hand ·
   Weight 60" (items-long-sword.png), and View's Record page for AELAR (view-record.png);
 - Move in B's fight shows the reachable squares (move-preview.png);
+- Quick bandaging (#403): C is B's fight with every member on Quick and BAKSHI dying; with the fight
+  left to run by itself, a Quick party member bandages BAKSHI with the game's own Bandage. That Bandage
+  prints nothing on Quick, so the check reads the engine's `POR_QUICK_BANDAGE` line from the worker
+  (quick-bandage.png, taken just after);
 - Settings: Autosave No until chosen, then Yes (settings-autosave.png);
 - the map's Picture command downloads a PNG of the Local map (map-new-phlan-discovered-map.png, the file
   the app saved);
-- loading A at the inn and walking into the Slums keeps an autosave in the app's own save store, and the
-  game's Save prompt lists it on A's row (save-list-autosave.png).
+- loading A at the inn and walking into the Slums keeps an autosave in the app's own save store; after a
+  restart (the Slums' encounters vary on the desktop's real clock) the game's Load prompt lists it on A's
+  row (save-list-autosave.png).
 
 Downloads are saved straight to a folder (CDP Browser.setDownloadBehavior); a player sees Electron's
-save dialog instead, which is not driven here. Not covered: a full app restart after the autosave.
+save dialog instead, which is not driven here. The page reload stands in for a full app restart.

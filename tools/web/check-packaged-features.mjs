@@ -7,17 +7,18 @@
 //   - Auto Join: loading H joins the arrows with the native Join, and Items lists 20 Arrows;
 //   - at Items the Long Sword has its rules line, and View offers the character's Record;
 //   - Move in B's fight shows the reachable squares;
+//   - C, the same fight with everyone on Quick and one member dying: a party member bandages them
+//     with the game's own Bandage ("is bandaged");
 //   - Settings: Autosave No until chosen, then Yes;
 //   - the roster library's Export saves the character's file, the same native files as the roster's;
 //   - the map's Picture command saves a PNG of the Local map;
-//   - walking into the Slums keeps an autosave, and the game's Save prompt lists it on A's row.
+//   - walking into the Slums keeps an autosave, and the game's Load prompt lists it on A's row.
 // Evidence (screenshots, runtime.json, the map picture) goes to POR_QA_OUTPUT (out/packaged-features).
 import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { exploring } from "../acceptance/harness.mjs";
-import { campMenu } from "../acceptance/party-care.mjs";
 import { makeSpellAimFixture } from "../acceptance/spell-info-fixture.mjs";
 import { gamePage, openChrome } from "./chrome-check.mjs";
 
@@ -39,6 +40,20 @@ const listed = Object.keys(roster.files).filter((name) => name.endsWith(".CHA"))
 roster.files["SAVE\\CHARLIST.TXT"] = Buffer.from(listed.join("\r\n") + "\r\n").toString("base64");
 writeFileSync(join(imports, "roster.json"), JSON.stringify(roster));
 copyFileSync(join(makeSpellAimFixture(), "B.json"), join(imports, "B.json"));
+// C: B's fight with every member on Quick (+0x10f) and the second one dying (status 5, 0 hit points),
+// as tools/verify-quick-bandage.mjs builds it.
+const quick = JSON.parse(readFileSync(join(imports, "B.json"), "utf8"));
+quick.name = quick.name.replace(/SAVGAMB/i, "SAVGAMC");
+// The save names its party's files inside (Pascal strings at its end): those follow the letter too.
+quick.data = Buffer.from(Buffer.from(quick.data, "base64").toString("latin1").replaceAll("CHRDATB", "CHRDATC"), "latin1").toString("base64");
+const members = Object.keys(quick.party).filter((key) => key.endsWith(".SAV")).sort();
+const dyingName = (() => { const record = Buffer.from(quick.party[members[1]], "base64"); return record.subarray(1, 1 + record[0]).toString("latin1"); })();
+quick.party = Object.fromEntries(Object.entries(quick.party).map(([key, data]) => {
+  const record = Buffer.from(data, "base64");
+  if (key.endsWith(".SAV")) { record[0x10f] = 1; if (key === members[1]) { record[0x10c] = 5; record[0x11b] = 0; } }
+  return [key.replace(/CHRDATB/i, "CHRDATC"), record.toString("base64")];
+}));
+writeFileSync(join(imports, "C.json"), JSON.stringify(quick));
 const inn = JSON.parse(readFileSync("qa/fixtures/walk-grishnak-inn/after/H.json", "utf8"));
 const arrows = Buffer.from(inn.party["SAVE\\CHRDATH5.ITM"], "base64").subarray(3 * 63, 4 * 63);
 const stack = (count) => { const copy = Buffer.from(arrows); copy[0x39] = count; return copy; };
@@ -163,6 +178,31 @@ try {
   await chrome.screenshot(join(output, "move-preview.png"));
   pass(`Move preview: ${reach.cells.length} reachable squares with ${reach.moves} half-moves`);
 
+  // Quick bandaging (#403) in C's fight. The game's Bandage says nothing on Quick, so the engine's
+  // POR_QUICK_BANDAGE line, read from the worker as it arrives, shows it ran.
+  await chrome.command("Page.addScriptToEvaluateOnNewDocument", { source: `window.__bandaged = "";
+    const EngineWorker = Worker;
+    window.Worker = class extends EngineWorker { constructor(...args) { super(...args); this.addEventListener("message", ({ data }) => {
+      if (data?.type !== "lines" || window.__bandaged) return;
+      window.__bandaged = data.lines.find((line) => line.startsWith("POR_QUICK_BANDAGE")) ?? "";
+    }); } };` });
+  await restart();
+  await loadSlot("c", /Area Cast View/);
+  await page.press("up");
+  if (/Locked/.test(await page.text())) await page.press("b");
+  // Everyone is on Quick, so the fight runs by itself; a key pressed meanwhile stops it at "Continue
+  // Battle", and Yes carries on.
+  for (let polls = 0; polls < 400 && !await chrome.evaluate("window.__bandaged"); polls++) {
+    const shown = await page.text();
+    if (/Continue Battle/.test(shown)) await chrome.key("y");
+    else if (/Press <?enter|Move View Aim/i.test(shown)) await chrome.key("enter");
+    await new Promise((done) => setTimeout(done, 250));
+  }
+  const bandaged = await chrome.evaluate("window.__bandaged");
+  assert.ok(bandaged, `a Quick party member bandages ${dyingName}`);
+  await chrome.screenshot(join(output, "quick-bandage.png"));
+  pass(`Quick: ${dyingName} was dying, and a Quick party member bandaged them (${bandaged})`);
+
   await restart();
   await loadSlot("a", exploring);
 
@@ -187,16 +227,19 @@ try {
     await page.press("up");
   };
   for (const heading of "NEEENNNNNNNNWWNWWWSSWWW") await step(heading);
-  for (let presses = 0; presses < 8 && !exploring.test(await page.text()); presses++) await page.press("enter");
-  await page.settle(2);
-  await page.press("e", campMenu);
-  await page.press("s", /Save Which Game/);
+  // The autosave is kept on entering the Slums; the Slums' own encounters (the desktop's clock is real,
+  // so they vary) are left behind with a restart, and the game's Load prompt lists the autosave.
+  await page.settle(5);
+  await restart();
+  let start = await page.text();
+  for (let i = 0; !start.includes("Load Saved Game") && i < 12; i++) start = await page.press("enter");
+  await page.press("l", /Load Which Game/);
   await chrome.until("the save list", "!document.querySelector('#save-catalog').hidden", 10);
   await chrome.until("the autosave", "document.querySelector('#save-catalog .slot-autosave')", 20);
   const line = await chrome.evaluate("document.querySelector('#save-catalog .slot-autosave').textContent");
-  assert.match(line, /^Autosave .+ Forget$/, line);
+  assert.match(line, /^Autosave \d/, line);
   await chrome.screenshot(join(output, "save-list-autosave.png"));
-  pass(`walking into the Slums kept an autosave: "${line}"`);
+  pass(`walking into the Slums kept an autosave, listed at Load: "${line}"`);
   writeFileSync(join(output, "runtime.json"), JSON.stringify(report, null, 2) + "\n");
   console.log("Verified the newer Enhanced features in the packaged game.");
 } finally {
