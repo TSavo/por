@@ -29,6 +29,9 @@ assert.deepEqual(knownSpells(cpu, member).map(row => row.id), [1]);
 assert.equal(spellSlots(cpu, member, bless), 3);
 assert.equal(spellCasterLevel(cpu, member, bless), 7);
 assert.equal(spellCasterLevel(cpu, member, bless, true), 6);
+cpu.write8(member.segment,0xb8,2);
+assert.equal(spellSlots(cpu,member,{castingClass:1,level:4}),2);
+assert.equal(spellSlots(cpu,member,{castingClass:0,level:4}),0);
 assert.equal(spellInfo(cpu, 0), undefined);
 assert.equal(spellInfo(cpu, 68), undefined);
 // Catalog lookup must not change guest memory, including RNG or transient targeting state.

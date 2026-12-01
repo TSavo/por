@@ -1,5 +1,6 @@
+import { nativeFrame } from "./native-stack.js";
 import type { Cpu } from "../src/cpu/machine.js";
-import { data, segment } from "../src/runtime/bindings.js";
+import { code, data, segment } from "../src/runtime/bindings.js";
 import type { Character } from "./original-call.js";
 
 export interface SpellInfo {
@@ -26,8 +27,9 @@ export function spellInfo(cpu: Cpu, id: number): SpellInfo | undefined {
   const at = data.spellTable + id * 16;
   const field = (index: number) => cpu.read8(segment.data, at + index);
   const nameAt = data.spellNames + id * 41;
+  const itemNames = ["Potion of Speed", "Keoghtom’s Ointment", "Giant Strength", "Javelin of Lightning", "Wand of Paralyzation", "Potion of Healing", "Dust of Disappearance", "Fireball", "Wand of Magic Missiles", "No spell effect", "Manual of Bodily Health"];
   const name = id <= 56 ? Array.from({ length: Math.min(40, cpu.read8(segment.data, nameAt)) },
-    (_, index) => String.fromCharCode(cpu.read8(segment.data, nameAt + index + 1))).join("") : `Item spell ${id}`;
+    (_, index) => String.fromCharCode(cpu.read8(segment.data, nameAt + index + 1))).join("") : itemNames[id-57]!;
   return { id, name, castingClass: field(0), level: field(1), rangeFixed: field(2), rangePerLevel: field(3),
     durationFixed: field(4), durationPerLevel: field(5), area: field(6), target: field(7),
     savingThrow: field(8) !== 0, saveColumn: field(9), effect: field(10), when: field(11), castingTime: field(12) };
@@ -43,7 +45,7 @@ export function knownSpells(cpu: Cpu, member: Character): SpellInfo[] {
 }
 
 export function spellSlots(cpu: Cpu, member: Character, spell: Pick<SpellInfo, "castingClass" | "level">): number {
-  if (spell.castingClass > 1 || spell.level < 1 || spell.level > 3) return 0;
+  if (spell.castingClass > 1 || spell.level < 1 || spell.level > (spell.castingClass === 0 ? 3 : 4)) return 0;
   return cpu.read8(member.segment, (member.offset + 0xb2 + spell.castingClass * 3 + spell.level - 1) & 0xffff);
 }
 
@@ -62,10 +64,13 @@ export interface SpellInformationView {
   spell: SpellInfo;
   casterLevel: number;
   range: number;
+  itemName?: string;
+  itemSpells?: SpellInfo[];
 }
 
 /** A native white-highlighted spell row is authoritative about the current choice. */
 export function selectedSpellInformation(cpu: Cpu, glyphs: readonly (readonly number[])[], menu: string): SpellInformationView | undefined {
+  if (/^READYUSETRADE/.test(menu)) return selectedItemSpellInformation(cpu);
   if (!/^(?:(?:CHOOSESPELL:)?(?:MEMORIZE|CAST|SCRIBE)|SPELLS:)/.test(menu)) return;
   const member = { offset: cpu.read16(segment.data, data.actor), segment: cpu.read16(segment.data, data.actor + 2) };
   const rows = new Map<number, Map<number, number>>();
@@ -89,4 +94,36 @@ export function selectedSpellInformation(cpu: Cpu, glyphs: readonly (readonly nu
   if (!selected) return;
   const casterLevel = spellCasterLevel(cpu, member, selected);
   return { spell: selected, casterLevel, range: spellRange(selected, casterLevel) };
+}
+
+/** Only describe properties whose identification mask has been cleared by the game. */
+export function selectedItemSpellInformation(cpu: Cpu): SpellInformationView | undefined {
+  const frame = nativeFrame(cpu, code.inventorySelector);
+  if (frame === undefined) return;
+  const actorOffset = cpu.read16(cpu.ss,frame-0x3f), actorSegment = cpu.read16(cpu.ss,frame-0x3d);
+  let offset = cpu.read16(actorSegment,actorOffset+0xc8), itemSegment = cpu.read16(actorSegment,actorOffset+0xca);
+  const selectedIndex = cpu.read16(cpu.ss,frame-0x37);
+  if (selectedIndex > 64) return;
+  for (let index=0; index<selectedIndex && (offset || itemSegment); index++) {
+    const next = cpu.read16(itemSegment,offset+0x2a);
+    itemSegment = cpu.read16(itemSegment,offset+0x2c);
+    offset = next;
+  }
+  if (!offset && !itemSegment || cpu.read8(itemSegment,offset+0x35) !== 0) return;
+  const kind = cpu.read8(itemSegment,offset+0x2e);
+  const slot = cpu.read8(segment.data,data.itemSlotKinds+kind*16);
+  const scroll = slot > 10 && slot < 14;
+  let ids: number[];
+  if (scroll) ids = [0,1,2].map(index=>cpu.read8(itemSegment,offset+0x3c+index)&127);
+  else {
+    const effect = cpu.read8(itemSegment,offset+0x3d);
+    if (!effect || cpu.read8(itemSegment,offset+0x3e) >= 128) return;
+    ids=[effect>56?effect-23:effect];
+  }
+  const spells = ids.map(id=>spellInfo(cpu,id)).filter((spell):spell is SpellInfo => spell !== undefined);
+  if (!spells.length) return;
+  const itemName = Array.from({length:Math.min(40,cpu.read8(itemSegment,offset))},
+    (_,index)=>String.fromCharCode(cpu.read8(itemSegment,offset+index+1))).join("").replace(/^\s*(?:Yes|No)\s+/, "").trim();
+  const spell = spells[0]!;
+  return { spell, casterLevel:spell.castingClass===2?12:6, range:spellRange(spell,6), itemName, itemSpells:spells };
 }
