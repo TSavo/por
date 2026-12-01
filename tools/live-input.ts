@@ -203,18 +203,21 @@ function readCommand(): string | undefined {
     setAiRouting(toldPresentation === "enhanced" && env.POR_AI_ROUTING !== "off");
     line = told[2] ?? ":presentation";
   }
-  // The page's Settings rows the runner acts on (#518), before a key or alone: the ones switched off.
+  // The page's Autosave setting (#402 stage 3), before a key or alone.
+  const autosave = line === undefined ? null : /^:autosave (on|off)(?:\|(.*))?$/.exec(line);
+  if (autosave) {
+    autosaveOn = autosave[1] === "on";
+    line = autosave[2] ?? ":presentation";
+  }
+  // The page's Settings rows the runner acts on (#518), after the Autosave setting, before a key or
+  // alone: the ones switched off.
   const options = line === undefined ? null : /^:options ([a-z,-]*)(?:\|(.*))?$/.exec(line);
   if (options) {
     optionsOff = new Set(options[1]!.split(",").filter(Boolean));
     line = options[2] ?? ":presentation";
   }
   setAimOrder(toldPresentation === "enhanced" && !optionsOff.has("aim-enemies") && env.POR_AIM_ORDER !== "off");
-  // The page's Autosave setting (#402 stage 3), before a key or alone.
-  const autosave = line === undefined ? null : /^:autosave (on|off)(?:\|(.*))?$/.exec(line);
-  if (!autosave) return line;
-  autosaveOn = autosave[1] === "on";
-  return autosave[2] ?? ":presentation";
+  return line;
 }
 
 /** Autosaves at the first exploring prompt in a new place (#402 stage 3): the page's setting, else POR_AUTOSAVE. */
