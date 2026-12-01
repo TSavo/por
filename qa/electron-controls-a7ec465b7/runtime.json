@@ -1,0 +1,158 @@
+{
+  "binary": "/dev/shm/por-style-package-check/dist/stage/linux/pool-of-radiance-0.1.0-beta.4/pool-of-radiance",
+  "source": "a7ec465b7d9bb382a8e06fc992d2d776f3e2312f",
+  "profile": "/dev/shm/por-electron-qol-profile-V94EcX",
+  "notes": [
+    "Xvfb with --headless --mute-audio and --no-sandbox; no desktop session used"
+  ],
+  "page": {
+    "url": "por://localhost/",
+    "version": "v0.1 Beta 4 (a7ec465)",
+    "isolated": true
+  },
+  "served": {
+    "play.js": {
+      "status": 200,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "6611fdc29fa3c7583164afebbcb7006257600fa6754df644ccd7de03f14d4d30"
+    },
+    "enhanced-controls.css": {
+      "status": 200,
+      "mime": "text/css; charset=utf-8",
+      "sha256": "8fcd6a7a28736263bb0a905eae1095afb4490e1ffab2d9b90083069db08153aa"
+    }
+  },
+  "css": {
+    "status": 200,
+    "mime": "text/css; charset=utf-8",
+    "bytes": 9027,
+    "attached": true
+  },
+  "planLayout": {
+    "more": true,
+    "scroll": 724,
+    "viewport": 485,
+    "footer": 80.234375,
+    "screen": 960
+  },
+  "plan": {
+    "character": "DORIAN",
+    "spells": [
+      {
+        "id": 1,
+        "name": "Bless",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 2,
+        "name": "Curse",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 3,
+        "name": "Cure Light Wounds",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 1
+      },
+      {
+        "id": 4,
+        "name": "Cause Light Wounds",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 5,
+        "name": "Detect Magic",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 6,
+        "name": "Protection From Evil",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 7,
+        "name": "Protection from Good",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 8,
+        "name": "Resist Cold",
+        "pool": "0:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 11,
+        "name": "Detect Magic",
+        "pool": "1:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 18,
+        "name": "Read Magic",
+        "pool": "1:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 19,
+        "name": "Shield",
+        "pool": "1:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      },
+      {
+        "id": 21,
+        "name": "Sleep",
+        "pool": "1:1",
+        "ready": 0,
+        "queued": 0,
+        "usual": 0
+      }
+    ],
+    "slots": {
+      "0:1": {
+        "capacity": 3,
+        "occupied": 0
+      },
+      "1:1": {
+        "capacity": 1,
+        "occupied": 0
+      }
+    }
+  },
+  "passed": [
+    "actual final compiled JS/CSS response hashes",
+    "focused weapon F10 roundtrip",
+    "expanded Plan hides on native Magic Exit",
+    "Plan Return allows native Memorize",
+    "read-only spell Info",
+    "Journal hides spell Info/preview",
+    "Journal return leaves Info collapsed"
+  ]
+}
