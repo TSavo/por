@@ -1,7 +1,7 @@
 import type { Cpu } from "../cpu/machine.js";
 import { farCallObservers } from "./far.js";
 import type { LoadedSlice } from "./overlay.js";
-import { commissions } from "./commission-journal.js";
+import { clerkWords, commissions } from "./commission-journal.js";
 import { code, data, eclGlobalOffset, far, isFar } from "./bindings.js";
 
 const libraryRecords = [
@@ -770,6 +770,7 @@ export function questProgress(cpu: Cpu, known: readonly JournalLead[], dataSegme
         : "Return to the council clerk at City Hall to report your success."
         : commission.id === "textile" ? "Cadorna's treasure affair is settled."
         : commission.id === "bane" ? "The council let the party keep what it found in the Temple of Bane."
+        : clerkWords[commission.id] ? `The clerk said: "${clerkWords[commission.id]}"`
         : "The council acknowledged the result.",
       status: value === 254 ? "ready-to-report" : "turned-in",
     });
