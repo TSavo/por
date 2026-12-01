@@ -62,7 +62,12 @@ export class Bestiary {
     if (!this.battle) this.seenBattle.clear();
     this.battle = true;
     const actor = { offset: this.cpu.read16(segment.data, data.actor), segment: this.cpu.read16(segment.data, data.actor + 2) };
-    this.sight(actor);
+    const acting = this.sight(actor);
+    const shownAc = /\bAC\s+(-?\d+)\b/.exec(text);
+    if (acting && shownAc) {
+      const observation = "Seen armor class " + shownAc[1] + " on its combat panel.";
+      if (!acting.observations.includes(observation)) acting.observations.push(observation);
+    }
     let offset = this.cpu.read16(segment.data, data.combatRoster);
     let seg = this.cpu.read16(segment.data, data.combatRoster + 2);
     const seen = new Set<number>();
