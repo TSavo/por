@@ -350,6 +350,32 @@ export function affectTypes(cpu: Cpu, member: { segment: number; offset: number 
   return affectNodes(cpu, member).map(node => node.type);
 }
 
+/** Use the game's own cure context and cleanup for both a paladin's Cure and immunity on import. */
+export function cureNativeDisease(cpu: Cpu, member: { segment: number; offset: number }): boolean {
+  const ds = unit.data;
+  const previousOffset = cpu.read16(ds, data.spellTarget);
+  const previousSegment = cpu.read16(ds, data.spellTarget + 2);
+  const previousCure = cpu.read8(ds, data.curingDisease);
+  let cured: boolean;
+  try {
+    cpu.write16(ds, data.spellTarget, member.offset);
+    cpu.write16(ds, data.spellTarget + 2, member.segment);
+    cured = !!(callOriginal(cpu, code.cureDisease, []) & 0xff);
+    // Imported characters can carry the recurring disease alone. The spell normally clears it
+    // with its accompanying weaken effect. Suppress recurrence during removal just as the spell does.
+    cpu.write8(ds, data.curingDisease, 1);
+    while (affectTypes(cpu, member).includes(0x2c)) {
+      callOriginal(cpu, code.removeAffect, [member.segment, member.offset, 0x2c, 0, 0]);
+      cured = true;
+    }
+  } finally {
+    cpu.write16(ds, data.spellTarget, previousOffset);
+    cpu.write16(ds, data.spellTarget + 2, previousSegment);
+    cpu.write8(ds, data.curingDisease, previousCure);
+  }
+  return cured;
+}
+
 function ensurePermanentEffect(cpu: Cpu, member: { segment: number; offset: number }, type: number): number {
   const found = affectNodes(cpu, member).find(node => node.type === type);
   if (!found) {
@@ -372,11 +398,9 @@ export function keepClassAffects(cpu: Cpu, classes = addedClasses): number {
     for (const kind of classes) {
       if (!cpu.read8(member.segment, (member.offset + record.levels + kind.id) & 0xffff)) continue;
       const has = affectTypes(cpu, member);
-      for (const type of kind.immuneTo) {
-        if (!has.includes(type)) continue;
-        callOriginal(cpu, code.removeAffect, [member.segment, member.offset, type, 0, 0]);
-        added++;
-      }
+      // Disease is the immunity on imported records. Its end handler also owns weakening and
+      // helplessness, so use the native cure context even though new exposure is already blocked.
+      if (kind.immuneTo.some(type => has.includes(type)) && cureNativeDisease(cpu, member)) added++;
       for (const type of kind.permanentAffects) {
         added += ensurePermanentEffect(cpu, member, type);
       }

@@ -1,6 +1,6 @@
 import type { Cpu } from "../src/cpu/machine.js";
 import { code, data, segment as unit } from "../src/runtime/bindings.js";
-import { affectTypes, paladin } from "./class-rules.js";
+import { cureNativeDisease, paladin } from "./class-rules.js";
 import { callOriginal, partyMembers, type Character } from "./original-call.js";
 
 /**
@@ -22,7 +22,6 @@ import { callOriginal, partyMembers, type Character } from "./original-call.js";
 const record = { name: 0, levels: 0x96, status: 0x10c, hitPoints: 0x11b };
 const healTimer = 0x8c;
 const cureTimer = 0x8d;
-const diseases = [0x22, 0x2c];
 const day = 1440;
 const week = 10080;
 
@@ -90,9 +89,7 @@ export function cureDisease(cpu: Cpu, target: number): string | undefined {
   if (!powers?.cure || !member) return undefined;
   const actor = current(cpu);
   const name = memberName(cpu, member);
-  const sick = affectTypes(cpu, member).filter(type => diseases.includes(type));
-  if (!sick.length) return `${name} is not diseased.`;
-  for (const type of new Set(sick)) callOriginal(cpu, code.removeAffect, [member.segment, member.offset, type, 0, 0]);
+  if (!cureNativeDisease(cpu, member)) return `${name} is not diseased.`;
   const timer = findAffect(cpu, actor, cureTimer);
   if (timer) cpu.write8(timer.segment, timer.offset + 3, cpu.read8(timer.segment, timer.offset + 3) + 1);
   else callOriginal(cpu, code.addAffect, [actor.segment, actor.offset, cureTimer, week, 1, 0]);

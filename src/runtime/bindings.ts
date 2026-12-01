@@ -87,6 +87,9 @@ export const data = resolve({
   /** Modifiers shared by the native save and attack phases, including Protection from Evil. */
   saveAdjustment: { "1.0": 0x6774, "1.3": 0x6816 },
   attackAdjustment: { "1.0": 0x6780, "1.3": 0x6822 },
+  /** The current spell target (far pointer) and Cure Disease's suppression of disease end handlers. */
+  spellTarget: { "1.0": 0x6b89, "1.3": 0x6c95 },
+  curingDisease: { "1.0": 0x677d, "1.3": 0x681f },
   /** Pending effect during the native pre-application immunity check. Zero means immune. */
   incomingAffect: { "1.0": 0x6775, "1.3": 0x6817 },
   /** Pointer to the combatant whose turn it is. */
@@ -429,6 +432,8 @@ export const code = resolve({
    * and so does the rest's natural healing (slice 20, 1.3 08ab).
    */
   healCharacter: { "1.0": { slice: 0x18, at: 0x175d }, "1.3": { slice: 0x18, at: 0x175d } },
+  /** View's native character stat block, including current HP. */
+  redrawSheetStats: { "1.0": { slice: 19, at: 0x607 }, "1.3": { slice: 19, at: 0x608 } },
   /** True in AL when the item at the far pointer argument is a scroll (its type's class is 11 to 13). */
   isScroll: { "1.0": { slice: 0x16, at: 0x31f6 }, "1.3": { slice: 0x16, at: 0x323d } },
   /** Pick Class reads a race's count, each label, then the selected ID. CX holds the one-based item index. */
@@ -467,6 +472,10 @@ export const code = resolve({
     "1.3": [{ slice: 0x10, at: 0x14e7 }, { slice: 0x10, at: 0x25d2 }, { slice: 0x4, at: 0x716 }, { slice: 0xc, at: 0x354 },
       { slice: 0x16, at: 0x1f98 }, { slice: 0x16, at: 0x1fcc }, { segment: 0xba, at: 0x1ba6 }, { segment: 0xba, at: 0x1bbb }],
   } as PerVersion<Where[]>,
+  /** Apply a spell effect after the native resistance check. */
+  applyAffect: { "1.0": { slice: 24, at: 0x1656 }, "1.3": { slice: 24, at: 0x1656 } },
+  /** Cure Disease: reads spellTarget, removes the disease and related effects, returns success in AL. */
+  cureDisease: { "1.0": { slice: 22, at: 0x225b }, "1.3": { slice: 22, at: 0x228a } },
   /** Populate the game's table of native effect handlers. */
   initializeAffects: { "1.0": { slice: 12, at: 0x31b2 }, "1.3": { slice: 12, at: 0x31a2 } },
   /** Look up and run one active effect; dispatch its handler; check the effects for a given combat phase. */
