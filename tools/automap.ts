@@ -20,7 +20,11 @@ export const automapMarkerKinds = [
   "temple", "shop", "tavern", "training", "place", "journal", "hazard", "theft",
 ] as const;
 export type AutomapMarkerKind = typeof automapMarkerKinds[number];
-export interface AutomapMarker { x: number; y: number; kind: AutomapMarkerKind }
+/** A journal marker remembers the journal leads the party learned on that square (#397). */
+export interface AutomapMarker { x: number; y: number; kind: AutomapMarkerKind; leads?: string[] }
+const leadIdPattern = /^[a-z0-9][a-z0-9-]{0,63}$/;
+/** The most leads one square remembers. */
+export const markerLeadLimit = 16;
 
 export interface AutomapFloor {
   cells: Record<string, AutomapCell>;
@@ -99,9 +103,18 @@ function markerKey(marker: AutomapMarker): string {
 
 function cleanMarker(input: unknown): AutomapMarker | undefined {
   if (!input || typeof input !== "object") return;
-  const { x, y, kind } = input as { x?: unknown; y?: unknown; kind?: unknown };
+  const { x, y, kind, leads } = input as { x?: unknown; y?: unknown; kind?: unknown; leads?: unknown };
   if (!insideMap(x) || !insideMap(y) || typeof kind !== "string" || !markerKind.has(kind)) return;
-  return { x, y, kind: kind as AutomapMarkerKind };
+  const marker: AutomapMarker = { x, y, kind: kind as AutomapMarkerKind };
+  const ids = kind === "journal" ? cleanLeadIds(leads) : undefined;
+  if (ids) marker.leads = ids;
+  return marker;
+}
+
+function cleanLeadIds(input: unknown): string[] | undefined {
+  if (!Array.isArray(input)) return;
+  const ids = [...new Set(input.filter((id): id is string => typeof id === "string" && leadIdPattern.test(id)))];
+  return ids.length ? ids.slice(0, markerLeadLimit) : undefined;
 }
 
 function cleanMarkers(input: unknown): AutomapMarker[] | undefined {
@@ -373,16 +386,27 @@ export function openAutomap(root: string) {
       revision++;
       return true;
     },
-    /** Stamp a discovered event on the party's tile. A kind is stored once per tile. */
-    mark(kind: AutomapMarkerKind, position?: ExploredPosition): boolean {
+    /**
+     * Stamp a discovered event on the party's tile. A kind is stored once per tile; a journal
+     * marker also remembers `leadId`, the journal lead learned there (#397).
+     */
+    mark(kind: AutomapMarkerKind, position?: ExploredPosition, leadId?: string): boolean {
       if (!markerKind.has(kind)) return false;
+      const lead = kind === "journal" && leadId && leadIdPattern.test(leadId) ? leadId : undefined;
       const place = (area: number, mapId: number | undefined, x: number, y: number): boolean => {
         if (!insideMap(x) || !insideMap(y)) return false;
         const floor = floorAt({ area, mapId }, false);
         if (!floor?.cells[`${x},${y}`]) return false;
         const list = floor.markers ??= [];
-        if (list.some(existing => existing.x === x && existing.y === y && existing.kind === kind)) return false;
-        list.push({ x, y, kind });
+        const existing = list.find(marker => marker.x === x && marker.y === y && marker.kind === kind);
+        if (existing) {
+          const leads = existing.leads ?? [];
+          if (!lead || leads.includes(lead) || leads.length >= markerLeadLimit) return false;
+          existing.leads = [...leads, lead];
+          revision++;
+          return true;
+        }
+        list.push(lead ? { x, y, kind, leads: [lead] } : { x, y, kind });
         revision++;
         return true;
       };
