@@ -30,6 +30,17 @@
   a one-square gap a 2 by 2 creature cannot take, a sealed-off target with another enemy reachable past
   an ally, a Stinking Cloud gone around, or crossed with protection); asking never changes memory.
 
+## Remaining acceptance fixtures (2026-12-01)
+- Costly terrain: the game's table gives every combat terrain (0-65) cost 1 or 255, on both releases,
+  so a step costs 2 half-moves (3 diagonal) anywhere. The check asserts the table, and a route of one
+  diagonal and two straight steps costs 7 (`routePlan`).
+- Corpses: in a real fight (spell-aim fixture, every member on Quick, a temporary trace in routeDecision)
+  every combatant at status 4, 5 or 6 had no square in `combatOccupancy`: the game takes the downed off
+  the map at once. The fixture leaves a dead record off the map and the route crosses its square.
+- Hasted or slowed: the step wrapper leaves 24 moves untouched, and with fewer than a step's moves the
+  game's own step runs. Fleeing or no lock (combat +0x14): the AI step asks no way; the direction question
+  asked from anywhere else gets the game's own answer.
+
 ## Next steps
 - A Chrome fight in a narrow passage (the unit check covers the decision and the step's wrapper).
 
