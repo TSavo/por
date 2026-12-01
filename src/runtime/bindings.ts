@@ -136,6 +136,8 @@ export const data = resolve({
   classMinimums: { "1.0": 0x3ef9, "1.3": 0x3f81 },
   /** Count and permitted alignment numbers, ten bytes per creation class. */
   classAlignments: { "1.0": 0x3f5f, "1.3": 0x3fe7 },
+  /** Bit used to record each component's eligibility during training and its HP roll. */
+  classTrainingBits: { "1.0": 0x5f2, "1.3": 0x5de },
   /** Each class's experience to reach each level, 32-bit, 14 a class; -1 is no further. Training reads it. */
   classExperience: { "1.0": 0x4013, "1.3": 0x409b },
   /** Each class's saving throws, 45 bytes a class (slice 23 0255). */
@@ -430,6 +432,13 @@ export const code = resolve({
   /** The class-specific CON adjustment lookup and the number-of-hit-dice lookup. */
   constitutionAdjustment: { "1.0": { slice: 16, at: 0x3f39 }, "1.3": { slice: 16, at: 0x3f69 } },
   hitDiceCount: { "1.0": { slice: 16, at: 0x4244 }, "1.3": { slice: 16, at: 0x4270 } },
+  /** The hall's advertised trainer mask, tested against present, eligible, and selected components. */
+  trainerMasks: {
+    "1.0": [{ slice: 16, at: 0x2c93 }, { slice: 16, at: 0x2cc1 }, { slice: 16, at: 0x2cf4 }],
+    "1.3": [{ slice: 16, at: 0x2cb7 }, { slice: 16, at: 0x2ce5 }, { slice: 16, at: 0x2d18 }],
+  } as PerVersion<Where[]>,
+  /** Return address from the training call that adds Constitution to the selected components' dice. */
+  trainingConReturn: { "1.0": { slice: 16, at: 0x2fc7 }, "1.3": { slice: 16, at: 0x2feb } },
   /** These three item permission checks intersect the item mask with the character's saved class mask. */
   itemClassChecks: {
     "1.0": [{ slice: 9, at: 0x1502 }, { slice: 9, at: 0x15b6 }, { slice: 19, at: 0x162b }],

@@ -70,6 +70,9 @@ export const ranger: AddedClass = {
 // the two component level bytes, cleric (0) and ranger (4).
 const clericRanger = 10;
 const halfElf = 4;
+// Training adds eligible bits, so cleric (2) and ranger must have disjoint bits.
+// Otherwise 2 + the original ranger's 10 becomes 12, which even loses cleric.
+const rangerTrainingBit = 0x80;
 export const addedClasses: AddedClass[] = [paladin, ranger];
 const enhancedCreation = new WeakMap<Cpu, boolean>();
 
@@ -90,6 +93,7 @@ export function installClassRules(cpu: Cpu, classes = addedClasses): void {
     }
   }
   if (classes.some(added => added.id === ranger.id)) {
+    cpu.write8(ds, data.classTrainingBits + ranger.id, rangerTrainingBit);
     ranger.minimums.forEach((value, index) => cpu.write8(ds, data.classMinimums + clericRanger * 6 + index, value));
     for (const id of [ranger.id, clericRanger]) {
       // LG, NG and CG, in the engine's alignment order.
@@ -134,6 +138,13 @@ function installClassReads(cpu: Cpu, classes: AddedClass[]): void {
 
   const hasRanger = classes.some(added => added.id === ranger.id);
   if (hasRanger) {
+    for (const site of code.trainerMasks) onRead(site, address => {
+      // A ranger may train with either a cleric or fighter instructor. Translate
+      // those bits on the hall side; the ranger's own eligibility stays separate.
+      if (address !== cpu.linear(cpu.es, cpu.di + 0x550)) return;
+      const hall = cpu.mem[address]!;
+      return (hall & ~rangerTrainingBit) | ((hall & 0x0a) ? rangerTrainingBit : 0);
+    });
     for (const site of code.itemClassChecks) onRead(site, address => {
       // Add the same rights as a paladin at the actual test. Works for imported
       // DOS characters, too, without rewriting a saved or exported class mask.
@@ -150,8 +161,14 @@ function installClassReads(cpu: Cpu, classes: AddedClass[]): void {
     // gets the cleric adjustment once). It caps the table at +2, then tests
     // the raw class ID for fighter only. Extend that bonus per fighting die.
     const component = byte(cpu.ss, cpu.bp - 3);
-    if (!classes.some(added => added.id === component)) return;
     const offset = word(cpu.ss, cpu.bp + 6), segment = word(cpu.ss, cpu.bp + 8);
+    if (hasRanger && byte(segment, offset + 0x2f) === clericRanger &&
+        word(cpu.ss, cpu.bp + 2) === code.trainingConReturn.at) {
+      const trainerFrame = word(cpu.ss, cpu.bp);
+      const trained = byte(cpu.ss, trainerFrame - 0x0c);
+      if (!(trained & byte(unit.data, data.classTrainingBits + component))) return 0;
+    }
+    if (!classes.some(added => added.id === component)) return;
     const con = cpu.di;
     const base = cpu.mem[address]! << 24 >> 24;
     const bonus = base + Number(con >= 17) + Number(con >= 18);
