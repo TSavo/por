@@ -13,18 +13,20 @@ export function partyText(party) {
   return party.length <= 2 ? party.join(", ") : `${party.slice(0, 2).join(", ")} +${party.length - 2}`;
 }
 
-/** One row's words: letter, party, place, time; or Empty. */
+/** One row's words: letter, the player's own description, party, place, time; or Empty. */
 export function slotText(slot, placeName) {
   if (!slot.party.length && !slot.savedAt) return { letter: slot.letter, text: "Empty", empty: true };
-  const parts = [partyText(slot.party), slot.place ? placeName(slot.place.area) : "", savedWhen(slot.savedAt)].filter(Boolean);
+  const parts = [slot.description ? `"${slot.description}"` : "", partyText(slot.party),
+    slot.place ? placeName(slot.place.area) : "", savedWhen(slot.savedAt)].filter(Boolean);
   return { letter: slot.letter, text: parts.join("  ·  ") || "Saved game", empty: false };
 }
 
 /**
  * Draw the list into `list` (an <ol>); `choose(letter)` presses the slot's key. At Load, a slot that
- * was saved over shows the save it replaced on a second line with Restore, `restore(letter)`.
+ * was saved over shows the save it replaced on a second line with Restore, `restore(letter)`. Each
+ * saved slot has Name, which edits its description in place: `describe(letter, text)`.
  */
-export function renderCatalog(list, catalog, { loading, placeName, choose, restore }) {
+export function renderCatalog(list, catalog, { loading, placeName, choose, restore, describe }) {
   const key = JSON.stringify([catalog, loading]);
   if (list.dataset.key === key) return;
   list.dataset.key = key;
@@ -43,6 +45,16 @@ export function renderCatalog(list, catalog, { loading, placeName, choose, resto
     button.append(mark, ` ${text}`);
     button.addEventListener("click", () => choose(letter));
     item.append(button);
+    if (!empty && describe) {
+      const name = document.createElement("button");
+      name.type = "button";
+      name.className = "slot-name";
+      name.dataset.describe = letter;
+      name.textContent = "Name";
+      name.setAttribute("aria-label", `Name slot ${letter}`);
+      name.addEventListener("click", () => editDescription(item, slot, describe));
+      item.append(name);
+    }
     if (loading && slot.backup) {
       const earlier = slotText({ letter, ...slot.backup }, placeName);
       const line = document.createElement("p");
@@ -58,4 +70,42 @@ export function renderCatalog(list, catalog, { loading, placeName, choose, resto
     }
     return item;
   }));
+}
+
+/** The row's description as a line of game text to type on; Enter keeps it, Escape leaves it as it was. */
+function editDescription(item, slot, describe) {
+  const form = document.createElement("form");
+  form.className = "slot-describe";
+  const label = document.createElement("label");
+  label.textContent = `Name ${slot.letter}:`;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.maxLength = 40;
+  input.value = slot.description ?? "";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  label.append(" ", input);
+  const keep = document.createElement("button");
+  keep.type = "submit";
+  keep.textContent = "Keep";
+  const exit = document.createElement("button");
+  exit.type = "button";
+  exit.textContent = "Exit";
+  form.append(label, " ", keep, " ", exit);
+  const close = () => { form.remove(); item.querySelector(".slot-name")?.focus({ preventScroll: true }); };
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    describe(slot.letter, input.value.replace(/[^\x20-\x7e]/g, "").trim().slice(0, 40));
+    close();
+  });
+  exit.addEventListener("click", close);
+  // Typing here is the player's words, not keys for the game's prompt.
+  form.addEventListener("keydown", (event) => {
+    if (event.key === "F10") return;
+    event.stopPropagation();
+    if (event.key === "Escape") { event.preventDefault(); close(); }
+  });
+  item.querySelector(".slot-describe")?.remove();
+  item.append(form);
+  input.focus({ preventScroll: true });
 }

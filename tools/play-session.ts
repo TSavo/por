@@ -385,6 +385,10 @@ export class PlaySession {
     const restore = /^:restore-save ([A-J])$/.exec(command);
     const validRestore = Boolean(restore && expected === String(sequence) &&
       frame.saveCatalog?.some((slot) => slot.letter === restore[1] && slot.backup));
+    // A slot's description (#402): at the Save or Load prompt, for a slot that holds a save.
+    const describe = /^:describe-save ([A-J]) ?([\x20-\x7e]{0,40})$/.exec(command);
+    const validDescribe = Boolean(describe && expected === String(sequence) &&
+      frame.saveCatalog?.some((slot) => slot.letter === describe[1] && (slot.party.length || slot.savedAt)));
     const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
     const validPower = Boolean(power && expected === String(sequence) && frame.paladinPowers &&
       (power[1] === "lay-on-hands" ? frame.paladinPowers.heal : frame.paladinPowers.cure) && +power[2] < frame.paladinPowers.party.length);
@@ -393,9 +397,9 @@ export class PlaySession {
       frame.bestiary.entries.some(entry => entry.id === lore[1] && !entry.lore));
     const validLabel = (/^:map-label(?: [\x20-\x7e]{0,40})?$/.test(command) ||
       mapNote && expected === String(sequence) && Boolean(parseMapNoteCommand(command))) && Boolean(frame.exploration);
-    if (command.length > 16 && !validLabel && !validPlan && !validLore) return 400;
+    if (command.length > 16 && !validLabel && !validPlan && !validLore && !validDescribe) return 400;
     const gameKey = command.startsWith("key ") ? command.slice(4) : command;
-    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validRestore && !validWeapon && !validPlan && !validPower && !validLabel && !validLore && getKey(gameKey) === undefined) ||
+    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validRestore && !validDescribe && !validWeapon && !validPlan && !validPower && !validLabel && !validLore && getKey(gameKey) === undefined) ||
         (frame.journal && command.toLowerCase() !== "j" && !validTrack && !validLore)) return 400;
     const enableCodeWheel = codeWheel && this.options.codeWheelAvailable &&
       command === "backspace" && expected === String(sequence) &&

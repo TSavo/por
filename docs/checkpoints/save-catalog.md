@@ -27,8 +27,17 @@ Save/Load prompts in the game font; a row only presses that slot's letter at the
   what loads, never the game's older copy in memory.
 - `npm run verify:save-catalog` covers save, overwrite, Restore, then Load to the first position.
 
+## Descriptions done (2026-12-01)
+- `Slot.description` (40 printable characters). `describe(letter, text)` rewrites only the slot record
+  (empty clears it). A new save over the slot starts without one, and the backup keeps its own.
+- `:describe-save X text` is validated in play-session against the catalog (occupied slots only).
+- save-catalog.mjs: a Name command on every saved row; the description is typed in place in the game
+  font (`Name E: … Keep Exit`). Keys there never reach the game's prompt.
+- `npm run verify:save-catalog` names E at Load, and checks the row and E.json. After Restore, the
+  name is on E's backup.
+
 ## Next steps (issue stages 3-4)
 
-- Optional descriptions; autosaves at proven safe boundaries;
+- Autosaves at proven safe boundaries;
   managed slots beyond A-J. Electron File menu uses the same prompts, so it gets the list too
   (not yet checked packaged).

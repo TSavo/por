@@ -197,6 +197,16 @@
     #save-slots button { width: 100%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #save-slots .slot-backup button { width: auto; }
     #save-slots .slot-letter { color: #fff0cf; display: inline-block; min-width: 1.4em; }
+    #save-slots li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6em; }
+    #save-slots li > button[data-slot] { flex: 1 1 0; min-width: 0; }
+    #save-slots .slot-name { width: auto; flex: none; }
+    #save-slots .slot-backup, #save-slots .slot-describe { flex-basis: 100%; }
+    #save-slots .slot-describe { margin: .1em 0 .3em 1.7em; }
+    #save-slots .slot-describe label { color: #fff0cf; }
+    #save-slots .slot-describe input { font: inherit; width: 26em; max-width: 60%; color: #8cda8a; caret-color: #fff0cf; background: transparent;
+      border: 0; border-bottom: 1px solid #654c2d; border-radius: 0; padding: 0; }
+    #save-slots .slot-describe input:focus-visible { outline: none; border-bottom-color: #fff0cf; }
+    #save-slots .slot-describe button { width: auto; }
     #automap { position: absolute; inset: 4% 2.5% 8%; z-index: 4; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
       gap: .3em; overflow: hidden; padding: 1.2% 2%; background: #100e12; }
     #automap[hidden] { display: none; }

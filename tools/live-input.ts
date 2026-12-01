@@ -301,6 +301,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let saveCatalog: (() => SlotSummary[]) | undefined;
   let slotCatalog: SlotSummary[] | undefined;
   let restoreSave: ((letter: string) => boolean) | undefined;
+  let describeSave: ((letter: string, text: string) => boolean) | undefined;
   let spellPreparation: SpellPreparationView | undefined;
   let partyRefusal: string | undefined;
   let powersMessage: string | undefined;
@@ -1535,6 +1536,12 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         showFrame(undefined, undefined, false, automaticCombat);
         continue;
       }
+      const described = /^:describe-save ([A-J]) ?([\x20-\x7e]{0,40})$/.exec(command);
+      if (described) {
+        if (describeSave?.(described[1]!, described[2]!)) console.error(`POR_SAVE_SLOT describe ${described[1]}`);
+        showFrame(undefined, undefined, false, automaticCombat);
+        continue;
+      }
       if (/^:restore-save [A-J]$/.test(command)) {
         if (restoreSave?.(command.slice(-1))) console.error(`POR_SAVE_SLOT restore ${command.slice(-1)}`);
         showFrame(undefined, undefined, false, automaticCombat);
@@ -2076,8 +2083,14 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     setCodeWheel: (question: CodeWheelQuestion | undefined) => { codeWheel = question; },
     tracked: () => trackedId,
     restoreTracked: (id: string | undefined) => { trackedId = id; },
-    setSaveCatalog: (read: () => SlotSummary[], restore: (letter: string) => boolean) => {
+    setSaveCatalog: (read: () => SlotSummary[], restore: (letter: string) => boolean,
+      describe?: (letter: string, text: string) => boolean) => {
       saveCatalog = read;
+      describeSave = describe && ((letter, text) => {
+        const done = describe(letter, text);
+        if (done) slotCatalog = read();
+        return done;
+      });
       restoreSave = (letter) => {
         const restored = restore(letter);
         if (restored) slotCatalog = read();

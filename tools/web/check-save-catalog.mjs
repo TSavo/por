@@ -63,7 +63,7 @@ async function session(name, body) {
   }
 }
 
-const rows = (chrome) => chrome.evaluate(`JSON.stringify([...document.querySelectorAll("#save-slots button")].map((b) => [b.dataset.slot, b.textContent.trim(), b.disabled]))`).then(JSON.parse);
+const rows = (chrome) => chrome.evaluate(`JSON.stringify([...document.querySelectorAll("#save-slots button[data-slot]")].map((b) => [b.dataset.slot, b.textContent.trim(), b.disabled]))`).then(JSON.parse);
 
 let area, firstPosition, secondPosition;
 const where = (chrome) => chrome.evaluate("JSON.stringify([state.exploration.area, state.exploration.mapId, state.exploration.x, state.exploration.y, state.exploration.facing])");
@@ -119,12 +119,25 @@ await session("the next Load lists E with its place and time", async (chrome, pa
   assert.match(e[1], new RegExp(`^E AELAR, BRENNAN \\+5  ·  ${place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}  ·  \\d{1,2} [A-Z][a-z]{2} \\d{4}, \\d{2}:\\d{2}$`), e[1]);
   log(`ok   ${e[1]}`);
   if (shots) await chrome.screenshot(join(shots, "load-catalog-dated.png"));
+  // Name E (#402): the words go in E's record and lead its row; the game's prompt is unchanged.
+  await chrome.evaluate(`document.querySelector('#save-slots button[data-describe="E"]').click()`);
+  await chrome.evaluate(`(() => { const input = document.querySelector('#save-slots .slot-describe input');
+    input.value = "Before the inn"; input.form.requestSubmit(); })()`);
+  await chrome.until("the named slot", `state.saveCatalog?.find((slot) => slot.letter === "E")?.description === "Before the inn"`, 20);
+  assert.equal(JSON.parse(readFileSync(join(saves, "E.json"), "utf8")).description, "Before the inn");
+  const named = await chrome.evaluate(`document.querySelector('#save-slots button[data-slot="E"]').textContent`);
+  assert.match(named, /^E "Before the inn"  ·  AELAR, BRENNAN \+5/, named);
+  assert.match(await page.text(), /Load Which Game:/, "naming leaves the game at its own prompt");
+  log(`ok   ${named}`);
+  if (shots) await chrome.screenshot(join(shots, "load-catalog-named.png"));
   // E's earlier save is offered with Restore; Restore swaps it in, and loading E returns to it.
   const earlier = await chrome.evaluate(`document.querySelector('#save-slots button[data-restore="E"]')?.parentElement.textContent ?? ""`);
   assert.match(earlier, /^Earlier: AELAR, BRENNAN \+5/, earlier);
+  // After Restore the named save is the earlier one, with its name.
   await chrome.evaluate(`document.querySelector('#save-slots button[data-restore="E"]').click()`);
   await chrome.until("the swapped slot", `state.saveCatalog?.find((slot) => slot.letter === "E")?.savedAt < state.saveCatalog?.find((slot) => slot.letter === "E")?.backup?.savedAt`, 20);
   assert.match(await page.text(), /Load Which Game:/, "Restore leaves the game at its own prompt");
+  assert.equal(JSON.parse(readFileSync(join(saves, "E.json"), "utf8")).backup.description, "Before the inn", "the name stays with its save");
   await chrome.evaluate(`document.querySelector('#save-slots button[data-slot="E"]').click()`);
   await chrome.until("exploring after the load", "saveCatalogPanel.hidden && Boolean(state.exploration)", 60);
   assert.equal(await where(chrome), firstPosition, "Loading E after Restore returns to the first save");
