@@ -20,3 +20,25 @@ Started 2026-12-01. Branch `claude/project-thread-f4pkmm`.
 6. Credits (Gold Box Companion, OpenGoldBox as inspiration), CHANGELOG, screenshots, PR, merge.
 
 Later (not this PR): area-only clues and explicit quest locations, Atlas plate links.
+
+## Done (2026-12-01)
+
+- `tools/automap.ts`: journal markers keep `leads` (cleaned, max 16); `mark(kind, position, leadId)`
+  adds a lead to an existing journal marker. Older saves load unchanged. `boot-translated.ts` passes ids.
+- `tools/automap-leads.ts`: the runner sends `leads` (id to title, only leads the journal holds) with
+  each `POR_AUTOMAP`, so the map can name a square's leads without the journal open.
+- `tools/journal-map-links.mjs` (page module) + hooks in `play.js`: journal `Map` command beside Track;
+  `mapFocus` shows another area's/floor's Local map (no party arrow, no Mark, no note editing there);
+  `Learned here: ...` line and `Journal` command on the Map line for a selected linked square; the
+  journal marks those leads with the objective's gold bar and focuses the first.
+- Checks: `npx tsx tools/verify-automap.ts` passes on game/ and GOG 1.3. New Chrome check
+  `npm run verify:journal-map` passes; `verify:map-notes` re-run. Screenshots in
+  docs/screenshots/journal-map/.
+
+## Next steps
+
+- Area-only clues and explicit quest locations (a commission's destination area without a square),
+  and linking a lead straight to its Atlas plate.
+- Lead titles sent with the map refresh only when the map changes; a commission turning in without a
+  map change keeps its old "done" state until the next map change.
+- Packaged Electron check not yet run.

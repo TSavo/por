@@ -13,6 +13,7 @@ export function pageFiles(): Map<string, string> {
     ["/play.js", fromPortRoot("tools", "play.js")],
     ["/held-portrait-loops.mjs", fromPortRoot("tools", "held-portrait-loops.mjs")],
     ["/map-notes.mjs", fromPortRoot("tools", "map-notes.mjs")],
+    ["/journal-map-links.mjs", fromPortRoot("tools", "journal-map-links.mjs")],
     ["/renderer.js", fromPortRoot("tools", "renderer.js")],
     ["/code-wheel", fromPortRoot("tools", "code-wheel.html")],
     ["/code-wheel.js", fromPortRoot("tools", "code-wheel.js")],

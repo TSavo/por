@@ -21,6 +21,7 @@
     "verify:campaign-opening": "node tools/verify-fresh-party.mjs --campaign-opening",
     "verify:map-journal": "node tools/verify-map-journal.mjs",
     "verify:map-notes": "node tools/web/check-map-notes.mjs",
+    "verify:journal-map": "node tools/web/check-journal-map.mjs",
     "verify:travel-map": "node tools/web/check-travel-map.mjs",
     "verify:records-journal": "node tools/verify-records-journal.mjs",
     "verify:input": "node tools/verify-input.mjs",

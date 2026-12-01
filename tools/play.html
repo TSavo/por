@@ -205,6 +205,9 @@
     #map-note-editor :is(input, textarea) { font: inherit; color: #8cda8a; caret-color: #fff0cf; background: transparent;
       border: 0; border-bottom: 1px solid #654c2d; border-radius: 0; padding: 0; resize: none; }
     #map-note-editor :is(input, textarea):focus-visible { outline: none; border-bottom-color: #fff0cf; }
+    /* The selected square's journal leads (#397), a line of game text above the command line. */
+    #map-leads { color: #fff0cf; font-size: 1.1em; letter-spacing: .04em; }
+    #map-leads[hidden] { display: none; }
     #map-note-status { color: #fff0cf; }
     #map-note-status:empty { display: none; }
     #atlas-view { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .3em; min-height: 0; }
@@ -541,11 +544,13 @@
           <p class="map-command-line"><span>Note:</span> <button type="submit">Save</button> <button id="map-note-remove" type="button">Remove</button> <button id="map-note-cancel" type="button">Exit</button></p>
           <p id="map-note-status" role="status"></p>
         </form>
+        <p id="map-leads" role="status" hidden></p>
         <p id="map-commands" class="map-command-line" role="group" aria-label="Map commands"><span>Map:</span>
           <button id="local-map" type="button" aria-pressed="true">Local</button>
           <button id="region-map" type="button" aria-pressed="false">Region</button>
           <button id="atlas-map" type="button" aria-pressed="false" hidden>Atlas</button>
           <button id="mark-map" type="button">Mark</button>
+          <button id="map-journal" type="button" hidden>Journal</button>
           <button id="close-map" type="button" aria-keyshortcuts="Escape">Exit</button></p>
       </section>
       <!-- The Moonsea painting opens inside the game's frame with a native command line (audit item 4). -->

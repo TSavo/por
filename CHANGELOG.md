@@ -10,6 +10,7 @@
 - Melee and missile weapon designations with a Fire command ([#388](https://github.com/TSavo/por/issues/388)).
 - Notes on the Local map: select any explored square to write, edit or remove a label and a longer note ([#396](https://github.com/TSavo/por/issues/396)).
 - The map (Local, Region and Atlas) now opens inside the game's frame in the game's font, with a native `Map:` command line, instead of a separate full-window page.
+- Journal and map links: a journal lead learned on an explored square has a Map command that shows that square on its Local map, and the map's Journal command opens the journal with the square's leads marked ([#397](https://github.com/TSavo/por/issues/397)).
 
 ## Feature idea credits
 
@@ -20,5 +21,6 @@ The Enhanced improvements tracked in [#385](https://github.com/TSavo/por/issues/
 - A bestiary that grows from encounters, with additional lore purchased from the fortune teller, was inspired by Talonius and Brazen Crows. [Brazen Crows](https://github.com/talonius/bc-pool-of-radiance)
 - Designating melee and missile weapons with a direct Fire command was inspired by jjanow's OpenGoldBox. [OpenGoldBox weapon handling](https://github.com/jjanow/OpenGoldBox/blob/main/src/GoldBox.Client/Play/WeaponSetQol.cs)
 - Notes on explored map squares were inspired by Joonas's Gold Box Companion annotated automaps and jjanow's OpenGoldBox automap notes. [Gold Box Companion](https://gbc.zorbus.net/), [OpenGoldBox](https://github.com/jjanow/OpenGoldBox#status)
+- Linking journal leads to the squares where they were learned, and back, was inspired by how Joonas's Gold Box Companion and jjanow's OpenGoldBox combine their automaps, annotations and journals; the cross-link design is this project's own. [Gold Box Companion](https://gbc.zorbus.net/), [OpenGoldBox](https://github.com/jjanow/OpenGoldBox#status)
 
 These credits describe the sources of the feature ideas. Implementation status and verification are tracked in the linked issues.

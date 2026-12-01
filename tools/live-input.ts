@@ -1,3 +1,4 @@
+import { linkedLeads } from "./automap-leads.js";
 import { openSpellPlans, type SpellPreparationView } from "./spell-plans.js";
 import { openBestiary, type Bestiary } from "./bestiary.js";
 import { parseMapNoteCommand } from "./map-note-command.js";
@@ -1173,7 +1174,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
           if (mapped) automap.record(mapped);
           if (automap.revision !== sentAutomap) {
             sentAutomap = automap.revision;
-            print(`POR_AUTOMAP ${JSON.stringify({ revision: sentAutomap, maps: automap.snapshot() })}`);
+            const maps = automap.snapshot();
+            print(`POR_AUTOMAP ${JSON.stringify({ revision: sentAutomap, maps, leads: linkedLeads(maps, journal()) })}`);
           }
         }
         print(`POR_FRAME ${JSON.stringify({ ...state,
