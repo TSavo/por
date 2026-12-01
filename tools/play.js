@@ -615,6 +615,7 @@ paladinPanel.addEventListener("keydown", event => {
   // Native Enter/Space and Tab operate these controls. The game's window
   // handler must not treat a target-selection keystroke as a game command.
   event.stopPropagation();
+  if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
   if (event.key === "Escape") {
     event.preventDefault();
     if (paladinChoosing) paladinCancel.click();

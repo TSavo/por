@@ -149,6 +149,11 @@ if (process.env.POR_PALADIN_PAGE) {
     await chrome.until("first party member focused", 'document.activeElement === paladinTargets.firstElementChild && powerStatus.textContent === "Cure whom?"');
     await chrome.evaluate('window.firstPowerTarget = document.activeElement; renderPaladinPowers(state)');
     assert.equal(await chrome.evaluate("document.activeElement === firstPowerTarget"), true, "a frame leaves the target focused");
+    // Repeat events from holding the opening Enter must not choose the first target.
+    await chrome.command("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter",
+      windowsVirtualKeyCode: 13, text: "\r", autoRepeat: true });
+    await chrome.command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+    assert.equal(await chrome.evaluate('paladinChoosing === "cure" && !paladinPending'), true);
     await chrome.key("e");
     await chrome.key("down");
     await chrome.key("escape");
