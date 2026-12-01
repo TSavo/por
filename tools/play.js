@@ -1584,7 +1584,12 @@ for (const landmark of travelLandmarks) {
 for (const button of approachButtons) {
   button.addEventListener("click", () => selectTravel(button.dataset.approach, button.textContent));
   button.addEventListener("focus", () => highlightApproach(button));
-  button.addEventListener("pointerenter", () => { if (!button.disabled) highlightApproach(button); });
+  // The pointer moves focus with the highlight, so Enter always travels where the highlight is.
+  button.addEventListener("pointerenter", () => {
+    if (button.disabled) return;
+    button.focus({ preventScroll: true });
+    highlightApproach(button);
+  });
 }
 choosePhlan.addEventListener("click", () => phlanLandmark.dispatchEvent(new MouseEvent("click")));
 // Choose travels to the highlighted destination; the pointer leaves the highlight where it was.
@@ -1592,9 +1597,13 @@ chooseApproach.addEventListener("mousedown", event => event.preventDefault());
 chooseApproach.addEventListener("click", () => chosenApproach?.click());
 phlanMore.addEventListener("click", () => {
   setPhlanMore(phlanMoreOptions.hidden);
+  // Collapsing More never leaves the highlight on a destination it just hid.
+  if (phlanMoreOptions.hidden && phlanMoreOptions.contains(chosenApproach)) highlightApproach(undefined);
   const first = phlanMoreOptions.hidden ? chosenApproach : phlanMoreOptions.querySelector("button:not(:disabled)");
   if (first) highlightApproach(first);
-  (first ?? phlanMore).focus({ preventScroll: true });
+  if (first) first.focus({ preventScroll: true });
+  else if (phlanMoreOptions.hidden) stepApproach(1);
+  if (!chosenApproach) phlanMore.focus({ preventScroll: true });
 });
 
 function turnToward(facing, direction) {

@@ -49,6 +49,10 @@ try {
   assert.ok(await shown("#phlan-more-options") && await shown("#travel-map"), "M shows More, and keeps the map open");
   assert.equal(await run("document.querySelector('#phlan-more').getAttribute('aria-expanded')"), "true");
   await shot("phlan-more.png");
+  await key("m");
+  assert.equal(await run('document.querySelector("[data-approach][aria-current=true]")?.dataset.approach'), "newPhlan",
+    "Collapsing More moves the highlight back to a listed destination");
+  await key("m");
 
   await key("b");
   assert.ok(!(await shown("#phlan-approaches")) && await shown("#travel-map svg"), "Back returns to the painting");
