@@ -1,0 +1,14 @@
+## What's new
+
+Everything below is in Enhanced. It works through the original game's own menus and rules, and Classic leaves it all out. The full list is in the [changelog](https://github.com/TSavo/por/blob/main/CHANGELOG.md), with screenshots in [docs/RELEASE-SCREENSHOTS.md](https://github.com/TSavo/por/blob/main/docs/RELEASE-SCREENSHOTS.md).
+
+- **A native look.** The map, the save list, the character library, the Record and the shop buyer all open inside the game's frame, in the game's font, with native command lines.
+- **Maps and the Journal.** Write your own notes on any explored square, and save the Local or Region map as a picture. Journal leads link to the square where you learned them, the Region map and the Atlas plate, and the map links back. A turned-in commission quotes the clerk's own words.
+- **A city that is restored.** Freed places are marked Reclaimed on the Region map. The river at New Phlan runs poisoned until it is cleansed, and the Atlas plates of New Phlan, the Slums and the Temple of Bane show the reclaimed city.
+- **More Info on characters.** The View sheet shows experience for the next level, thief skills, Turn Undead, active effects and drained levels. **Record** keeps each character's kills, damage, healing, spells cast and loot, and the Record follows the character to the roster.
+- **Items and shops.** Identical stacks join themselves through the game's own Join, and **sOrt** orders the Items list. Weapons and armor show damage, armor class, hands and weight, never what an unidentified item hides. At a shop's Buy list, the buyer is named, each piece is compared with what that character uses, and **U** hands the purchase to the next character.
+- **Combat.** **Move** shows every square the combatant can still reach, marks Stinking Clouds, and walks to a clicked square (or one chosen with **G**) by the route with the fewest free attacks. Monsters and party members on **Quick** route around walls, clouds and allies, wait behind allies in a narrow way, and bandage a dying friend.
+- **Saves.** The save list shows each party, its place and the date. **Name** a save, **Copy** it, and **Restore** a copy or the backup kept when a slot is overwritten. **Autosave** (off until chosen in Settings) keeps a save on entering a new area and before a fight. A full disk or a damaged save file no longer stops the game.
+- **The roster, the library and Curse of the Azure Bonds.** The roster doubles as the party's vault, showing what each stored character carries. The character library lists the roster; **Export** and **Import** move characters byte for byte, never as duplicates. **cUrse** shows what *Curse of the Azure Bonds* will keep of a character and saves the files Curse's own **Add > Pool** reads. This was checked in Curse itself.
+- **The desktop app** is checked as shipped: its saves, save list and shops are exercised in the packaged app itself.
+

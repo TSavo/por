@@ -279,6 +279,7 @@ jobs:
             \`$(magnet "$repo")\`
           EOF
           printf '\n' >> "$notes"
+          cat "$GITHUB_WORKSPACE/src/docs/RELEASE-NOTES.md" >> "$notes"
           cat "$GITHUB_WORKSPACE/src/docs/FEATURE-CREDITS.md" >> "$notes"
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "Updating release $TAG"
