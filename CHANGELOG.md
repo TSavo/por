@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-### Enhanced improvements in development
+### Enhanced improvements
 
 - Remembered spell plans and replenishment at Rest ([#385](https://github.com/TSavo/por/issues/385)).
 - Spell and item information with combat targeting previews ([#386](https://github.com/TSavo/por/issues/386)).
