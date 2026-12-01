@@ -203,6 +203,12 @@
     /* Scrolling panels in the game's gold and dark, never the browser's gray bar. */
     :is(#save-catalog, #roster-library, #character-record) { scrollbar-width: thin; scrollbar-color: #ad8545 #100e12; }
     #character-record[hidden], #record-command[hidden] { display: none; }
+    #combat-log { position: absolute; inset: 4% 2.5% 8%; z-index: 6; display: flex; flex-direction: column; padding: .6em 1em; }
+    #combat-log[hidden] { display: none; }
+    #combat-log h2 { margin: 0 0 .4em; font: inherit; color: #fff0cf; }
+    #combat-log-lines { flex: 1; overflow-y: auto; margin: 0; padding: 0; list-style: none; scrollbar-width: thin; scrollbar-color: #ad8545 #100e12; }
+    #combat-log-lines .log-round { color: #fff0cf; margin-top: .4em; }
+    #combat-log .log-commands { margin: .4em 0 0; }
     #character-record h2 { margin: 0 0 .6em; font: inherit; font-size: 1.3em; color: #fff0cf; }
     #character-record dl { display: grid; grid-template-columns: max-content max-content; gap: .3em 2em; margin: 0; }
     #character-record dt { color: #fff0cf; }
@@ -572,6 +578,7 @@
           <fieldset id="game-settings">
             <legend>Game</legend>
             <p><label for="autosave">Autosave:</label> <input id="autosave" type="checkbox"></p>
+            <p><label for="combat-log-setting">Combat log:</label> <input id="combat-log-setting" type="checkbox" checked></p>
           </fieldset>
           <fieldset id="save-import" hidden>
             <legend>Saved games</legend>
@@ -684,6 +691,12 @@
       <button class="enhanced-controls" id="record-command" type="button" aria-keyshortcuts="R" hidden>Record</button>
       <p class="enhanced-controls" id="shop-buyer" hidden><span class="command-label">Buyer:</span> <span id="shop-buyer-name"></span> <button id="buyer-command" type="button" aria-keyshortcuts="U" title="The next character in the party buys, as choosing them at the shop menu does">next b<span class="command-key">U</span>yer</button></p>
       <button class="enhanced-controls" id="sort-command" type="button" aria-keyshortcuts="O" title="Readied first, then weapons, ammunition, shields, armor and the rest" hidden>s<span class="command-key">O</span>rt</button>
+      <!-- The combat log (#512): F7 in a fight; the fight waits while it is open. -->
+      <section id="combat-log" class="enhanced-controls" role="dialog" aria-labelledby="combat-log-title" hidden>
+        <h2 id="combat-log-title">Combat Log</h2>
+        <ol id="combat-log-lines"></ol>
+        <p class="log-commands"><span class="command-label">Log:</span> <button id="combat-log-exit" type="button">Exit</button></p>
+      </section>
       <section id="character-record" class="enhanced-controls" role="dialog" aria-labelledby="character-record-title" hidden>
         <h2 id="character-record-title">Record</h2>
         <dl id="character-record-lines"></dl>

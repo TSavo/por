@@ -48,6 +48,7 @@ import type { Automap, ExploredPosition } from "./automap.js";
 import { authoredScriptPosition, code, data, eclGlobalOffset, isAt, isBattleEntryPoll, returnsTo, segment as unit } from "../src/runtime/bindings.js";
 import { standaloneTrace } from "./standalone-trace.js";
 import { narrationLedger } from "./narration-ledger.js";
+import { CombatLog, reportShown, reportText, type CombatLogEntry } from "./combat-log.js";
 
 const env = engineHost().env;
 const print = (line: string) => engineHost().print(line);
@@ -328,6 +329,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let spellInformation: SpellInformationView | undefined;
   let equipmentInformation: EquipmentInformation | undefined;
   let shopBuy: { buyer: string; index: number } | undefined;
+  /** The fight's reports by round (#512): Enhanced, while a fight is on. */
+  const combatLog = new CombatLog();
+  let combatLogView: CombatLogEntry[] | undefined;
   let powers: PaladinPowers | undefined;
   let sheetProgress: CharacterProgress | undefined;
   let sheetRecord: ReturnType<typeof viewedRecord>;
@@ -1144,6 +1148,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         spellInformation,
         equipmentInformation,
         shopBuy,
+        combatLog: combatLogView,
         spellPreview,
         movePreview,
         spellInspectionAvailable: spellInspectionAvailable || undefined,
@@ -1529,6 +1534,11 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     equipmentInformation = spellInformation ? undefined : selectedEquipmentInformation(cpu, menuText(visibleGameText()));
     // The buyer at a shop's Buy list, for the Enhanced buyer command (#407).
     shopBuy = awaitsKey && toldPresentation === "enhanced" && /^ITEMS:BUY/.test(menuText(visibleGameText())) ? shopBuyState(cpu) : undefined;
+    // The combat log (#512): what the report panel shows at a prompt, and the fight's history so far.
+    const fightingHere = cpu.read8(unit.data, data.gameState) === 5;
+    const logging = toldPresentation === "enhanced" && env.POR_COMBAT_LOG !== "off";
+    if (fightingHere && logging) combatLog.add(reportText(visibleGameText()), reportShown(visibleGameText()), true, cellWriteMark(23, 10, 17, 12));
+    combatLogView = fightingHere && logging ? combatLog.view() : undefined;
     showFrame(undefined, undefined, false, automaticCombat);
     while (true) {
       if (!browser) engineHost().write("Game [J journal, :quit, key]> ");
@@ -1793,6 +1803,10 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     } : undefined,
     nativeEncounter,
     nativeEffects,
+    /** A fight begins (#512): its log starts empty. */
+    combatBegins() { combatLog.begin(); },
+    /** The game's combat loop starts a round (#512). */
+    combatRound() { combatLog.nextRound(); },
     resetBattleTerrain() {
       capturedTerrainKeys.clear();
       battleTerrain?.pixels.fill(0);
@@ -2150,6 +2164,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       }
       const placements = combatPlacements(battlefield);
       const signature = strikeSignature(placements);
+      if (newReport && toldPresentation === "enhanced" && env.POR_COMBAT_LOG !== "off") combatLog.add(reportText(battleGlyphs), reportShown(battleGlyphs), false, cellWriteMark(23, 10, 17, 12));
       if (newReport) {
         // The report already includes this strike when the ready sprite has not yet returned.
         if (immediateStrike?.signature === signature) {

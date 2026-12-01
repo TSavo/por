@@ -489,6 +489,8 @@ export const code = resolve({
    */
   takeTreasureItems: { "1.0": { slice: 5, at: 0xbca }, "1.3": { slice: 5, at: 0xc06 } },
   takeItemsSelector: { "1.0": { slice: 5, at: 0xade }, "1.3": { slice: 5, at: 0xb14 } },
+  /** The combat loop starts a round (#512): its call before it walks the combatants (slice 8 007a). */
+  combatRound: { "1.0": { slice: 8, at: 0xaa }, "1.3": { slice: 8, at: 0xb3 } },
   /** A computer-run combatant's turn (monsters, and party members on Quick): (combatant far). */
   combatAiTurn: { "1.0": { slice: 9, at: 0xf }, "1.3": { slice: 9, at: 0xf } },
   /**
