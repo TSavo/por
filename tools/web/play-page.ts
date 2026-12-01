@@ -40,7 +40,7 @@ let originalRemembered: string | undefined;
 let storageWrite: Promise<void> | undefined;
 
 const storageStatus = document.querySelector<HTMLParagraphElement>("#storage-status")!;
-const storageError = document.querySelector<HTMLDialogElement>("#storage-error")!;
+const storageError = document.querySelector<HTMLElement>("#storage-error")!;
 const storageMessage = document.querySelector<HTMLParagraphElement>("#storage-message")!;
 const retryStorage = document.querySelector<HTMLButtonElement>("#retry-storage")!;
 
@@ -62,11 +62,24 @@ async function commitRecord(id: ResourceId, data: Uint8Array | undefined) {
       } catch (error) {
         console.error(`Cannot store ${id}`, error);
         storageMessage.textContent = `Could not save ${label}. Your saved data was unchanged.`;
+        // A native message box over the game's text window: "Save failed: Retry" (R or Enter).
         await new Promise<void>((retry) => {
-          retryStorage.addEventListener("click", () => retry(), { once: true });
-          storageError.showModal();
+          const done = () => {
+            retryStorage.removeEventListener("click", done);
+            window.removeEventListener("keydown", key, true);
+            retry();
+          };
+          const key = (event: KeyboardEvent) => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (event.key === "Enter" || event.key.toLowerCase() === "r") done();
+          };
+          retryStorage.addEventListener("click", done);
+          window.addEventListener("keydown", key, true);
+          storageError.hidden = false;
+          retryStorage.focus();
         });
-        storageError.close();
+        storageError.hidden = true;
       }
     }
   } finally {
@@ -74,7 +87,6 @@ async function commitRecord(id: ResourceId, data: Uint8Array | undefined) {
     window.removeEventListener("beforeunload", guardStorageWrite);
   }
 }
-storageError.addEventListener("cancel", (event) => event.preventDefault());
 
 /** Start the game from its beginning, with the original files chosen now (none, or the player's). */
 async function start() {

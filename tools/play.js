@@ -99,6 +99,7 @@ const originalFiles = {
   restore: document.querySelector("#original-files-restore"),
   restart: document.querySelector("#original-files-restart"),
   proceed: document.querySelector("#original-files-continue"),
+  cancel: document.querySelector("#original-files-cancel"),
   stop: document.querySelector("#original-files-stop"), message: document.querySelector("#original-files-message"),
 };
 const audioControls = {
@@ -984,23 +985,44 @@ async function chooseOriginalFiles(selection) {
 }
 let originalFilesChange;
 function requestOriginalFiles(selection) {
-  if (originalFiles.restart.open) return;
+  if (!originalFiles.restart.hidden) return;
   if (originalFilesState?.picker && originalFilesNeedConfirmation()) {
     originalFilesChange = selection;
-    originalFiles.restart.showModal();
+    // A native message box over the game's text window: "Restart the game? Yes No".
+    originalFiles.restart.hidden = false;
+    originalFiles.cancel.focus();
   } else void chooseOriginalFiles(selection);
 }
-originalFiles.restart.addEventListener("close", () => {
-  if (!originalFiles.restart.open) originalFilesChange = undefined;
-});
-originalFiles.proceed.addEventListener("click", () => {
+function closeOriginalFilesRestart() {
+  originalFiles.restart.hidden = true;
+  originalFilesChange = undefined;
+}
+function confirmOriginalFilesRestart() {
   const selection = originalFilesChange;
   if (!selection) return;
-  originalFilesChange = undefined;
-  originalFiles.restart.close();
-  // Open the folder picker from this click so it has a user gesture.
+  closeOriginalFilesRestart();
+  // Open the folder picker from this key or click so it has a user gesture.
   void chooseOriginalFiles(selection);
-});
+}
+originalFiles.cancel.addEventListener("click", closeOriginalFilesRestart);
+originalFiles.proceed.addEventListener("click", confirmOriginalFilesRestart);
+/** Keys for the restart message box, as the game's own Yes/No prompts take them. True when handled. */
+function originalFilesRestartKey(event) {
+  if (originalFiles.restart.hidden) return false;
+  const key = event.key.toLowerCase();
+  if (key === "y") confirmOriginalFilesRestart();
+  else if (key === "n" || key === "escape") closeOriginalFilesRestart();
+  else if (key !== "enter" && key !== " " && key !== "tab" && !key.startsWith("arrow")) { event.preventDefault(); return true; }
+  else {
+    if (key.startsWith("arrow")) {
+      (document.activeElement === originalFiles.proceed ? originalFiles.cancel : originalFiles.proceed).focus();
+      event.preventDefault();
+    }
+    return true;
+  }
+  event.preventDefault();
+  return true;
+}
 originalFiles.use.addEventListener("click", () => {
   if (originalFilesState?.picker) { requestOriginalFiles({ pick: true }); return; }
   const path = originalFiles.path.value.trim();
@@ -3518,7 +3540,7 @@ regionMap.addEventListener("click", () => { mapMode = "region"; renderAutomap();
 atlasMap.addEventListener("click", () => { mapMode = "atlas"; renderAutomap(); });
 atlasSheet.addEventListener("change", renderAutomap);
 window.addEventListener("keydown", (event) => {
-  if (originalFiles.restart.open || document.querySelector("#storage-error[open]")) return;
+  if (originalFilesRestartKey(event) || !document.querySelector("#storage-error").hidden) return;
   if (characterMaximization && event.key !== "F10") {
     if (event.key === "Escape") characterMaximization.abort();
     if (!event.ctrlKey && !event.metaKey && !event.altKey) event.preventDefault();
