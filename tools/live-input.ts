@@ -1,4 +1,5 @@
 import { openSpellPlans, type SpellPreparationView } from "./spell-plans.js";
+import { openBestiary, type Bestiary } from "./bestiary.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { observeNativeEncounterArt } from "./native-encounter-art.js";
 import { captureNativeExploration, type NativeExploration } from "./native-exploration.js";
@@ -241,6 +242,7 @@ function menuTimeLimit(cpu: Cpu): boolean {
 /** Terminal control for the translated runner. Journal input stays on the host. */
 export function liveInput(startAt: number, journal: () => JournalLead[], recording?: string, automap?: Automap,
   standalone = false, pictures?: readonly PictureRecord[], narrationUnits: readonly RuntimeNarrationUnit[] = []) {
+  let book: Bestiary | undefined;
   let nextPrompt = startAt;
   let trackedId: string | undefined;
   let scene: string | undefined;
@@ -1023,6 +1025,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         ? { ...explorationPosition, ...livePosition } : undefined);
       // The map id and walls come from the map the guest drew, as the journal comes from its text.
       const mapped = explored && automap ? automap.locate(explored, nativeScenery) : explored;
+      const passage = Array(1000).fill(" ");
+      for (const [cell, glyph] of text) passage[cell] = String.fromCharCode(glyph);
+      book?.observe(passage.join(""), battlefield);
       const state = {
         // Classic shows each pixel in the colour the game's palette registers give it (int 10h AH=10h, #82).
         frame: Buffer.from(encodePng(native, displayPalette())).toString("base64"),
@@ -1102,6 +1107,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         paladinPowers: !leads && powers || undefined,
         paladinMessage: powersMessage,
         partyRefusal,
+        bestiary: book?.view(),
         journal: leads && { objective: currentObjective(leads, trackedId), leads,
           trackedId: trackedJournalObjective(leads, trackedId) },
       };
@@ -1193,6 +1199,13 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       const command = readCommand();
       if (command === undefined || command === ":quit") throw new Error("Live session closed");
       if (command.toLowerCase() === "j" || command === "escape") return;
+      const buyLore = /^:bestiary-buy (.+)$/.exec(command);
+      if (buyLore) {
+        partyRefusal = book?.buy(buyLore[1]!);
+        showJournal(journal());
+        partyRefusal = undefined;
+        continue;
+      }
       if (command.toLowerCase() === "track auto") {
         trackedId = undefined;
         showJournal(journal());
@@ -1223,6 +1236,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     return [gameProgress.dice - progressStart[0], gameProgress.text - progressStart[1]];
   };
   const requestKey = (cpu: Cpu, keys: BiosKey[], blocking: boolean, legacyFlush = false): void => {
+    book ??= openBestiary(cpu);
     keyQueue = keys;
     if (cpu.steps < startAt || keys.length) return;
     // The page shows the publisher screen itself, over the game's title, and a key there brings the
@@ -1416,6 +1430,13 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       if (toldPresentation==="enhanced" && inputKey.toLowerCase()==="r" &&
           ["CASTMEMORIZESCRIBEDISPLAYRESTEXIT",fixCampMenuText].includes(menuText(visibleGameText())) && !fixPending()) {
         openSpellPlans(cpu).replenish();
+      }
+      const lore = /^:bestiary-buy (.+)$/.exec(command);
+      if (lore) {
+        partyRefusal = book?.buy(lore[1]!);
+        showFrame(undefined, undefined, false, automaticCombat);
+        partyRefusal = undefined;
+        continue;
       }
       const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
       if (power) {

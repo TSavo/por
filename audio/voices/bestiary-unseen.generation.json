@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "provider": "ElevenLabs",
+  "model": "eleven_v4",
+  "voiceId": "9UwacDmdjpXy5tUGJhDA",
+  "textSha256": "92efc1027c22de99d106878ca0e21849a7b80758455af947bc66523785c34c4d",
+  "audioSha256": "d1bd406831382f839efe2bc4ca59855d066d57e1e454ad5655ec42bc73e505d9",
+  "bytes": 53541,
+  "directionSent": "calm, measured",
+  "heardByWhisper": "Encounter this creature before asking about it.",
+  "generatedAt": "2026-12-01T05:24:28.506Z"
+}

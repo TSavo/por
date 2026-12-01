@@ -1269,6 +1269,7 @@ function togglePresentation() {
   mapToggle.hidden = !enhanced;
   renderTravelMap();
   journalToggle.hidden = !enhanced;
+  document.querySelector("#bestiary").hidden = !enhanced;
   if (!enhanced && !automap.hidden) toggleAutomap();
   if (!enhanced) stopVoice(true, "switched to Classic");
   if (!enhanced && enhancedScorePlaying) stopEffect();
@@ -2587,7 +2588,52 @@ async function showScreen(retryEnhanced = true) {
   holdAnimationFrame(view);
 }
 
+function renderBestiary() {
+  document.querySelector("#bestiary").hidden = !enhanced;
+  const list = document.querySelector("#bestiary-entries");
+  const book = state.bestiary;
+  document.querySelector("#bestiary-status").textContent = state.partyRefusal ?? "";
+  const entries = book?.entries ?? [];
+  document.querySelector("#bestiary-empty").hidden = entries.length > 0;
+  list.replaceChildren(...entries.map(entry => {
+    const item = document.createElement("li");
+    const heading = document.createElement("strong");
+    heading.textContent = entry.name;
+    const facts = document.createElement("p");
+    facts.textContent = entry.observations.join(" ") || "Encountered by the party.";
+    item.append(heading, facts);
+    if (entry.lore) {
+      const lore = document.createElement("p");
+      lore.textContent = "Purchased lore — attacks " + (entry.lore.attacks.join(", ") || "none recorded") + ".";
+      item.append(lore);
+    } else if (book.loreAvailable) {
+      const buy = document.createElement("button");
+      buy.type = "button";
+      buy.textContent = "Ask about " + entry.name + " — " + book.price + " gold";
+      buy.addEventListener("click", () => {
+        const confirm = document.createElement("button");
+        confirm.type = "button";
+        confirm.textContent = "Pay " + book.price + " gold";
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.textContent = "Cancel";
+        confirm.addEventListener("click", () => {
+          confirm.disabled = true;
+          cancel.disabled = true;
+          void sendToGameInTurn(":bestiary-buy " + entry.id);
+        });
+        cancel.addEventListener("click", renderBestiary);
+        buy.replaceWith(confirm, cancel);
+        cancel.focus();
+      });
+      item.append(buy);
+    }
+    return item;
+  }));
+}
+
 function renderJournal() {
+  renderBestiary();
   const focused = document.activeElement;
   const wasOpen = !journal.hidden;
   const open = Boolean(state.journal);

@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "provider": "ElevenLabs",
+  "model": "eleven_v4",
+  "voiceId": "9UwacDmdjpXy5tUGJhDA",
+  "textSha256": "0b05ff6ec02d09ba5b237d832dfc15fcc04b5d03ccace235e68eb8c4e186bd53",
+  "audioSha256": "47eb8ae62f4c9e5d46539691ab885b8b5b94aaa4377f109ba3c352cfbbf3a8bd",
+  "bytes": 57303,
+  "directionSent": "calm, measured",
+  "heardByWhisper": "Lore can be purchased while speaking to the fortune teller.",
+  "generatedAt": "2026-12-01T05:24:30.422Z"
+}

@@ -1,4 +1,5 @@
 import { openSpellPlans } from "./spell-plans.js";
+import { openBestiary } from "./bestiary.js";
 /**
  * Run translated START.EXE from its real entry, and the ECL/DAX loader
  * procedure, against the game files in POR_GAMEDATA. Prints the first
@@ -575,8 +576,12 @@ if (input && saves) {
           input.restoreTracked(saved?.tracked);
           automap?.restore(saved?.automap);
           openSpellPlans(m).restore(saved?.enhancements?.spellPlans);
+          openBestiary(m).restore(saved?.enhancements?.bestiary);
         } else {
-          saves.save(slot.name, slot.data, journal(), input.tracked(), [...party.values()], automap?.snapshot(), { spellPlans: openSpellPlans(m).snapshot() });
+          saves.save(slot.name, slot.data, journal(), input.tracked(), [...party.values()], automap?.snapshot(), {
+            spellPlans: openSpellPlans(m).snapshot(),
+            bestiary: openBestiary(m).snapshot(),
+          });
           committed = true;
         }
         if (letter) print(`POR_SAVE_SLOT ${loading ? "load" : "save"} ${letter}`);
