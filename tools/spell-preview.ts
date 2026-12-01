@@ -132,6 +132,17 @@ export function currentSpellPreview(cpu: Cpu): SpellPreviewView | undefined {
   if (!aim) return;
   const arenaOffset = cpu.read16(segment.data,data.combatArena), arenaSegment = cpu.read16(segment.data,data.combatArena+2);
   const viewportOrigin: [number,number] = [cpu.read8(arenaSegment,arenaOffset+2),cpu.read8(arenaSegment,arenaOffset+3)];
+  if (spell.id === 34) {
+    const cells: [number,number][] = [];
+    for (const [dx,dy] of [[0,0],[1,0],[1,1],[0,1]]) {
+      const x=aim[0]+dx!, y=aim[1]+dy!;
+      if (x>=50 || y>=25) continue;
+      const terrain=cpu.read8(arenaSegment,arenaOffset+7+y*50+x);
+      if (cpu.read8(segment.data,data.terrainCost+terrain*4) !== 255) cells.push([x,y]);
+    }
+    const candidates=cells.flatMap(([x,y])=>nativeAreaPreview(cpu,x,y,0));
+    return { spell, aim, cells, viewportOrigin, targets:[...new Map(candidates.map(target=>[target.index,target])).values()] };
+  }
   const mode = spell.area & 15;
   if (spell.id === 51 || spell.id === 60) {
     const { cells } = nativeBoltPreview(cpu, spell.id === 51 ? 8 : 3, aim);

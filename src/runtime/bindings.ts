@@ -54,6 +54,7 @@ export const segment = resolve({
 export const data = resolve({
   spellAimX: { "1.0": 0x6cad, "1.3": 0x6db9 },
   spellAimY: { "1.0": 0x6cae, "1.3": 0x6dba },
+  terrainCost: { "1.0": 0x26de, "1.3": 0x2744 },
   itemSlotKinds: { "1.0": 0x54e0, "1.3": 0x5582 },
   /** Native combat area-query inputs and result lists; index zero is unused. */
   combatArena: { "1.0": 0x6674, "1.3": 0x6716 },

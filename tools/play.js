@@ -538,6 +538,14 @@ async function maximizeCharacter() {
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
 const spellInformationPanel = document.querySelector("#spell-information");
+spellInformationPanel.addEventListener("keydown", event => {
+  event.stopPropagation();
+  if (event.key === "Escape") {
+    event.preventDefault();
+    for (const details of spellInformationPanel.querySelectorAll("details")) details.open = false;
+    screen.focus({ preventScroll: true });
+  }
+});
 let spellInformationId;
 const spellPreviewCanvas = document.querySelector("#spell-preview-cells");
 function renderSpellInformation(view) {
@@ -563,7 +571,7 @@ function renderSpellInformation(view) {
     const allies = preview.targets.filter(target => target.ally).length;
     summary.textContent = `${preview.spell.name} · ${allies} allies and ${preview.targets.length-allies} enemies in area`;
     const targets = document.createElement("p");
-    targets.textContent = preview.targets.map(target => target.name).join(", ");
+    targets.textContent = `Before saves and immunities: ${preview.targets.map(target => target.name).join(", ") || "No creatures"}`;
     const path = document.createElement("p");
     path.textContent = `Squares ${preview.cells.map(([x,y])=>`(${x}, ${y})`).join(" → ")}`;
     spellInformationPanel.replaceChildren(summary, targets, path);
@@ -586,7 +594,7 @@ function renderSpellInformation(view) {
     const exceptions = { 40: "1d6 × 10 minutes", 57: "5d4 minutes", 61: "5d4 minutes", 59: "1d4 × 10 + 40 minutes", 63: "2d10 × 10 minutes in combat; (1d10 + 10) × 10 minutes in camp", 67: "24 hours" };
     const durationText = exceptions[entry.id] ?? (duration ? `${duration} minutes` : "instantaneous");
     const mode = entry.area & 15;
-    const area = entry.id === 47 || entry.id === 64 ? "radius 2 squares" : entry.id === 51 ? "lightning path, 8 squares beyond the aim" : entry.id === 60 ? "lightning path, 3 squares beyond the aim" : mode >= 8 && mode <= 14 ? `radius ${entry.area & 7} squares` : mode === 0 ? "caster" : mode === 15 ? "chosen creature or square" : `up to ${(entry.area & 3) + 1} chosen creatures`;
+    const area = entry.id === 34 ? "2 × 2 squares" : entry.id === 47 || entry.id === 64 ? "radius 2 squares" : entry.id === 51 ? "lightning path, 8 squares beyond the aim" : entry.id === 60 ? "lightning path, 3 squares beyond the aim" : mode >= 8 && mode <= 14 ? `radius ${entry.area & 7} squares` : mode === 0 ? "caster" : mode === 15 ? "chosen creature or square" : `up to ${(entry.area & 3) + 1} chosen creatures`;
     const facts = document.createElement("p");
     const saves = ["paralysis", "petrification", "wands", "breath", "spells"];
     facts.textContent = `${entry.name}. Caster level ${casterLevel}. Area ${area}. Duration ${durationText}. Casting time ${entry.castingTime}. ${entry.savingThrow ? `Saving throw against ${saves[entry.saveColumn] ?? "spells"}.` : "No saving throw."}`;
