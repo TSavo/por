@@ -28,6 +28,23 @@ feature issues (#396, #406, #398).
    (`npm run verify:map-notes`) from a fixture save: select, edit, cancel, remove, save/load, F10.
 5. Credits in CHANGELOG.md and docs/FEATURE-CREDITS.md. PR for review; do not merge.
 
-### Status
+### Status (2026-12-01)
 
-- [ ] 1 Data  - [ ] 2 Command  - [ ] 3 Page  - [ ] 4 Checks  - [ ] 5 Credits and PR
+Done, on the branch, PR open for review:
+- `tools/automap.ts`: `note` field, `cleanNote`, `annotate()` for any explored square of a map/floor.
+- `tools/map-note-command.ts`: the `:map-note X Y LABEL NOTE` command (URI-encoded, tolerant of the
+  runner trimming trailing spaces). Validated in `play-session.ts`, applied in `live-input.ts`;
+  `browser-play.ts` accepts its longer body.
+- `tools/map-notes.mjs` (page module, served like held-portrait-loops) + small hooks in `play.js`:
+  click or arrow-select a square (arrows select only while the map itself has focus), Enter edits,
+  Mark location edits the party's square (no more `window.prompt`). Editor styled in
+  `enhanced-controls.css` like the Enhanced journal: game font, paper text, green commands.
+- Checks: `npx tsx tools/verify-automap.ts` passes on shipped data and GOG 1.3.
+  `npm run verify:map-notes` (Chrome, fixture slot H) covers click/unexplored/typing/Escape/save/
+  arrows/Mark/Remove/F10/save and reload. Run with `POR_CHROME` pointing at Chrome.
+- Credits in CHANGELOG.md and docs/FEATURE-CREDITS.md. Screenshots in docs/screenshots/map-notes/.
+
+### Next steps
+- The Local map's own header (title, Local/Region/Atlas, Mark location) still uses its older web
+  styling; bring it to the native Enhanced look to match the editor if the owner wants.
+- Packaged Electron check of the editor (`check-packaged-qol.mjs` pattern) not yet run.

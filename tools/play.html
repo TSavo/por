@@ -186,6 +186,14 @@
     #automap .map-tabs { display: flex; gap: .35rem; }
     #automap .map-tabs button[aria-pressed="true"] { background: #7b6037; border-color: #d2b474; }
     #automap-svg[hidden], #atlas-view[hidden], #atlas-image-link[hidden] { display: none; }
+    #automap-svg:focus-visible { outline: 1px solid #d2b474; }
+    #automap .map-selection { fill: none; stroke: #fff0bc; stroke-width: .08; stroke-dasharray: .16 .1; }
+    #automap .map-selection.unexplored { stroke: #898476; }
+    #automap .map-note-glyph { fill: #f0e0b8; stroke: #4a3820; stroke-width: .04; }
+    #map-note-editor { position: fixed; right: clamp(10px, 2vw, 18px); bottom: clamp(10px, 2vw, 18px); z-index: 5;
+      width: min(30rem, calc(100% - 20px)); display: grid; gap: .25rem; }
+    #map-note-editor[hidden] { display: none; }
+    #map-note-status:empty { display: none; }
     #atlas-view { display: grid; grid-template-rows: auto minmax(8rem, 1fr); gap: .35rem; margin-top: .4rem; }
     #atlas-view select { font: inherit; max-width: 100%; }
     #atlas-image-link { display: block; min-height: 0; }
@@ -519,6 +527,15 @@
         <div><button id="mark-map" type="button">Mark location</button> <button id="close-map" type="button">Return to game</button></div>
       </header>
       <svg id="automap-svg" viewBox="-0.5 -0.5 17 17" role="img" aria-label="Discovered area map"></svg>
+      <form id="map-note-editor" class="enhanced-controls" aria-labelledby="map-note-heading" hidden>
+        <h3 id="map-note-heading">Note</h3>
+        <label for="map-note-label">LABEL:</label>
+        <input id="map-note-label" type="text" autocomplete="off" spellcheck="false">
+        <label for="map-note-text">NOTE TEXT:</label>
+        <textarea id="map-note-text" rows="5" spellcheck="false"></textarea>
+        <p class="map-note-actions"><span>NOTE:</span> <button type="submit">Save</button> <button id="map-note-remove" type="button">Remove</button> <button id="map-note-cancel" type="button">Exit</button></p>
+        <p id="map-note-status" role="status"></p>
+      </form>
       <div id="atlas-view" hidden>
         <div><label for="atlas-sheet">Illustration</label> <select id="atlas-sheet"></select></div>
         <a id="atlas-image-link" target="_blank" rel="noopener" title="Open full-size illustration in a new tab">

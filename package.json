@@ -20,6 +20,7 @@
     "verify:campaign": "node tools/verify-fresh-party.mjs --campaign",
     "verify:campaign-opening": "node tools/verify-fresh-party.mjs --campaign-opening",
     "verify:map-journal": "node tools/verify-map-journal.mjs",
+    "verify:map-notes": "node tools/web/check-map-notes.mjs",
     "verify:records-journal": "node tools/verify-records-journal.mjs",
     "verify:input": "node tools/verify-input.mjs",
     "verify:arrow-menus": "node tools/web/check-play.mjs --arrow-menus-only",
