@@ -137,6 +137,8 @@ export const data = resolve({
   randSeed: { "1.0": 0x438a, "1.3": 0x4428 },
   /** Each race's classes: a count, then class numbers, 12 bytes a race (human is race 7). Pick Class lists them. */
   raceClasses: { "1.0": 0x3d8f, "1.3": 0x3e17 },
+  /** Pascal-string names, 27 bytes per creation class. */
+  classNames: { "1.0": 0xd4c, "1.3": 0xd38 },
   /** Each class's minimum STR, INT, WIS, DEX, CON, CHA, 6 bytes a class; creation raises rolls to them. */
   classMinimums: { "1.0": 0x3ef9, "1.3": 0x3f81 },
   /** Count and permitted alignment numbers, ten bytes per creation class. */
@@ -434,6 +436,11 @@ export const code = resolve({
     "1.0": [{ slice: 16, at: 0xa32 }, { slice: 16, at: 0xab9 }, { slice: 16, at: 0xb80 }],
     "1.3": [{ slice: 16, at: 0xa47 }, { slice: 16, at: 0xace }, { slice: 16, at: 0xb94 }],
   } as PerVersion<Where[]>,
+  /** Pick Class tests the selector's result and retries the list for keys other than Enter and Escape. */
+  classPickerResult: { "1.0": { slice: 16, at: 0xb52 }, "1.3": { slice: 16, at: 0xb68 } },
+  /** Allocate/free the 46-byte linked choices used by the native list selector. */
+  allocateChoices: { "1.0": { slice: 26, at: 0xb98 }, "1.3": { slice: 25, at: 0x1140 } },
+  freeChoices: { "1.0": { slice: 26, at: 0xc40 }, "1.3": { slice: 25, at: 0x11f3 } },
   /** The class-specific CON adjustment lookup and the number-of-hit-dice lookup. */
   constitutionAdjustment: { "1.0": { slice: 16, at: 0x3f39 }, "1.3": { slice: 16, at: 0x3f69 } },
   hitDiceCount: { "1.0": { slice: 16, at: 0x4244 }, "1.3": { slice: 16, at: 0x4270 } },

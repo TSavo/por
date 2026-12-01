@@ -75,6 +75,8 @@ const halfElf = 4;
 const rangerTrainingBit = 0x80;
 export const addedClasses: AddedClass[] = [paladin, ranger];
 const enhancedCreation = new WeakMap<Cpu, boolean>();
+type Picker = { classic: number[]; enhanced: number[]; shown: number[]; open: boolean; refresh: boolean };
+const pickers = new WeakMap<Cpu, Picker>();
 
 /** Put the added classes' rules into the game's tables, and count them as fighters where the rules ask. */
 export function installClassRules(cpu: Cpu, classes = addedClasses): void {
@@ -119,23 +121,35 @@ function installClassReads(cpu: Cpu, classes: AddedClass[]): void {
     return Math.max(cpu.mem[address]!, ...classes.map(added => cpu.mem[base + record.levels + added.id]!));
   });
 
-  // The native menu allocates from this count. A full half-elf row can expand to
-  // thirteen entries without writing past it into the next race. Keep the same
-  // choices through confirmation, even if F10 is pressed with the list open.
-  let choices: number[] | undefined;
+  // The half-elf list already fills its DS row. Let the native allocator size the
+  // on-screen list from the presentation without changing the bytes of any race.
   const [count, label, selection] = code.pickClassReads;
   onRead(count!, address => {
-    choices = undefined;
-    if (!enhancedCreation.get(cpu)) return;
+    pickers.delete(cpu);
     const race = (address - cpu.linear(unit.data, data.raceClasses)) / 12;
     const added = classes.filter(kind => kind.races.includes(race)).map(kind => kind.id);
     if (!added.length) return;
     if (race === halfElf && added.includes(ranger.id)) added.push(clericRanger);
-    const original = cpu.mem.slice(address + 1, address + 1 + cpu.mem[address]!);
-    choices = [...new Set([...original, ...added])].sort((a, b) => a - b);
-    return choices.length;
+    const classic = [...cpu.mem.slice(address + 1, address + 1 + cpu.mem[address]!)];
+    const enhanced = [...new Set([...classic, ...added])].sort((a, b) => a - b);
+    const shown = enhancedCreation.get(cpu) ? enhanced : classic;
+    pickers.set(cpu, { classic, enhanced, shown, open: true, refresh: false });
+    return shown.length;
   });
-  for (const site of [label!, selection!]) onRead(site, () => choices?.[cpu.cx - 1]);
+  for (const site of [label!, selection!]) onRead(site, () => pickers.get(cpu)?.shown[cpu.cx - 1]);
+  onRead(code.classPickerResult, address => {
+    const picker = pickers.get(cpu);
+    if (!picker || address !== cpu.linear(cpu.ss, cpu.bp - 0x16)) return;
+    if (picker.refresh) {
+      picker.refresh = false;
+      rebuildPicker(cpu, picker);
+      // Take the existing same-menu retry branch after the selector returned.
+      cpu.mem[address] = 1;
+    } else if ([0, 13].includes(cpu.mem[address]!)) {
+      picker.open = false;
+    }
+    return cpu.mem[address];
+  });
 
   const hasRanger = classes.some(added => added.id === ranger.id);
   if (hasRanger) {
@@ -210,9 +224,54 @@ function extraAttacks(classes: AddedClass[]): void {
   slice.procs.set(where.at, wrapped);
 }
 
-/** Only newly opened Pick Class menus take their offerings from the Enhanced presentation. */
-export function offerEnhancedClasses(cpu: Cpu, offer: boolean): void {
+/** The live class list can change under F10; other menus need no runner input. */
+export const classPickerOpen = (cpu: Cpu): boolean => pickers.get(cpu)?.open ?? false;
+
+export function offerEnhancedClasses(cpu: Cpu, offer: boolean): boolean {
   enhancedCreation.set(cpu, offer);
+  const picker = pickers.get(cpu);
+  if (!picker?.open || picker.shown === (offer ? picker.enhanced : picker.classic)) return false;
+  picker.refresh = true;
+  return true;
+}
+
+/** Between native selector calls, replace its heap list using its own allocator.
+ * Pick Class retains the race/sex/character being created and re-enters the list
+ * normally. Keep a surviving class highlighted; otherwise select the first. */
+function rebuildPicker(cpu: Cpu, picker: Picker): void {
+  const { bp, ss } = cpu;
+  const head = bp - 0x0c;
+  const index = cpu.read16(ss, bp - 0x12) - 1;
+  const previous = picker.shown[index];
+  picker.shown = enhancedCreation.get(cpu) ? picker.enhanced : picker.classic;
+  const selected = Math.max(0, picker.shown.indexOf(previous!)) + 1;
+
+  let offset = cpu.read16(ss, head), segment = cpu.read16(ss, head + 2);
+  const title = Array.from({ length: 1 + cpu.read8(segment, offset) }, (_, i) => cpu.read8(segment, offset + i));
+  callOriginal(cpu, code.freeChoices, [ss, head]);
+  callOriginal(cpu, code.allocateChoices, [picker.shown.length + 1, ss, head]);
+  offset = cpu.read16(ss, head);
+  segment = cpu.read16(ss, head + 2);
+  title.forEach((value, i) => cpu.write8(segment, offset + i, value));
+  cpu.write8(segment, offset + 0x29, 1);
+  for (const [i, id] of picker.shown.entries()) {
+    const next = cpu.read16(segment, offset + 0x2a);
+    segment = cpu.read16(segment, offset + 0x2c);
+    offset = next;
+    const name = data.classNames + id * 27;
+    const length = cpu.read8(unit.data, name);
+    cpu.write8(segment, offset, 2 + length);
+    cpu.write8(segment, offset + 1, 32);
+    cpu.write8(segment, offset + 2, 32);
+    for (let j = 1; j <= length; j++) cpu.write8(segment, offset + 2 + j, cpu.read8(unit.data, name + j));
+    if (i + 1 === selected) {
+      cpu.write16(ss, bp - 0x10, offset);
+      cpu.write16(ss, bp - 0x0e, segment);
+    }
+  }
+  cpu.write16(ss, bp - 0x12, selected);
+  cpu.write8(ss, bp - 0x1c, picker.shown.length);
+  cpu.write8(ss, bp - 0x23, 1);
 }
 
 /** Record: the effect list (far pointer); an effect node's type and next. */

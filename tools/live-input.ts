@@ -23,7 +23,7 @@ import { observeNativePictureArt } from "./native-picture-art.js";
 import type { PictureRecord } from "../src/runtime/game-data.js";
 import { loadEncounterArt, type EncounterPlacement } from "./encounter-art.js";
 import { canWinDeveloperCombat, developerVictoryCommand, winDeveloperCombat } from "./developer-combat.js";
-import { affectTypes, alignmentRefusal, keepClassAffects, offerEnhancedClasses, paladin } from "./class-rules.js";
+import { affectTypes, alignmentRefusal, classPickerOpen, keepClassAffects, offerEnhancedClasses, paladin } from "./class-rules.js";
 import { partyMembers } from "./original-call.js";
 import { cureDisease, layOnHands, memberName, paladinPowers, type PaladinPowers } from "./paladin-powers.js";
 import { finishFix, fixAvailable, fixCommand, fixPending, prepareFix } from "./fix-command.js";
@@ -256,6 +256,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let developerVictoryAvailable = false;
   /** Fix (#379): offered on the Camp menu; `fixRestMenu` is set once its rest asked how long. */
   let fixOffered = false;
+  let pickingClass = false;
   let offeredFor: string | undefined;
   let lastClassTrace: string | undefined;
   let lastRulesTrace: string | undefined;
@@ -1093,6 +1094,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         automaticCombat: automaticCombat || undefined,
         presentationPolling: presentationPolling || undefined,
         developerVictoryAvailable: !leads && developerVictoryAvailable || undefined,
+        classPickerOpen: !leads && pickingClass || undefined,
         fixAvailable: !leads && fixOffered || undefined,
         paladinPowers: !leads && powers || undefined,
         paladinMessage: powersMessage,
@@ -1324,6 +1326,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
           if (result) console.error(`POR_FIX ${result.cures} cures, ${result.rested ? `healed ${result.healed}` : "rest interrupted"}`);
         }
       }
+      pickingClass = classPickerOpen(cpu);
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
       powers = awaitsKey && menu.startsWith("VIEW:") ? paladinPowers(cpu) : undefined;
       // Added classes keep their lasting effects (#380): a paladin's Protection from Evil.
@@ -1354,7 +1357,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     showFrame(undefined, undefined, false, automaticCombat);
     while (true) {
       if (!browser) engineHost().write("Game [J journal, :quit, key]> ");
-      const command = readCommand();
+      let command = readCommand();
       if (command === undefined || command === ":quit") throw new Error("Live session closed");
       if (command === ":poll" && (automaticCombat || battleEntryPolling) || command === ":travel-poll" && nonblockingPoll) {
         // A native battle can present many turns without receiving a player key.
@@ -1365,7 +1368,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       // The page says which presentation it shows, alone or before a key: Enhanced offers the classes
       // Classic does not (#380).
       if (toldPresentation !== offeredFor) {
-        offerEnhancedClasses(cpu, toldPresentation === "enhanced");
+        // Escape lets the native selector finish before its own list is rebuilt.
+        // The class picker consumes this key and remains open.
+        if (offerEnhancedClasses(cpu, toldPresentation === "enhanced")) command = "escape";
         offeredFor = toldPresentation;
       }
       // CotAB's party rule for paladins (#380): Add refuses a paladin among evil, and evil beside a paladin.
