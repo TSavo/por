@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readSpellPlans, replenishSpellPlan } from "./spell-plans.ts";
+import { Cpu } from "../src/cpu/machine.ts";
+import { openSpellPlans, readSpellPlans, replenishSpellPlan } from "./spell-plans.ts";
 const spells = [{id: 1, pool: "cleric:1"}, {id: 3, pool: "cleric:1"}, {id: 30, pool: "mage:1"}];
 const current = [1, 0x83, ...Array(19).fill(0)];
 const planned = [3,3,3];
@@ -18,3 +19,19 @@ assert.equal(Object.getPrototypeOf(saved),null);
 saved.ELSPETH.push(1);
 assert.deepEqual(readSpellPlans({ELSPETH:[3,3]}).ELSPETH,[3,3]);
 console.log("Spell plans preserve exceptions, count pending copies, enforce slot pools, reject unavailable spells and validate saved metadata.");
+
+
+const book = openSpellPlans(new Cpu());
+const rosterKey = JSON.stringify(["ELSPETH", 7, 1]);
+const rosterRecord = new Uint8Array(0x11d);
+rosterRecord[0] = 7;
+rosterRecord.set(Buffer.from("ELSPETH"), 1);
+rosterRecord[0x2e] = 7;
+rosterRecord[0x9e] = 1;
+book.restore(undefined);
+assert.deepEqual(Object.keys(book.snapshot()), [], "an old slot starts without plans");
+book.adoptRosterRecord(rosterRecord, {[rosterKey]:[3,3]});
+assert.deepEqual(book.snapshot()[rosterKey], [3,3], "adding a roster caster imports that caster's saved plan");
+book.restore({[rosterKey]:[]});
+book.adoptRosterRecord(rosterRecord, {[rosterKey]:[3,3]});
+assert.deepEqual(book.snapshot()[rosterKey], [], "an intentionally empty plan wins over a roster default");
