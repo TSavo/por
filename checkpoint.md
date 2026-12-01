@@ -1,0 +1,62 @@
+# Checkpoint
+
+## Current task: automap notes editor (#396)
+
+Started 2026-12-01. Branch `claude/project-thread-1w93l8`. Chosen by the owner from three open
+feature issues (#396, #406, #398).
+
+### Plan
+
+1. **Data (tools/automap.ts).** Add an optional `note` (longer text) beside each cell's `label`.
+   Bounds: label 40 characters, note 400 characters, printable ASCII; notes keep line breaks
+   (at most 8 lines). Add `annotate(target, label, note)` that works on any *explored* cell of the
+   party's current area and floor, not only the party's tile. Unknown cells refuse. `label()` stays
+   as the Mark-location shortcut. `cleanFloor` keeps notes; older saves without notes load as before.
+   Markers and entrances are never touched by annotation.
+2. **Command.** New runner command `:map-note X Y <label>|<note>` with both texts URI-encoded,
+   validated in `tools/play-session.ts` (exploration only, current frame) and handled in
+   `tools/live-input.ts` against the current mapped area/floor. The 64-byte /key body limit is raised
+   only for a well-formed `:map-note` (`tools/browser-play.ts`).
+3. **Page (tools/play.js, tools/play.html).** Small module `tools/play-map-notes.js` for the editor
+   logic, to keep play.js from growing: click an explored square (or arrow keys + Enter on the
+   map) to select it; a dashed selection square distinct from the party arrow; a game-styled
+   panel with Label and Note fields, Save, Remove and Cancel. Escape cancels. Mark location opens
+   the same panel for the party's tile instead of `window.prompt`. Notes show as a tooltip
+   (`<title>`) and a small note glyph on the map.
+4. **Checks.** Extend `tools/verify-automap.ts` (annotate, bounds, unknown cells, floors kept apart,
+   markers survive removal, save round trip). New Chrome check `tools/web/check-map-notes.mjs`
+   (`npm run verify:map-notes`) from a fixture save: select, edit, cancel, remove, save/load, F10.
+5. Credits in CHANGELOG.md and docs/FEATURE-CREDITS.md. PR for review; do not merge.
+
+### Status (2026-12-01)
+
+Done, on the branch, PR open for review:
+- `tools/automap.ts`: `note` field, `cleanNote`, `annotate()` for any explored square of a map/floor.
+- `tools/map-note-command.ts`: the `:map-note X Y LABEL NOTE` command (URI-encoded, tolerant of the
+  runner trimming trailing spaces). Validated in `play-session.ts`, applied in `live-input.ts`;
+  `browser-play.ts` accepts its longer body.
+- `tools/map-notes.mjs` (page module, served like held-portrait-loops) + small hooks in `play.js`:
+  click or arrow-select a square (arrows select only while the map itself has focus), Enter edits,
+  Mark location edits the party's square (no more `window.prompt`). Editor styled in
+  `enhanced-controls.css` like the Enhanced journal: game font, paper text, green commands.
+- Checks: `npx tsx tools/verify-automap.ts` passes on shipped data and GOG 1.3.
+  `npm run verify:map-notes` (Chrome, fixture slot H) covers click/unexplored/typing/Escape/save/
+  arrows/Mark/Remove/F10/save and reload. Run with `POR_CHROME` pointing at Chrome.
+- Credits in CHANGELOG.md and docs/FEATURE-CREDITS.md. Screenshots in docs/screenshots/map-notes/.
+
+- Owner rule (2026-12-01): nothing may look bolted on; new AND old features must look native.
+  So the whole map screen moved inside `#play` (inside the rope frame, like the journal), uses the
+  game font everywhere (SVG labels too), and its controls are a native `Map: Local Region Atlas Mark
+  Exit` command line. The note editor is part of that pane: `Label:`/`Note:` input lines and a
+  `Note: Save Remove Exit` line that replaces the map's command line while editing.
+
+### Next steps
+- Audit done (project files: map-notes/bolted-on-ui-audit.md). Each item gets its own thread and PR.
+  Items 1-2 done in PR #410: in Enhanced the page header is a native command strip above the frame
+  (title hidden visually) and the status line a native strip below it (enhanced-controls.css).
+  Next: items 3-7 (Settings pane, Moonsea map + Phlan destinations, browser dialogs, code wheel,
+  character helpers), one PR each.
+- (Original note) Audit the other existing features for bolted-on UI (page header buttons Settings/Journal/Map/
+  Enhanced display, settings panel, code wheel frame, original-files dialog, etc.) and list them
+  for the owner.
+- Packaged Electron check of the editor (`check-packaged-qol.mjs` pattern) not yet run.
