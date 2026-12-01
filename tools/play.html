@@ -177,16 +177,35 @@
       overflow: hidden;
       font: 700 2.55cqw / 1 "Game Web Font", ui-monospace, monospace; }
     #journal { position: absolute; inset: 4%; overflow: auto; padding: clamp(12px, 3vw, 26px); background: #17232e; border: 1px solid #8495a8; }
-    #automap { position: fixed; inset: 0; z-index: 4; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: auto;
-      padding: clamp(10px, 2vw, 18px); background: #17120d; border: 1px solid #a28658; }
+    /* The map opens inside the game's frame like the journal, in the game's font, with a native command line (#396). */
+    #automap { position: absolute; inset: 4% 2.5% 8%; z-index: 4; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
+      gap: .3em; overflow: hidden; padding: 1.2% 2%; background: #100e12; }
     #automap[hidden] { display: none; }
-    #automap header { min-height: 0; flex-wrap: wrap; }
-    #automap h2 { margin: 0; }
-    #automap-svg { width: 100%; height: 100%; min-height: 16rem; }
-    #automap .map-tabs { display: flex; gap: .35rem; }
-    #automap .map-tabs button[aria-pressed="true"] { background: #7b6037; border-color: #d2b474; }
-    #automap-svg[hidden], #atlas-view[hidden], #atlas-image-link[hidden] { display: none; }
-    #atlas-view { display: grid; grid-template-rows: auto minmax(8rem, 1fr); gap: .35rem; margin-top: .4rem; }
+    #automap h2 { margin: 0; font: inherit; font-size: 1.3em; color: #fff0cf; }
+    #automap p { margin: 0; }
+    #automap-svg { width: 100%; height: 100%; min-height: 0; }
+    #automap-svg[hidden], #atlas-view[hidden], #atlas-image-link[hidden], #map-commands[hidden] { display: none; }
+    #automap-svg:focus { outline: none; }
+    #automap-svg:focus-visible { outline: 1px solid #654c2d; }
+    #automap .map-command-line { font-size: 1.2em; letter-spacing: .08em; }
+    #automap .map-command-line > span { color: #fff0cf; }
+    #automap .map-command-line button[aria-pressed="true"] { color: #fff0cf; border-color: #ad8545; }
+    #automap .map-command-line button::first-letter { color: #fff0cf; }
+    #automap .map-selection { fill: none; stroke: #fff0cf; stroke-width: .08; stroke-dasharray: .16 .1; }
+    #automap .map-selection.unexplored { stroke: #898476; }
+    #automap .map-note-glyph { fill: #f0e0b8; stroke: #4a3820; stroke-width: .04; }
+    #map-note-editor { display: grid; gap: .2em; border-top: 1px solid #ad8545; padding-top: .3em; }
+    #map-note-editor[hidden] { display: none; }
+    #map-note-editor h3 { margin: 0; font: inherit; color: #fff0cf; }
+    #map-note-editor p:not(.map-command-line) { display: grid; grid-template-columns: 4.2em 1fr; align-items: start; }
+    #map-note-editor label { color: #fff0cf; }
+    #map-note-editor :is(input, textarea) { font: inherit; color: #8cda8a; caret-color: #fff0cf; background: transparent;
+      border: 0; border-bottom: 1px solid #654c2d; border-radius: 0; padding: 0; resize: none; }
+    #map-note-editor :is(input, textarea):focus-visible { outline: none; border-bottom-color: #fff0cf; }
+    #map-note-status { color: #fff0cf; }
+    #map-note-status:empty { display: none; }
+    #atlas-view { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .3em; min-height: 0; }
+    #atlas-view label { color: #fff0cf; }
     #atlas-view select { font: inherit; max-width: 100%; }
     #atlas-image-link { display: block; min-height: 0; }
     #atlas-image { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -195,11 +214,11 @@
     #automap .door { stroke: #6ed6ff; stroke-width: .18; stroke-linecap: square; }
     #automap .party { fill: #f3d36d; stroke: #3a2813; stroke-width: .08; }
     #automap .landmark { fill: #cf765a; stroke: #2d180f; stroke-width: .06; }
-    #automap .landmark-label { fill: #f4ead5; font: .42px Georgia, serif; paint-order: stroke; stroke: #17120d; stroke-width: .08px; }
+    #automap .landmark-label { fill: #f4ead5; font: 700 .42px "Game Web Font", monospace; paint-order: stroke; stroke: #17120d; stroke-width: .08px; }
     #automap .entrance { fill: #5ec8ff; stroke: #123044; stroke-width: .07; }
-    #automap .entrance-label { fill: #d9f4ff; font: .4px Georgia, serif; paint-order: stroke; stroke: #102030; stroke-width: .08px; }
-    #automap .legend-back { fill: #17120deb; stroke: #a28658; stroke-width: .04; }
-    #automap .legend-label { fill: #f4ead5; font: .5px Georgia, serif; paint-order: stroke; stroke: #17120d; stroke-width: .07px; }
+    #automap .entrance-label { fill: #d9f4ff; font: 700 .4px "Game Web Font", monospace; paint-order: stroke; stroke: #102030; stroke-width: .08px; }
+    #automap .legend-back { fill: #100e12eb; stroke: #ad8545; stroke-width: .04; }
+    #automap .legend-label { fill: #f4ead5; font: 700 .38px "Game Web Font", monospace; paint-order: stroke; stroke: #17120d; stroke-width: .07px; }
     #automap .marker-temple { fill: #3ecf7a; stroke: #14301c; stroke-width: .07; }
     #automap .marker-shop { fill: #e8c04a; stroke: #5a3e10; stroke-width: .07; }
     #automap .marker-shop-inner { fill: none; stroke: #5a3e10; stroke-width: .07; }
@@ -223,9 +242,9 @@
     #automap .region-area { fill: #6a5535cc; stroke: #ead39d; stroke-width: .65; }
     #automap .region-area.current { fill: #b66d42; stroke: #fff0bc; stroke-width: 1.1; }
     #automap .region-area.destination { rx: 2; }
-    #automap .region-label { fill: #fff0ca; font: 2.25px Georgia, serif; text-anchor: middle; paint-order: stroke; stroke: #2b2118; stroke-width: .55px; stroke-linejoin: round; }
-    #automap .terrain-label { fill: #3c3829; opacity: .7; font: italic 2.1px Georgia, serif; letter-spacing: .15px; }
-    #automap .map-compass { fill: #362b1e; font: 4px Georgia, serif; text-anchor: middle; }
+    #automap .region-label { fill: #fff0ca; font: 700 2.1px "Game Web Font", monospace; text-anchor: middle; paint-order: stroke; stroke: #2b2118; stroke-width: .55px; stroke-linejoin: round; }
+    #automap .terrain-label { fill: #3c3829; opacity: .7; font: 700 1.9px "Game Web Font", monospace; letter-spacing: .15px; }
+    #automap .map-compass { fill: #362b1e; font: 700 4px "Game Web Font", monospace; text-anchor: middle; }
     #code-wheel { position: absolute; inset: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
       align-items: center; background: #17120d url(/code-wheel/background.png) center / cover; color: #f4ead5; overflow: hidden; }
     #code-wheel[hidden], #wheel[hidden], #wheel-panel[hidden], #wheel-ended[hidden] { display: none; }
@@ -434,6 +453,30 @@
           <p>That was the third wrong word, and the game has ended. Reload the page to start again.</p>
         </div>
       </section>
+      <section id="automap" class="enhanced-controls" aria-label="Automap" hidden>
+        <h2 id="automap-title">Automap</h2>
+        <svg id="automap-svg" viewBox="-0.5 -0.5 17 17" role="img" aria-label="Discovered area map"></svg>
+        <div id="atlas-view" hidden>
+          <p><label for="atlas-sheet">Illustration:</label> <select id="atlas-sheet"></select></p>
+          <a id="atlas-image-link" target="_blank" rel="noopener" title="Open full-size illustration in a new tab">
+            <img id="atlas-image" alt="">
+          </a>
+          <p id="atlas-error" role="status" hidden>Could not load this illustration.</p>
+        </div>
+        <form id="map-note-editor" aria-labelledby="map-note-heading" hidden>
+          <h3 id="map-note-heading">Note</h3>
+          <p><label for="map-note-label">Label:</label> <input id="map-note-label" type="text" autocomplete="off" spellcheck="false"></p>
+          <p><label for="map-note-text">Note:</label> <textarea id="map-note-text" rows="3" spellcheck="false"></textarea></p>
+          <p class="map-command-line"><span>Note:</span> <button type="submit">Save</button> <button id="map-note-remove" type="button">Remove</button> <button id="map-note-cancel" type="button">Exit</button></p>
+          <p id="map-note-status" role="status"></p>
+        </form>
+        <p id="map-commands" class="map-command-line" role="group" aria-label="Map commands"><span>Map:</span>
+          <button id="local-map" type="button" aria-pressed="true">Local</button>
+          <button id="region-map" type="button" aria-pressed="false">Region</button>
+          <button id="atlas-map" type="button" aria-pressed="false" hidden>Atlas</button>
+          <button id="mark-map" type="button">Mark</button>
+          <button id="close-map" type="button" aria-keyshortcuts="Escape">Exit</button></p>
+      </section>
       <section id="journal" aria-label="Adventure journal" hidden>
         <h2>Adventure journal</h2>
         <button id="close-journal" type="button">Return to game</button>
@@ -507,25 +550,6 @@
           </div>
         </details>
       </section>
-    </section>
-    <section id="automap" aria-label="Automap" hidden>
-      <header>
-        <h2 id="automap-title">Automap</h2>
-        <div class="map-tabs" role="group" aria-label="Map view">
-          <button id="local-map" type="button" aria-pressed="true">Local</button>
-          <button id="region-map" type="button" aria-pressed="false">Region</button>
-          <button id="atlas-map" type="button" aria-pressed="false" hidden>Atlas</button>
-        </div>
-        <div><button id="mark-map" type="button">Mark location</button> <button id="close-map" type="button">Return to game</button></div>
-      </header>
-      <svg id="automap-svg" viewBox="-0.5 -0.5 17 17" role="img" aria-label="Discovered area map"></svg>
-      <div id="atlas-view" hidden>
-        <div><label for="atlas-sheet">Illustration</label> <select id="atlas-sheet"></select></div>
-        <a id="atlas-image-link" target="_blank" rel="noopener" title="Open full-size illustration in a new tab">
-          <img id="atlas-image" alt="">
-        </a>
-        <p id="atlas-error" role="status" hidden>Could not load this illustration.</p>
-      </div>
     </section>
     <iframe id="boot-wheel" title="Code word translation wheel" style="width:100%;height:46rem;border:0" hidden></iframe>
     <p id="status" role="status">Starting the game…</p>

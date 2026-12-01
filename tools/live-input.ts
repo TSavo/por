@@ -1,5 +1,6 @@
 import { openSpellPlans, type SpellPreparationView } from "./spell-plans.js";
 import { openBestiary, type Bestiary } from "./bestiary.js";
+import { parseMapNoteCommand } from "./map-note-command.js";
 import { weaponCommand, weaponControls } from "./weapon-sets.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { canInspectSpellAim, currentSpellPreview, type SpellPreviewView } from "./spell-preview.js";
@@ -1478,6 +1479,15 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       if (command === ":idspispopd") {
         developerCombat = true;
         developerVictoryAvailable = victoryAvailableHere();
+        showFrame(undefined, undefined, false, automaticCombat);
+        continue;
+      }
+      if (command.startsWith(":map-note ")) {
+        // An explored square of the party's current map, not only the one it stands on (#396).
+        const note = parseMapNoteCommand(command);
+        if (note && mappedPosition) {
+          automap?.annotate({ area: mappedPosition.area, mapId: mappedPosition.mapId, x: note.x, y: note.y }, note.label, note.note);
+        }
         showFrame(undefined, undefined, false, automaticCombat);
         continue;
       }
