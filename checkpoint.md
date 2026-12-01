@@ -113,3 +113,7 @@ Done, on the branch, PR open for review:
 
 Branch `claude/project-thread-virqqz`, PR #412. Settings moved inside the game frame with native rows
 and a `Settings: Exit` line. Plan, status and next steps: `docs/checkpoints/native-settings.md`.
+
+## Journal and map links (#397)
+
+Branch `claude/project-thread-f4pkmm`. Plan, status and next steps: `docs/checkpoints/journal-map-links.md`.
