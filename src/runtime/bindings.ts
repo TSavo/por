@@ -52,6 +52,7 @@ export const segment = resolve({
 
 /** Offsets in the data segment. A pointer is an offset word followed by a segment word. */
 export const data = resolve({
+  usingSpellItem: { "1.0": 0x6cb3, "1.3": 0x6dbf },
   activeSpellList: { "1.0": 0x46c8, "1.3": 0x4766 },
   activeSpellIds: { "1.0": 0x46cc, "1.3": 0x476a },
   spellAimX: { "1.0": 0x6cad, "1.3": 0x6db9 },
@@ -452,6 +453,7 @@ export const code = resolve({
   healCharacter: { "1.0": { slice: 0x18, at: 0x175d }, "1.3": { slice: 0x18, at: 0x175d } },
   spellAreaLine: { "1.0": { slice: 31, at: 0x419 }, "1.3": { slice: 30, at: 0x422 } },
   pathStepReturn: { "1.0": { slice: 31, at: 0x416 }, "1.3": { slice: 30, at: 0x41f } },
+  calculateSpellRange: { "1.0": { slice: 22, at: 0x71d }, "1.3": { slice: 22, at: 0x729 } },
   spellSelector: { "1.0": { slice: 22, at: 0x8a, end: 0x28d }, "1.3": { slice: 22, at: 0x8a, end: 0x28d } },
   spellMenu: { "1.0": { slice: 19, at: 0x297b, end: 0x2af5 }, "1.3": { slice: 19, at: 0x299c, end: 0x2b0d } },
   inventorySelector: { "1.0": { slice: 19, at: 0xefb, end: 0x14ca }, "1.3": { slice: 19, at: 0xef8, end: 0x14d0 } },

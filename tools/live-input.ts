@@ -1,5 +1,5 @@
 import { diagnosticFiles, engineHost } from "./engine-host.js";
-import { currentSpellPreview, type SpellPreviewView } from "./spell-preview.js";
+import { canInspectSpellAim, currentSpellPreview, type SpellPreviewView } from "./spell-preview.js";
 import { selectedSpellInformation, type SpellInformationView } from "./spell-info.js";
 import { observeNativeEncounterArt } from "./native-encounter-art.js";
 import { captureNativeExploration, type NativeExploration } from "./native-exploration.js";
@@ -263,6 +263,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let lastClassTrace: string | undefined;
   let lastRulesTrace: string | undefined;
   /** A paladin's Heal and Cure on the View menu (#380), and what the last one did. */
+  let spellInspectionAvailable = false;
   let spellPreview: SpellPreviewView | undefined;
   let spellInformation: SpellInformationView | undefined;
   let powers: PaladinPowers | undefined;
@@ -1045,6 +1046,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         // With POR_WATCH_ECL: the watched script variables, by address in hexadecimal.
         spellInformation,
         spellPreview,
+        spellInspectionAvailable: spellInspectionAvailable || undefined,
         scriptVariables,
         // With POR_WATCH_DS: the watched bytes of the data segment, by offset in hexadecimal.
         dataBytes,
@@ -1360,6 +1362,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       lastRestTime = restTime;
     }
     battleEntryPolling = browser && nonblockingPoll && !awaitsKey && isBattleEntryPoll(cpu);
+    spellInspectionAvailable = canInspectSpellAim(cpu);
     spellPreview = toldPresentation === "enhanced" && env.POR_SPELL_PREVIEW !== "off" ? currentSpellPreview(cpu) : undefined;
     spellInformation = selectedSpellInformation(cpu, visibleGameText(), menuText(visibleGameText()));
     showFrame(undefined, undefined, false, automaticCombat);
@@ -1413,6 +1416,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         continue;
       }
       if (command === ":presentation") {
+        spellPreview = toldPresentation === "enhanced" && env.POR_SPELL_PREVIEW !== "off" ? currentSpellPreview(cpu) : undefined;
         showFrame(undefined, undefined, false, automaticCombat);
         continue;
       }

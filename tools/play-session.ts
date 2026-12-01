@@ -94,6 +94,7 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   fixAvailable?: boolean;
   /** A paladin's Heal and Cure on the View menu (#380). */
   paladinPowers?: { heal: boolean; cure: boolean; curesLeft: number; party: string[] };
+  spellInspectionAvailable?: boolean;
   spellPreview?: SpellPreviewView;
   spellInformation?: SpellInformationView;
   paladinMessage?: string;
@@ -361,7 +362,7 @@ export class PlaySession {
     const unlockCombat = command === ":idspispopd" && expected === String(sequence);
     const validDeveloperVictory = command === developerVictoryCommand && expected === String(sequence) &&
       frame.developerVictoryAvailable;
-    const refreshPicker = command === ":presentation" && presentation && frame.classPickerOpen && expected === String(sequence);
+    const refreshPicker = command === ":presentation" && presentation && (frame.classPickerOpen || frame.spellInspectionAvailable) && expected === String(sequence);
     const validFix = command === ":fix" && expected === String(sequence) && frame.fixAvailable;
     const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
     const validPower = Boolean(power && expected === String(sequence) && frame.paladinPowers &&

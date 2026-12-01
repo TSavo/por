@@ -1307,7 +1307,7 @@ function togglePresentation() {
   document.documentElement.dataset.presentation = enhanced ? "enhanced" : "classic";
   presentation.setAttribute("aria-pressed", String(enhanced));
   // Refresh an open native picker immediately, before its next Enter or click.
-  if (state.classPickerOpen) void sendToGameInTurn(":presentation", () => state.classPickerOpen);
+  if (state.classPickerOpen || state.spellInspectionAvailable) void sendToGameInTurn(":presentation", () => state.classPickerOpen || state.spellInspectionAvailable);
   mapToggle.hidden = !enhanced;
   renderTravelMap();
   journalToggle.hidden = !enhanced;
