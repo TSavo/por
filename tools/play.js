@@ -596,9 +596,7 @@ function renderSpellInformation(view) {
     summary.textContent = `${preview.spell.name} · ${allies} allies and ${preview.targets.length-allies} enemies in area`;
     const targets = document.createElement("p");
     targets.textContent = `Before saves and immunities: ${preview.targets.map(target => target.name).join(", ") || "No creatures"}`;
-    const path = document.createElement("p");
-    path.textContent = `Squares ${preview.cells.map(([x,y])=>`(${x}, ${y})`).join(" → ")}`;
-    closeSpellInfo();
+    spellInfoPage.hidden = true;
     spellInfoToggle.hidden = true;
     spellSummary.textContent = [summary.textContent,targets.textContent].join(" · ");
     return;
