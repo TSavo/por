@@ -13,7 +13,7 @@ for (const [index, name] of names.entries()) {
   bytes.fill(0, 0x96, 0x9e);
   bytes[0x2e] = index % 2 ? 4 : 7;
   bytes[0x2f] = index % 2 ? 10 : 4;
-  if (bytes[0x2f] === 10) bytes[0x97] = 1;
+  if (bytes[0x2f] === 10) bytes[0x96] = 1;
   bytes[0x9a] = 1;
   bytes[0xa0] = 0;
   roster.files[key] = bytes.toString("base64");
