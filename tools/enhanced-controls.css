@@ -277,4 +277,56 @@
   background: var(--control-dark);
   border-radius: 0;
   padding: .25em .4em;
+
+/* The page's own controls (Settings, Journal, Map, Code wheel, display) and its status line read as
+   one more of the game's command rows: the game font, a dark strip ruled in gold, green commands
+   whose initial is in paper, as the game shows its own menus. The page title is left to the game. */
+[data-presentation="enhanced"] main {
+  --control-paper: #fff0cf;
+  --control-green: #8cda8a;
+  --control-gold: #ad8545;
+  --control-dark: #100e12;
+}
+[data-presentation="enhanced"] main > header {
+  min-height: 0;
+  justify-content: flex-start;
+  padding: .15em .5em;
+  background: var(--control-dark);
+  border: 1px solid var(--control-gold);
+  border-bottom: 0;
+  font: 700 clamp(11px, 1.6vw, 18px) / 1.4 "Game Web Font", ui-monospace, monospace;
+  letter-spacing: .12em;
+}
+[data-presentation="enhanced"] main > header h1 {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+[data-presentation="enhanced"] main > header nav { gap: 1.1em; flex-wrap: wrap; }
+[data-presentation="enhanced"] main > header nav button {
+  color: var(--control-green);
+  font: inherit;
+  letter-spacing: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  padding: .05em .2em;
+}
+[data-presentation="enhanced"] main > header nav button::first-letter { color: var(--control-paper); }
+[data-presentation="enhanced"] main > header nav button:hover,
+[data-presentation="enhanced"] main > header nav button:is([aria-expanded="true"], [aria-pressed="true"]) {
+  color: var(--control-paper);
+  border-color: var(--control-gold);
+}
+[data-presentation="enhanced"] main > header nav button:focus-visible {
+  outline: 1px solid var(--control-paper);
+  outline-offset: 1px;
+}
+[data-presentation="enhanced"] #status {
+  margin: 0;
+  padding: .2em .5em;
+  color: var(--control-green);
+  background: var(--control-dark);
+  border: 1px solid var(--control-gold);
+  border-top: 0;
+  font: 700 clamp(10px, 1.4vw, 16px) / 1.4 "Game Web Font", ui-monospace, monospace;
+  letter-spacing: .06em;
 }
