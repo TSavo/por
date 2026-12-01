@@ -41,6 +41,9 @@ function observeFile(event: DosFileEvent): void {
 }
 
 export const dosLog: string[] = [];
+let mountLive: ((files: DosFile[]) => void) | undefined;
+/** Puts files on the running game's disk, as if written there (the roster's imports, #404). */
+export function mountDosFiles(files: DosFile[]): void { mountLive?.(files); }
 export let consoleText = "";
 
 export interface BiosKey {
@@ -86,6 +89,7 @@ export function attachDos(m: Cpu, files: DosFile[], keyboard: BiosKey[] = [],
     return parts.join("\\");
   };
   const byName = new Map(files.map((f) => [canonical(f.name, ""), { data: f.data }]));
+  mountLive = (added) => { for (const file of added) byName.set(canonical(file.name, ""), { data: file.data }); };
   const artBlocks = new Map<string, Map<number, number>>();
   if (process.env.POR_TRACE_ART === "1") {
     for (const [name, { data }] of byName) {

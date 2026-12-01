@@ -211,6 +211,27 @@ export function openSaveSlots(directory: string | ResidentResources) {
       }
       roster.set(name, data);
     },
+    /** Puts several roster files at once, in one write (#404's import), each .CHA stamped as `version`'s. */
+    addRosterFiles(added: Map<string, Uint8Array>, version: "1.0" | "1.3") {
+      if ([...added.keys()].some((name) => !rosterName.test(name))) throw new Error("Not a roster file");
+      const next = new Map(roster);
+      const before = new Map(provenance);
+      for (const [name, bytes] of added) {
+        next.set(name, Buffer.from(bytes).toString("base64"));
+        if (/\.CHA$/.test(name)) provenance.set(name, { savedAt: Date.now(), version });
+      }
+      try { writeRoster(next); } catch (error) {
+        provenance.clear();
+        for (const [name, kept] of before) provenance.set(name, kept);
+        throw error;
+      }
+      for (const [name, data] of next) roster.set(name, data);
+    },
+    /** Every character record in the saved parties, by slot letter (#404's import refuses these). */
+    savedPartyRecords(): { letter: string; record: Uint8Array }[] {
+      return [...slots].flatMap(([letter, slot]) => Object.entries(slot.party ?? {})
+        .filter(([name]) => /\.SAV$/i.test(name)).map(([, bytes]) => ({ letter, record: Buffer.from(bytes, "base64") })));
+    },
     /**
      * The roster's characters as the game will read them (`base` with this store's files over it),
      * each with its native files' exact bytes and, for files the game wrote here, when and by which

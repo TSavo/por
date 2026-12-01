@@ -21,6 +21,7 @@ import type { CharacterSheetPart } from "./portrait-art.js";
 import type { CombatArtPlacement } from "./combat-art.js";
 import { developerVictoryCommand } from "./developer-combat.js";
 import { mapNoteCommandLimit, parseMapNoteCommand } from "./map-note-command.js";
+import { rosterImportCommand, rosterImportCommandLimit } from "./roster-import.js";
 import type { EncounterPlacement } from "./encounter-art.js";
 import { packagedTerrain as packagedTerrainFor, packagedTiles } from "./enhanced-runner.js";
 import { buildExplorationMaterials, explorationMaterialArea } from "./exploration-materials.js";
@@ -371,7 +372,8 @@ export class PlaySession {
     const sequence = this.sequence;
     if (this.activePage && page !== undefined && page !== this.activePage) return 409;
     const mapNote = command.startsWith(":map-note ");
-    if (command.length > (mapNote ? mapNoteCommandLimit : 64)) return 400;
+    const rosterImport = command.startsWith(rosterImportCommand);
+    if (command.length > (mapNote ? mapNoteCommandLimit : rosterImport ? rosterImportCommandLimit : 64)) return 400;
     if (!this.ready || this.stopped || (expected !== undefined && expected !== String(sequence))) return 409;
     const track = /^track ([1-9]\d{0,2})$/.exec(command);
     const validTrack = frame.journal && (command === "track auto" ||
@@ -412,9 +414,11 @@ export class PlaySession {
       frame.bestiary.entries.some(entry => entry.id === lore[1] && !entry.lore));
     const validLabel = (/^:map-label(?: [\x20-\x7e]{0,40})?$/.test(command) ||
       mapNote && expected === String(sequence) && Boolean(parseMapNoteCommand(command))) && Boolean(frame.exploration);
-    if (command.length > 16 && !validLabel && !validPlan && !validLore && !validDescribe && !validCopy) return 400;
+    // An exported character for the roster (#404), only while the game's Add list is up.
+    const validImport = rosterImport && expected === String(sequence) && Array.isArray(frame.rosterLibrary);
+    if (command.length > 16 && !validLabel && !validPlan && !validLore && !validDescribe && !validCopy && !validImport) return 400;
     const gameKey = command.startsWith("key ") ? command.slice(4) : command;
-    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validRestore && !validCopy && !validDescribe && !validWeapon && !validPlan && !validPower && !validSort && !validLabel && !validLore && getKey(gameKey) === undefined) ||
+    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validRestore && !validCopy && !validDescribe && !validWeapon && !validPlan && !validPower && !validSort && !validLabel && !validLore && !validImport && getKey(gameKey) === undefined) ||
         (frame.journal && command.toLowerCase() !== "j" && !validTrack && !validLore)) return 400;
     const enableCodeWheel = codeWheel && this.options.codeWheelAvailable &&
       command === "backspace" && expected === String(sequence) &&
