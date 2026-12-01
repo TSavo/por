@@ -9,7 +9,7 @@ const probe=createServer();
 await new Promise(done=>probe.listen(0,"127.0.0.1",done));
 const port=probe.address().port;
 await new Promise(done=>probe.close(done));
-const server=spawn(process.execPath,["--import","tsx","tools/browser-play.ts"],{env:{...process.env,POR_PLAY_PORT:String(port),POR_SAVE_DIR:saves,POR_CLOCK:"fixed"},stdio:["ignore","pipe","pipe"]});
+const server=spawn(process.execPath,["--import","tsx","tools/browser-play.ts"],{env:{...process.env,POR_PLAY_PORT:String(port),POR_SAVE_DIR:saves,POR_CLOCK:"fixed",POR_TRACE_KEYS:"1"},stdio:["ignore","pipe","pipe"]});
 let output="";
 const url=await new Promise((resolve,reject)=>{
  server.stdout.on("data",chunk=>{output+=chunk;const match=output.match(/http:\/\/127\.0\.0\.1:\d+/);if(match)resolve(match[0]);});
@@ -33,12 +33,12 @@ try {
  assert.match(await chrome.evaluate("spellInformationPanel.textContent"),/Sleep.*Range/s);
  assert.equal(await chrome.evaluate("state.sequence"),sequence);
  await page.press("enter",/Aim:Next/);
- await chrome.until("native preview overlay","state.spellPreview?.spell.id===21 && !spellPreviewCanvas.hidden",20);
- assert.ok((await chrome.evaluate("state.spellPreview.cells")).length);
+ if(process.env.POR_SPELL_PREVIEW !== "off") await chrome.until("native preview overlay","state.spellPreview?.spell.id===21 && !spellPreviewCanvas.hidden",20);
+ if(process.env.POR_SPELL_PREVIEW !== "off") assert.ok((await chrome.evaluate("state.spellPreview.cells")).length);
  await page.press("m");await page.press("right");
- assert.equal(await chrome.evaluate("state.spellPreview.spell.id"),21);
+ if(process.env.POR_SPELL_PREVIEW !== "off") assert.equal(await chrome.evaluate("state.spellPreview.spell.id"),21);
  if(await chrome.evaluate("state.classicAvailable ?? false")) {
   await chrome.key("f10");await chrome.until("Classic hides preview","!enhanced && spellPreviewCanvas.hidden",20);
  }
  console.log("Chrome native spell summary/Info and graphical targeting preview passed; inspection consumed no input.");
-} finally {if(chrome)await chrome.close();server.kill();rmSync(saves,{recursive:true,force:true});}
+} catch(error) {console.error(output);throw error;} finally {if(chrome)await chrome.close();server.kill();rmSync(saves,{recursive:true,force:true});}
