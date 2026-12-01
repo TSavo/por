@@ -187,6 +187,24 @@
 [data-presentation="enhanced"] #spell-info-content p { margin: .4em 0; color: var(--control-green); }
 [data-presentation="enhanced"] #spell-info-content p:first-child { color: var(--control-paper); }
 [data-presentation="enhanced"] #spell-info-close { color: var(--control-green); }
+[data-presentation="enhanced"] #spell-information:has(#spell-info-page:not([hidden])) {
+  top: 4%;
+  bottom: 36%;
+  max-height: none;
+}
+[data-presentation="enhanced"] #spell-information.combat-spell-info:has(#spell-info-page:not([hidden])) {
+  top: 4%;
+  bottom: 12%;
+}
+[data-presentation="enhanced"] #spell-info-page:not([hidden]) {
+  inset: 0;
+  height: auto;
+  max-height: none;
+  padding: .6em;
+}
+[data-presentation="enhanced"] #spell-information:has(#spell-info-page:not([hidden])) > :is(#spell-summary, #spell-info-toggle) {
+  visibility: hidden;
+}
 @container (max-width: 650px) {
   [data-presentation="enhanced"] #spell-preparation[open] { left: 2.5%; padding: 1.2%; }
   [data-presentation="enhanced"] #spell-information { left: 2.5%; }

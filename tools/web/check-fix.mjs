@@ -87,7 +87,9 @@ if (process.env.POR_SPELL_PLAN_PAGE) {
     await page.press("e");
     await page.press("m", /Cast Memorize Scribe Display Rest Exit/);
     await chrome.until("spell plan panel", '!document.querySelector("#spell-preparation").hidden');
+    if (shots) await chrome.screenshot(join(shots, "spell-plan-collapsed.png"));
     await chrome.evaluate('document.querySelector("#spell-preparation").open = true');
+    if (shots) await chrome.screenshot(join(shots, "spell-plan-expanded.png"));
     const before = await page.text();
     await chrome.evaluate('[...document.querySelectorAll("#spell-plan-content button")].find(b=>b.textContent==="Remember current spells").click()');
     await page.settle();
