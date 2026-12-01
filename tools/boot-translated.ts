@@ -616,28 +616,42 @@ if (input && saves) {
     for (const file of files) diagnosticFiles().write(diagnosticFiles().join(snapshotOut, file.name.replace(/^.*\\/, "")), file.data);
     console.error(`POR_SNAPSHOT ${letter} ${files.map((file) => `${file.name}:${file.data.length}`).join(" ")}`);
   });
-  // Autosaves (#402 stage 3): at the first safe exploring prompt in a new area, the game's own Save
-  // runs in a copy of memory for the slot the party last loaded or saved, and the result is kept among
-  // that slot's copies. The first prompt after a load or a save only notes the area.
-  if (nativeSave) input.setAutosave(() => {
-    // The running script block names the place: New Phlan's quarters and the Slums share the area
-    // variable, not the block.
-    const place = savedPlace();
-    const block = cpu.read8(unit.data, data.eclBlock);
-    if (!place) return;
-    if (autosaveArea === undefined || autosaveArea === block) { autosaveArea = block; return; }
-    autosaveArea = block;
+  // Autosaves (#402 stage 3): at the first safe exploring prompt in a new area, and as a fight starts,
+  // the game's own Save runs in a copy of memory for the slot the party last loaded or saved, and the
+  // result is kept among that slot's copies. The first prompt after a load or a save only notes the
+  // area. A fight's autosave is made from the last safe prompt before it, once per such prompt.
+  const lastSafe = new Cpu();
+  let lastSafeBlock: number | undefined;
+  const autosave = (from: Cpu, block: number, reason: string) => {
     if (!homeSlot) return;
+    const place = savedPlace();
     try {
-      const files = snapshotSave(cpu, nativeSave, homeSlot);
+      const files = snapshotSave(from, nativeSave!, homeSlot);
       const game = files.find((file) => saveSlotLetter(file.name) === homeSlot);
       if (!game) throw new Error("no game file");
       const kept = saves.autosave(game.name, game.data, journal(), input.tracked(), files.filter((file) => file !== game),
-        automap?.snapshot(), enhancementsNow(cpu), place);
-      console.error(`POR_AUTOSAVE ${kept ? "kept" : "refused"} ${homeSlot} block ${block}`);
+        automap?.snapshot(), enhancementsNow(cpu), place, reason !== "");
+      console.error(`POR_AUTOSAVE ${kept ? "kept" : "refused"} ${homeSlot} block ${block}${reason}`);
     } catch (error) {
       console.error(`POR_AUTOSAVE failed ${homeSlot} ${error instanceof Error ? error.message : error}`);
     }
+  };
+  if (nativeSave) input.setAutosave(() => {
+    // The running script block names the place: New Phlan's quarters and the Slums share the area
+    // variable, not the block.
+    const block = cpu.read8(unit.data, data.eclBlock);
+    if (!savedPlace()) return;
+    lastSafe.mem.set(cpu.mem);
+    for (const key of ["ax", "bx", "cx", "dx", "si", "di", "bp", "sp", "cs", "ds", "ss", "es", "ip"] as const) lastSafe[key] = cpu[key];
+    lastSafeBlock = block;
+    if (autosaveArea === undefined || autosaveArea === block) { autosaveArea = block; return; }
+    autosaveArea = block;
+    autosave(cpu, block, "");
+  }, () => {
+    if (lastSafeBlock === undefined) return;
+    const block = lastSafeBlock;
+    lastSafeBlock = undefined;
+    autosave(lastSafe, block, " before a fight");
   });
   // Load, save, and save-and-exit entry points in the original disk overlay.
   for (const entry of [code.loadGame, code.saveGame, code.saveAndLeave]) {
@@ -681,6 +695,7 @@ if (input && saves) {
         // Autosaves belong to the slot the party last loaded or saved, and start from where it is now.
         if (letter) homeSlot = letter;
         autosaveArea = undefined;
+        lastSafeBlock = undefined;
         if (letter) print(`POR_SAVE_SLOT ${loading ? "load" : "save"} ${letter}`);
       };
       // Save can wait inside the overlay at its Quit to DOS prompt. Commit before that prompt

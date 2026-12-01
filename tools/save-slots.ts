@@ -33,7 +33,7 @@ interface Slot {
   /** Copies the player kept of this slot's saves (#402), oldest first. They stay through new saves. */
   copies?: KeptCopy[];
 }
-type KeptCopy = Omit<Slot, "backup" | "copies"> & { keptAt: number; auto?: true };
+type KeptCopy = Omit<Slot, "backup" | "copies"> & { keptAt: number; auto?: true; fight?: true };
 /** How many copies a slot keeps; a further Copy is refused, never made by dropping an old one. */
 export const copiesPerSlot = 5;
 /** Autosaves a slot keeps among its copies (#402): a new one replaces the oldest autosave only. */
@@ -67,7 +67,7 @@ export interface SlotSummary {
   /** The player's own words for the save. */
   description?: string;
   /** Copies of saves in this slot the player kept (#402), oldest first, with when each was kept. */
-  copies?: { keptAt: number; auto?: true; savedAt?: number; place?: { area: number; mapId?: number }; party: string[]; description?: string }[];
+  copies?: { keptAt: number; auto?: true; fight?: true; savedAt?: number; place?: { area: number; mapId?: number }; party: string[]; description?: string }[];
 }
 
 /** A slot's record for a save the game wrote: its files, journal and Enhanced state. */
@@ -277,7 +277,7 @@ export function openSaveSlots(directory: string | ResidentResources) {
       const copy = slot?.copies?.[index];
       if (!slot || !copy) return false;
       const { backup, copies: kept = [], ...now } = slot;
-      const { keptAt: _keptAt, auto: _auto, ...restored } = copy;
+      const { keptAt: _keptAt, auto: _auto, fight: _fight, ...restored } = copy;
       const next: Slot = { ...restored, ...(backup ? { backup } : {}),
         copies: kept.map((entry, at) => at === index ? { ...now, keptAt: Date.now() } : entry) };
       writeRecord(store, letter, next);
@@ -319,17 +319,18 @@ export function openSaveSlots(directory: string | ResidentResources) {
           ...(record.description ? { description: record.description } : {}) });
         if (!slot) return { letter, party: [] };
         const backup = slot.backup;
-        const copies = slot.copies?.map((copy) => ({ keptAt: copy.keptAt, ...(copy.auto ? { auto: true as const } : {}), ...summary(copy) }));
+        const copies = slot.copies?.map((copy) => ({ keptAt: copy.keptAt, ...(copy.auto ? { auto: true as const } : {}),
+          ...(copy.fight ? { fight: true as const } : {}), ...summary(copy) }));
         return { letter, ...summary(slot), ...(backup ? { backup: summary(backup) } : {}), ...(copies?.length ? { copies } : {}) };
       });
     },
     /**
      * Keep an autosave (#402 stage 3) among `name`'s slot's copies, made by the game's own Save in a copy
-     * of memory. The slot keeps at most `autosavesPerSlot`, within its `copiesPerSlot`: when either is
+     * of memory (`fight`: from the last safe prompt before a fight). The slot keeps at most `autosavesPerSlot`, within its `copiesPerSlot`: when either is
      * reached a new one replaces the oldest autosave, never a copy the player kept. False when the slot is empty or its copies are all the player's.
      */
     autosave(name: string, data: Uint8Array, leads: JournalLead[], tracked: string | undefined, party: DosFile[],
-      automap?: AutomapData, enhancements?: SaveEnhancements, place?: { area: number; mapId?: number }): boolean {
+      automap?: AutomapData, enhancements?: SaveEnhancements, place?: { area: number; mapId?: number }, fight = false): boolean {
       const letter = saveSlotLetter(name);
       const slot = letter && slots.get(letter);
       if (!letter || !slot) return false;
@@ -338,7 +339,7 @@ export function openSaveSlots(directory: string | ResidentResources) {
       if (autos.length >= autosavesPerSlot || (autos.length && kept.length >= copiesPerSlot)) kept.splice(autos[0]!, 1);
       else if (kept.length >= copiesPerSlot) return false;
       const made = record(name, letter, data, leads, tracked, party, automap, enhancements, place, Date.now());
-      const next: Slot = { ...slot, copies: [...kept, { ...made, keptAt: made.savedAt!, auto: true }] };
+      const next: Slot = { ...slot, copies: [...kept, { ...made, keptAt: made.savedAt!, auto: true, ...(fight ? { fight: true as const } : {}) }] };
       writeRecord(store, letter, next);
       slots.set(letter, next);
       return true;

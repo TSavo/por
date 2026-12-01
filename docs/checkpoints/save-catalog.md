@@ -90,10 +90,17 @@ Save/Load prompts in the game font; a row only presses that slot's letter at the
   game/ and 1.3: one autosave on walking into the Slums, the slot untouched, and Restore loads it at
   the Slums square. The Chrome check covers the setting, the walk and the Save list line
   (docs/screenshots/autosave).
-- Known: the lists name a place by the 0x49f2 area, so a save in the Slums reads "New Phlan" (manual
-  saves too).
+- Known: the lists name a place by the 0x49f2 area. At a new area's first prompt that value (and the
+  shown square) can still be the place the party came from, so an autosave made on entering the Slums
+  reads "New Phlan". The save itself is right: it loads at the Slums square.
+
+## Before a fight (2026-12-01)
+- Each safe prompt with autosaves on copies the CPU (memory and registers) into one reused `Cpu`.
+  The first awaited key with gameState 5 after one that was not runs the snapshot from that copy,
+  once per safe prompt (`POR_AUTOSAVE kept X block N before a fight`). The copy is marked `fight` and
+  listed as "Autosave before a fight". Enhanced state (spell plans and so on) is the live one.
+- `verify-autosave.mjs` also starts the spell-aim fixture's set fight: one autosave as it starts, none
+  over the next turns, and Restore loads back to the exploring prompt before the step.
 
 ## Next steps
-- Name list places by the script block where the area value is shared (the Slums).
-- Autosave before a fight (the issue's other trigger) needs the last safe prompt's snapshot kept in
-  memory and committed when the fight starts.
+- Name list places by the script block where the area value is stale or shared (the Slums).

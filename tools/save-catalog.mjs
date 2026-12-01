@@ -76,7 +76,7 @@ export function renderCatalog(list, catalog, { loading, placeName, choose, resto
       const copy = slotText({ letter, ...kept }, placeName);
       const line = document.createElement("p");
       line.className = kept.auto ? "slot-backup slot-copy slot-autosave" : "slot-backup slot-copy";
-      line.append(`${kept.auto ? "Autosave" : "Copy kept"} ${savedWhen(kept.keptAt)}: ${copy.text} `);
+      line.append(`${kept.fight ? "Autosave before a fight" : kept.auto ? "Autosave" : "Copy kept"} ${savedWhen(kept.keptAt)}: ${copy.text} `);
       if (loading) line.append(command("Restore", `Put this copy back in slot ${letter}`, { restoreCopy: `${letter} ${index}` }, () => copies.restore(letter, index)), " ");
       line.append(command("Forget", `Let go of this copy of slot ${letter}`, { forgetCopy: `${letter} ${index}` }, () => copies.forget(letter, index)));
       item.append(line);
