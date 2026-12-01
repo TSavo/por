@@ -1,0 +1,40 @@
+{
+  "model": "eleven_v4",
+  "items": [
+    {
+      "output": "audio/voices/class-healed.mp3",
+      "text": "Your companion feels better.",
+      "direction": "reassuring, warm, measured"
+    },
+    {
+      "output": "audio/voices/class-unaffected.mp3",
+      "text": "Your companion is unaffected.",
+      "direction": "calm, matter-of-fact"
+    },
+    {
+      "output": "audio/voices/class-healthy.mp3",
+      "text": "Your companion is not diseased.",
+      "direction": "reassuring, matter-of-fact"
+    },
+    {
+      "output": "audio/voices/class-cured.mp3",
+      "text": "Your companion is cured of disease.",
+      "direction": "warm, relieved"
+    },
+    {
+      "output": "audio/voices/class-refuse-evil-party.mp3",
+      "text": "Paladins do not join with evil scum.",
+      "direction": "firm, unyielding"
+    },
+    {
+      "output": "audio/voices/class-refuse-evil-member.mp3",
+      "text": "The paladin will tolerate no evil!",
+      "direction": "firm, emphatic"
+    },
+    {
+      "output": "audio/voices/class-ranger-limit.mp3",
+      "text": "Too many rangers in party.",
+      "direction": "calm, matter-of-fact"
+    }
+  ]
+}

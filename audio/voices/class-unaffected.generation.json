@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "provider": "ElevenLabs",
+  "model": "eleven_v4",
+  "voiceId": "9UwacDmdjpXy5tUGJhDA",
+  "textSha256": "69dd013445f600c03b46f8025ece5d8c9959c7e36e692c5a7dc94eea4c5ae154",
+  "audioSha256": "afca6822088858e0ae99224ca69808f25bf0e11b51859cfcbd4d37c74acd0bfd",
+  "bytes": 38077,
+  "directionSent": "calm, matter-of-fact",
+  "heardByWhisper": "Your companion is unaffected.",
+  "generatedAt": "2026-12-01T04:44:20.802Z"
+}

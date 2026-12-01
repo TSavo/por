@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "provider": "ElevenLabs",
+  "model": "eleven_v4",
+  "voiceId": "9UwacDmdjpXy5tUGJhDA",
+  "textSha256": "e6db270254ec0895cb29f32a69048d06fd2c9485cb52507a097d0f76e3fc6ad8",
+  "audioSha256": "65d6599b235bd4806d489bc23cc4a9802571b99226eb8290fa6087e4f04d3ddc",
+  "bytes": 35569,
+  "directionSent": "calm, matter-of-fact",
+  "heardByWhisper": "Too many Rangers in party.",
+  "generatedAt": "2026-12-01T04:46:56.922Z"
+}

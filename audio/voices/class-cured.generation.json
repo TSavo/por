@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "provider": "ElevenLabs",
+  "model": "eleven_v4",
+  "voiceId": "9UwacDmdjpXy5tUGJhDA",
+  "textSha256": "cc46bde2ad86702669a25ea2ed3b90662c45b51ec831eb9964540cefbba13be4",
+  "audioSha256": "b76daeb097cbcab47504f8214cd3aff9aec02ab917a79d15d3d5da7b150c9111",
+  "bytes": 44764,
+  "directionSent": "warm, relieved",
+  "heardByWhisper": "Your companion is cured of disease.",
+  "generatedAt": "2026-12-01T04:45:31.601Z"
+}

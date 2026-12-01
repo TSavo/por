@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "provider": "ElevenLabs",
+  "model": "eleven_v4",
+  "voiceId": "9UwacDmdjpXy5tUGJhDA",
+  "textSha256": "065cb221697c99d45ce0ec60529ce9cb3401409ec0d572375c7bf01630786868",
+  "audioSha256": "6e6b2c943d0a7c74f5cccff1584a8fc91e09d4d984fea11f4d9494944c4e0d91",
+  "bytes": 38077,
+  "directionSent": "reassuring, warm, measured",
+  "heardByWhisper": "Your companion feels better.",
+  "generatedAt": "2026-12-01T04:43:35.733Z"
+}
