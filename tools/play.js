@@ -49,6 +49,19 @@ let pendingJournalLeads;
 let journalMarks;
 void import("/journal-map-links.mjs").then((module) => { mapLinks = module; });
 const mapJournal = document.querySelector("#map-journal");
+// The map's Picture command (#396), tools/map-picture.mjs: the Local or Region map saved as a PNG.
+const mapPictureButton = document.querySelector("#map-picture");
+async function saveMapPicture() {
+  if (mapPictureButton.hidden || mapPictureButton.disabled) return;
+  mapPictureButton.disabled = true;
+  try {
+    const { mapPicture, pictureName, savePicture } = await import("/map-picture.mjs");
+    const title = document.querySelector("#automap-title").textContent;
+    savePicture(await mapPicture(automapSvg), pictureName(title));
+  } finally {
+    mapPictureButton.disabled = false;
+  }
+}
 const mapLeadLine = document.querySelector("#map-leads");
 const localMap = document.querySelector("#local-map");
 const regionMap = document.querySelector("#region-map");
@@ -2584,6 +2597,7 @@ function renderAutomap() {
   atlasView.hidden = mapMode !== "atlas";
   automapSvg.toggleAttribute("hidden", mapMode === "atlas");
   markMap.hidden = mapMode !== "local" || !partyHere;
+  mapPictureButton.hidden = mapMode === "atlas";
   if (mapMode !== "local" || !shownMapSelection()) mapNotes?.open && mapNotes.close();
   automapSvg.tabIndex = mapMode === "local" ? 0 : -1;
   if (mapMode === "atlas") {
@@ -4260,6 +4274,7 @@ localMap.addEventListener("click", () => {
 });
 mapJournal.addEventListener("click", () => void showSquareInJournal());
 regionMap.addEventListener("click", () => { mapMode = "region"; renderAutomap(); });
+mapPictureButton.addEventListener("click", () => void saveMapPicture());
 atlasMap.addEventListener("click", () => { mapMode = "atlas"; renderAutomap(); });
 atlasSheet.addEventListener("change", renderAutomap);
 window.addEventListener("keydown", (event) => {
@@ -4382,6 +4397,11 @@ window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       event.preventDefault();
       toggleAutomap();
+      return;
+    }
+    if (event.key.toLowerCase() === "p" && !event.shiftKey && !(event.target instanceof HTMLElement && event.target.closest("#map-note-editor"))) {
+      event.preventDefault();
+      void saveMapPicture();
       return;
     }
     // Movement still reaches the game so the party arrow can tween while the map is open.
