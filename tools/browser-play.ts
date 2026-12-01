@@ -13,6 +13,7 @@ import { readBuildVersion } from "./build-version.js";
 import { pageSources } from "./web/static-files.js";
 import { useNodeResources } from "./resources/node-play.js";
 import { inspectOriginalFiles, readOriginalFilesSetting, writeOriginalFilesSetting } from "./release/original-files.js";
+import { mapNoteCommandLimit } from "./map-note-command.js";
 
 const port = Number(process.env.POR_PLAY_PORT ?? 43124);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -57,6 +58,7 @@ const page = resourceText("page:play.html");
 const script = resourceText("page:play.js");
 const enhancedControls = resourceText("page:enhanced-controls.css");
 const heldPortraitLoops = resourceText("page:held-portrait-loops.mjs");
+const mapNotes = resourceText("page:map-notes.mjs");
 const streetRenderer = resourceText("page:renderer.js");
 const wheelPage = resourceText("page:code-wheel");
 const wheelScript = resourceText("page:code-wheel.js");
@@ -181,6 +183,8 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(script);
   } else if (req.method === "GET" && req.url === "/held-portrait-loops.mjs") {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(heldPortraitLoops);
+  } else if (req.method === "GET" && req.url === "/map-notes.mjs") {
+    res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(mapNotes);
   } else if (req.method === "GET" && /^\/code-wheel(?:\?|$)/.test(req.url ?? "")) {
     res.setHeader("content-security-policy", "default-src 'self'; style-src 'self' 'unsafe-inline'");
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(wheelPage);
@@ -328,7 +332,7 @@ const server = createServer(async (req, res) => {
     try {
       for await (const chunk of req) {
         command += chunk.toString("utf8");
-        if (command.length > 64) { res.writeHead(400).end(); return; }
+        if (command.length > (command.startsWith(":map-note ") ? mapNoteCommandLimit : 64)) { res.writeHead(400).end(); return; }
       }
     } catch {
       return;

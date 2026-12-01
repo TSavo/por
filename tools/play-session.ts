@@ -19,6 +19,7 @@ import { readJsonNow, resources } from "../src/resources/provider.js";
 import type { CharacterSheetPart } from "./portrait-art.js";
 import type { CombatArtPlacement } from "./combat-art.js";
 import { developerVictoryCommand } from "./developer-combat.js";
+import { mapNoteCommandLimit, parseMapNoteCommand } from "./map-note-command.js";
 import type { EncounterPlacement } from "./encounter-art.js";
 import { packagedTerrain as packagedTerrainFor, packagedTiles } from "./enhanced-runner.js";
 import { buildExplorationMaterials, explorationMaterialArea } from "./exploration-materials.js";
@@ -354,7 +355,8 @@ export class PlaySession {
     const frame = this.frame;
     const sequence = this.sequence;
     if (this.activePage && page !== undefined && page !== this.activePage) return 409;
-    if (command.length > 64) return 400;
+    const mapNote = command.startsWith(":map-note ");
+    if (command.length > (mapNote ? mapNoteCommandLimit : 64)) return 400;
     if (!this.ready || this.stopped || (expected !== undefined && expected !== String(sequence))) return 409;
     const track = /^track ([1-9]\d{0,2})$/.exec(command);
     const validTrack = frame.journal && (command === "track auto" ||
@@ -378,7 +380,8 @@ export class PlaySession {
     const lore = /^:bestiary-buy (.{1,15})$/.exec(command);
     const validLore = Boolean(lore && expected === String(sequence) && frame.bestiary?.loreAvailable &&
       frame.bestiary.entries.some(entry => entry.id === lore[1] && !entry.lore));
-    const validLabel = /^:map-label(?: [\x20-\x7e]{0,40})?$/.test(command) && Boolean(frame.exploration);
+    const validLabel = (/^:map-label(?: [\x20-\x7e]{0,40})?$/.test(command) ||
+      mapNote && expected === String(sequence) && Boolean(parseMapNoteCommand(command))) && Boolean(frame.exploration);
     if (command.length > 16 && !validLabel && !validPlan && !validLore) return 400;
     const gameKey = command.startsWith("key ") ? command.slice(4) : command;
     if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validWeapon && !validPlan && !validPower && !validLabel && !validLore && getKey(gameKey) === undefined) ||
