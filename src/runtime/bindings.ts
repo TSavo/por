@@ -493,7 +493,7 @@ export const code = resolve({
    */
   bandageDying: { "1.0": { slice: 8, at: 0xfe9 }, "1.3": { slice: 8, at: 0xfff } },
   /** What Done's Bandage, Quit and Guard run after their choice: the combatant's turn ends. (combatant far). */
-  endCombatTurn: { "1.0": { segment: 0x10a, at: 0x116a }, "1.3": { segment: 0xba, at: 0x31d7 } },
+  endCombatTurn: { "1.0": { slice: 25, at: 0x266d }, "1.3": { segment: 0xba, at: 0x31d7 } },
   /** A combatant's own Move loop: the combatant's far pointer at bp+0xa (#408). */
   combatMoveLoop: { "1.0": { slice: 8, at: 0x9c3, end: 0xd30 }, "1.3": { slice: 8, at: 0x9df, end: 0xd45 } },
   /**
