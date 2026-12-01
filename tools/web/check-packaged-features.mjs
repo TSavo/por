@@ -6,7 +6,7 @@
 // fight as B. Requires:
 //   - Auto Join: loading H joins the arrows with the native Join, and Items lists 20 Arrows;
 //   - at Items the Long Sword has its rules line, and View offers the character's Record;
-//   - Move in B's fight shows the reachable squares;
+//   - Move in B's fight shows the reachable squares, and G, the step keys and Enter walk to one;
 //   - C, the same fight with everyone on Quick and one member dying: a party member bandages them
 //     with the game's own Bandage ("is bandaged");
 //   - Settings: Autosave No until chosen, then Yes;
@@ -177,6 +177,26 @@ try {
   assert.ok(reach.cells.length > 0);
   await chrome.screenshot(join(output, "move-preview.png"));
   pass(`Move preview: ${reach.cells.length} reachable squares with ${reach.moves} half-moves`);
+  // Following a route: G puts a cursor on the combatant, the step keys move it, and Enter walks there
+  // one native step at a time.
+  {
+    const [ox, oy] = reach.viewportOrigin;
+    const inView = ([x, y]) => x >= ox && y >= oy && x < ox + 7 && y < oy + 7;
+    const via = new Map(reach.cells.map(([x, y], index) => [`${x},${y}`, reach.via[index]]));
+    const routeOf = (square) => { const route = [square]; while (`${route[0]}` !== `${reach.from}`) route.unshift(via.get(`${route[0]}`)); return route; };
+    const target = reach.cells.filter(inView).map((square) => ({ square, route: routeOf(square) })).find(({ route }) => route.length === 3);
+    assert.ok(target, "a square two steps away is in view");
+    await chrome.key("g");
+    await chrome.until("the cursor", "Boolean(moveCursor)", 5);
+    const [dx, dy] = [target.square[0] - reach.from[0], target.square[1] - reach.from[1]];
+    for (let i = 0; i < Math.abs(dx); i++) await chrome.key(dx > 0 ? "right" : "left");
+    for (let i = 0; i < Math.abs(dy); i++) await chrome.key(dy > 0 ? "down" : "up");
+    assert.equal(await chrome.evaluate("`${moveCursor}`"), `${target.square}`, "the step keys move the cursor");
+    await chrome.key("enter");
+    await chrome.until("the walk to the cursor", `!walking && !moveCursor && \`\${state.movePreview?.from}\` === "${target.square}"`, 60);
+    await chrome.screenshot(join(output, "move-walked.png"));
+    pass(`Move: G, the step keys and Enter walked ${reach.from} to ${target.square} along the previewed route`);
+  }
 
   // Quick bandaging (#403) in C's fight. The game's Bandage says nothing on Quick, so the engine's
   // POR_QUICK_BANDAGE line, read from the worker as it arrives, shows it ran.

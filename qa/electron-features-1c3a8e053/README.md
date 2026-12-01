@@ -14,7 +14,8 @@ Passed:
 - Auto Join: loading H, Items lists one stack of 20 Arrows (items-joined.png);
 - at Items the Long Sword's rules line, "Long Sword · Damage 1d8 man-sized, 1d12 large · One hand ·
   Weight 60" (items-long-sword.png), and View's Record page for AELAR (view-record.png);
-- Move in B's fight shows the reachable squares (move-preview.png);
+- Move in B's fight shows the reachable squares (move-preview.png), and G, the step keys and Enter walk
+  to a square two steps away along the previewed route (move-walked.png);
 - Quick bandaging (#403): C is B's fight with every member on Quick and BAKSHI dying; with the fight
   left to run by itself, a Quick party member bandages BAKSHI with the game's own Bandage. That Bandage
   prints nothing on Quick, so the check reads the engine's `POR_QUICK_BANDAGE` line from the worker
