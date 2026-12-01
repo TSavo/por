@@ -1,6 +1,7 @@
 import type { Cpu } from "../src/cpu/machine.js";
 import { data, segment as unit } from "../src/runtime/bindings.js";
 import type { Character } from "./original-call.js";
+import { spellInfo } from "./spell-info.js";
 
 /**
  * Character More Info, first part (#398): each class's next level and whether the character could
@@ -46,6 +47,12 @@ export interface CharacterProgress {
    * (ovl13 116a) reads it: the d20 score needed to turn; 0 or less destroys; 99 cannot.
    */
   turnUndead?: number[];
+  /**
+   * The character's active effects that a spell or item of this game names (spell table byte 10):
+   * the record's list at +0x7f, nodes of type, time (word), data, flag, next (far). A time of 0 never
+   * runs out. Effects no spell names (the game's own markers and timers) are left out.
+   */
+  effects?: { name: string; lasting: boolean }[];
 }
 
 /** The trainer's race limits, as ovl16 2a5e-2b6b tests them. */
@@ -90,6 +97,34 @@ export function characterProgress(cpu: Cpu, member: Character): CharacterProgres
     progress.turnUndead = Array.from({ length: 10 }, (_, index) =>
       cpu.read8(unit.data, data.turnUndead + (index + 1) * 10 + column) << 24 >> 24);
   }
+  const effects = activeEffects(cpu, member);
+  if (effects.length) progress.effects = effects;
   if (byte(record.thiefLevel) > 0) progress.thiefSkills = Array.from({ length: 8 }, (_, skill) => byte(record.thiefSkills + skill));
   return progress;
+}
+
+/** Effect type to the first spell or item (ids 1-67) whose table names it. */
+function effectNames(cpu: Cpu): Map<number, string> {
+  const names = new Map<number, string>();
+  for (let id = 1; id <= 67; id++) {
+    const spell = spellInfo(cpu, id);
+    if (spell && spell.effect && spell.name.trim() && !names.has(spell.effect)) names.set(spell.effect, spell.name.trim());
+  }
+  return names;
+}
+
+function activeEffects(cpu: Cpu, member: Character): { name: string; lasting: boolean }[] {
+  const names = effectNames(cpu);
+  const found = new Map<string, boolean>();
+  let segment = member.segment, at = (member.offset + 0x7f) & 0xffff;
+  for (let count = 0; count < 64; count++) {
+    const offset = cpu.read16(segment, at), next = cpu.read16(segment, (at + 2) & 0xffff);
+    if (!offset && !next) break;
+    segment = next;
+    const name = names.get(cpu.read8(segment, offset));
+    const lasting = cpu.read16(segment, (offset + 1) & 0xffff) === 0;
+    if (name) found.set(name, (found.get(name) ?? false) || lasting);
+    at = (offset + 5) & 0xffff;
+  }
+  return [...found].map(([name, lasting]) => ({ name, lasting }));
 }

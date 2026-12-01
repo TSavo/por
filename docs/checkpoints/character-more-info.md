@@ -63,7 +63,19 @@ thief skills, Turn Undead by undead type, effects with durations, level drain.
   on the shipped data and on the 1.0 GOG files (POR_GAMEDATA=por-assets/pool); next level and thief
   lines pass there too.
 
+## Done, part 4: effects
+
+- Effects are the record's list at +0x7f (nodes: type, time word, data, flag, next far), the layout
+  Add Effect makes. Names: the first spell or item (ids 1-67, `spellInfo`) whose table byte 10 is the
+  type. Unnamed types (elves' innate effects, the paladin's timers) are left out. Time 0 = lasting;
+  other times are not shown as countdowns because their unit is not yet confirmed.
+- `npx tsx tools/verify-character-progress.ts` builds a list in memory and checks names/order/lasting
+  on game/ and the 1.0 files. Chrome check: no fixture sheet shows a line (only innate effects);
+  docs/screenshots/more-info/view-effects-placement.png shows the line's place with sample text.
+
 ## Next steps
 
-- Active effects with durations only where reliable; level drain.
+- Confirm the effect time unit (find where the clock decrements it) before showing durations.
+- Level drain display.
+
 - Run the Chrome check on GOG 1.3 (Battleaxe) and in packaged Electron.
