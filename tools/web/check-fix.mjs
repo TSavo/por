@@ -9,7 +9,7 @@
 //   - a second game: clicking the button heals.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -97,6 +97,13 @@ if (process.env.POR_SPELL_PLAN_PAGE) {
       const geometry = await chrome.evaluate("(() => { const game = document.querySelector('#play').getBoundingClientRect(); const panel = spellPreparationPanel.getBoundingClientRect(); return {left:(panel.left-game.left)/game.width,top:(panel.top-game.top)/game.height,bottom:(panel.bottom-game.top)/game.height}; })()");
       assert.ok(geometry.left >= .42 && geometry.top >= .039 && geometry.top < .06 && geometry.bottom <= .645,
         "expanded plan stays inside the native upper right pane: " + JSON.stringify(geometry));
+      const preparation = await chrome.evaluate("state.spellPreparation");
+      const rendered = await chrome.evaluate("[...document.querySelectorAll('#spell-plan-content tr[data-spell-id]')].map(row=>({id:Number(row.dataset.spellId),ready:Number(row.cells[1].textContent),queued:Number(row.cells[2].textContent),usual:Number(row.cells[3].textContent)}))");
+      assert.deepEqual(rendered, preparation.spells.map(({id,ready,queued,usual})=>({id,ready,queued,usual})));
+      for (const [pool, slots] of Object.entries(preparation.slots)) {
+        assert.equal(preparation.spells.filter(spell=>spell.pool===pool).reduce((n,spell)=>n+spell.ready+spell.queued,0),slots.occupied);
+      }
+      writeFileSync(join(shots, "spell-plan-state.json"), JSON.stringify({preparation,rendered,geometry},null,2));
       await chrome.screenshot(join(shots, "spell-plan-expanded.png"));
     }
     const before = await page.text();

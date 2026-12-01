@@ -577,6 +577,7 @@ function renderSpellPreparation(view) {
       " — " + Math.max(0, slots.capacity - slots.occupied) + " slots remaining";
     for (const spell of preparation.spells.filter(spell => spell.pool === pool)) {
       const row = table.insertRow();
+      row.dataset.spellId = String(spell.id);
       for (const value of [spell.name, spell.ready, spell.queued, spell.usual]) row.insertCell().textContent = String(value);
       const controls = row.insertCell();
       const remove = action("−", ":plan remove " + spell.id), add = action("+", ":plan add " + spell.id);
