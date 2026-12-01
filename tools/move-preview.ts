@@ -16,7 +16,14 @@ import { callOriginal } from "./original-call.js";
  * and its turn are untouched. It reports reachability only: free attacks on leaving an enemy, clouds
  * and anything the step itself may set off are not predicted.
  */
-export interface MovePreviewView { cells: [number, number][]; viewportOrigin: [number, number]; moves: number; from: [number, number] }
+export interface MovePreviewView {
+  cells: [number, number][];
+  /** For each cell, the square the cheapest route steps from to reach it (so a route can be walked back). */
+  via: [number, number][];
+  viewportOrigin: [number, number];
+  moves: number;
+  from: [number, number];
+}
 
 const width = 50, height = 25;
 
@@ -37,10 +44,10 @@ export function currentMovePreview(cpu: Cpu): MovePreviewView | undefined {
   const viewportOrigin: [number, number] = [cpu.read8(arenaSegment, arenaOffset + 2), cpu.read8(arenaSegment, arenaOffset + 3)];
   const location = data.combatLocations + index * 4;
   const start: [number, number] = [cpu.read8(segment.data, location), cpu.read8(segment.data, location + 1)];
-  return { cells: reachable(cpu, actor, location, start, moves), viewportOrigin, moves, from: start };
+  return { ...reachable(cpu, actor, location, start, moves), viewportOrigin, moves, from: start };
 }
 
-function reachable(cpu: Cpu, actor: { segment: number; offset: number }, location: number, start: [number, number], moves: number): [number, number][] {
+function reachable(cpu: Cpu, actor: { segment: number; offset: number }, location: number, start: [number, number], moves: number): { cells: [number, number][]; via: [number, number][] } {
   const query = new Cpu();
   query.mem.set(cpu.mem);
   for (const key of ["ax", "bx", "cx", "dx", "si", "di", "bp", "sp", "cs", "ds", "ss", "es", "ip"] as const) query[key] = cpu[key];
@@ -50,6 +57,7 @@ function reachable(cpu: Cpu, actor: { segment: number; offset: number }, locatio
   query.sp = (scratch - 0x10) & 0xffff;
   const signed = (value: number) => (value << 24) >> 24;
   const best = new Map<number, number>([[start[1] * width + start[0], moves]]);
+  const parent = new Map<number, number>();
   const queue: [number, number, number][] = [[start[0], start[1], moves]];
   withFarStatePreserved(() => {
     while (queue.length) {
@@ -70,10 +78,12 @@ function reachable(cpu: Cpu, actor: { segment: number; offset: number }, locatio
         const key = ny * width + nx;
         if ((best.get(key) ?? -1) >= left - step) continue;
         best.set(key, left - step);
+        parent.set(key, y * width + x);
         queue.push([nx, ny, left - step]);
       }
     }
   });
-  return [...best.keys()].filter((key) => key !== start[1] * width + start[0])
-    .map((key): [number, number] => [key % width, Math.floor(key / width)]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  const square = (key: number): [number, number] => [key % width, Math.floor(key / width)];
+  const keys = [...best.keys()].filter((key) => key !== start[1] * width + start[0]).sort((a, b) => a - b);
+  return { cells: keys.map(square), via: keys.map((key) => square(parent.get(key)!)) };
 }

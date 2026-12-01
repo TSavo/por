@@ -732,6 +732,57 @@ window.addEventListener("keydown", event => {
   }
 }, true);
 let spellInformationId;
+// Walking to a selected square at Move (#408): one native step at a time, each the key a player would
+// press, re-checked against the game's own preview after every step. It stops at anything unexpected
+// (an attack, a free attack's result, a prompt, the turn's end), at Escape, and at F10.
+const stepKeys = { "0,-1": "up", "1,-1": "pageup", "1,0": "right", "1,1": "pagedown", "0,1": "down", "-1,1": "end", "-1,0": "left", "-1,-1": "home" };
+let walking;
+function routeTo(preview, target) {
+  const via = new Map(preview.cells.map(([x, y], index) => [`${x},${y}`, preview.via[index]]));
+  const route = [target];
+  for (let square = target; `${square}` !== `${preview.from}`; ) {
+    square = via.get(`${square}`);
+    if (!square || route.length > 64) return;
+    route.unshift(square);
+  }
+  return route;
+}
+async function walkTo(target) {
+  const preview = state.movePreview;
+  const route = preview && routeTo(preview, target);
+  if (!route || walking) return;
+  const walk = walking = { stopped: false };
+  try {
+    for (let index = 1; index < route.length && !walk.stopped && enhanced; index++) {
+      const here = state.movePreview?.from, next = route[index];
+      if (!here || `${here}` !== `${route[index - 1]}`) break;
+      // The rest of the route must still be reachable by the game's rules as they stand now.
+      if (!route.slice(index).every(([x, y]) => state.movePreview.cells.some((cell) => cell[0] === x && cell[1] === y))) break;
+      const key = stepKeys[`${next[0] - here[0]},${next[1] - here[1]}`];
+      if (!key || !await sendToGameInTurn(key, () => Boolean(state.movePreview))) break;
+      if (`${state.movePreview?.from}` !== `${next}`) break;
+    }
+  } finally {
+    if (walking === walk) walking = undefined;
+  }
+}
+window.addEventListener("keydown", (event) => {
+  if (walking && (event.key === "Escape" || event.key === "F10")) walking.stopped = true;
+}, true);
+function squareAt(event) {
+  const preview = state.movePreview, canvas = document.querySelector("#spell-preview-cells");
+  if (!preview || canvas.hidden) return;
+  const box = canvas.getBoundingClientRect();
+  const column = Math.floor((event.clientX - box.left) / box.width * 176 / 24);
+  const row = Math.floor((event.clientY - box.top) / box.height * 176 / 24);
+  if (column < 0 || row < 0 || column > 6 || row > 6) return;
+  const square = [preview.viewportOrigin[0] + column, preview.viewportOrigin[1] + row];
+  return preview.cells.some(([x, y]) => x === square[0] && y === square[1]) ? square : undefined;
+}
+document.querySelector("#spell-preview-cells").addEventListener("click", (event) => {
+  const square = squareAt(event);
+  if (square) void walkTo(square);
+});
 const spellPreviewCanvas = document.querySelector("#spell-preview-cells");
 const diceText = ([count, size, bonus]) => `${count}d${size}${bonus > 0 ? `+${bonus}` : bonus < 0 ? bonus : ""}`;
 /** One line in the game's words: what any item of this kind does, then a bonus only once identified. */
@@ -787,6 +838,7 @@ function renderSpellInformation(view) {
   }
   // A combatant's Move (#408): the squares the game's step rules let it reach this turn.
   const moving = enhanced && !state.journal && !view.journal && !info && view.movePreview;
+  spellPreviewCanvas.classList.toggle("move-destinations", Boolean(moving));
   if (moving) {
     spellPreviewCanvas.hidden = false;
     const context = spellPreviewCanvas.getContext("2d");
@@ -806,7 +858,7 @@ function renderSpellInformation(view) {
     spellInformationId = undefined;
     spellInfoPage.hidden = true;
     spellInfoToggle.hidden = true;
-    spellSummary.textContent = `Reachable this turn: ${moving.cells.length} squares · Leaving an enemy still draws its free attack`;
+    spellSummary.textContent = `Reachable this turn: ${moving.cells.length} squares · Select one to walk there step by step · Leaving an enemy still draws its free attack`;
     return;
   }
   const equipment = enhanced && !state.journal && !view.journal && !info && view.equipmentInformation;
