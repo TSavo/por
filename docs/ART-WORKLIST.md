@@ -15,13 +15,10 @@ Recorded walks measured in Chrome with GOG 1.3 and fallback observer v2: 66 / 66
 `campaign-sokal-leg` shares the `campaign-full/leg-7` capture because the replay inputs are identical.
 `campaign-tower-leg` shares the `campaign-full/leg-9` capture because the replay inputs are identical.
 
-**There is art to do: 2 items.**
+**There is no proven art to do right now.** Everything the tools can show the game draws has your art. Check back after the QA owner's next update to this file.
 
 1. **Wall tiles: none. Outdoor fight terrain: none.**
 2. **Pictures: none.**
-**Asked for by the owner (qa/art-requests.json): 2.**
-   - `scene-illustration:area:0:ecl:a113:cue:river-barren` (upgrades/new-phlan-river-barren.png (replace)): Redraw new-phlan-river-barren.png so it reads as poisoned: an overcast, grey-brown sky in place of the bright blue one with white clouds, muted hills, and a bare, dead far bank (no green; dry mud, dead stumps). Keep the viewpoint, the quay, the broken pier and the scummy water exactly as they are, so it still pairs with new-phlan-river-clean.png. Same size (352 by 352) and key.
-   - `atlas:phlan-city-slums-cleared-v1.png` (upgrades/maps/phlan-city-slums-cleared-v1.png (replace)): Redraw the Slums change on phlan-city-slums-cleared-v1.png so it is plain at Atlas size: a large council banner (the city's blue and gold tower) over the Slums gate and on its square, mended roofs in place of the dark collapsed ones, clean streets with townsfolk, and the quarter's colours brought up to match the rest of the city. Everything outside the Slums stays exactly as in phlan-city-concept-v1.png. Same size (1536 by 1024).
 3. **Do not draw anything under "Not established".** Those cells are not confirmed to appear. The QA owner is settling them by play and moves each one that proves real into item 1.
 
 The artwork is done when items 1 and 2 are none and nothing is left under "Not established".

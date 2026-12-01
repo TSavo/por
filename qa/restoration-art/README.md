@@ -54,3 +54,19 @@ The historical fallback census printed by the worklist is not fresh gameplay evi
 
 The restoration idea credit remains Talonius / [Brazen Crows](https://github.com/talonius/bc-pool-of-radiance),
 as recorded in [the restoration design](../../docs/design/phlan-restoration.md).
+
+## Follow-up review — #502 / #504
+
+The owner requested two stronger visual changes after reviewing the first set. Exact ImageGen
+edit prompts and criteria are in [touchup-prompts.json](touchup-prompts.json).
+
+- Poisoned river: replace the sunny blue sky with grey-brown overcast, mute the hills and make the
+  far bank bare mud with dead stumps. Keep the broken pier, quay and scummy water. Reviewed again
+  at 352×352; the gloom now distinguishes it clearly from the clean counterpart.
+- Cleared Slums: replace collapsed roof dressing with modest mended terracotta roofs, clean streets,
+  add townsfolk, and show two prominent blue banners with gold towers. Reviewed at whole-map size:
+  the gate and square banners are visible while principal landmarks and map projection remain.
+
+The original delivered versions remain in git history at `03f6c4901`. The clean river, liberated
+New Phlan and Ilmater temple were not changed by this follow-up. Final hashes in assets.json now
+describe the current files. Runtime selection landed separately in #503.
