@@ -6,7 +6,10 @@ with no POR_LOOSE_DIR override, a private profile, under `xvfb-run` with `--no-s
 shipped data. Script: `tools/web/check-packaged-features.mjs` (`POR_PACKAGED_APP`, `POR_QA_OUTPUT`).
 
 Passed:
-- Settings' save import (qa/fixtures/guide-party-new-phlan) and a restart;
+- Settings' save import (A from qa/fixtures/guide-party-new-phlan, H from walk-grishnak-inn with AELAR's
+  arrows split 12 and 8, B the spell-aim fight) and a restart;
+- Auto Join: loading H, Items lists one stack of 20 Arrows (items-joined.png);
+- Move in B's fight shows the reachable squares (move-preview.png);
 - Settings: Autosave No until chosen, then Yes (settings-autosave.png);
 - the map's Picture command hands the app a PNG of the Local map (map-new-phlan-discovered-map.png);
 - loading A at the inn and walking into the Slums keeps an autosave in the app's own save store, and the
