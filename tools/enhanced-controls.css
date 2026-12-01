@@ -282,6 +282,8 @@
 [data-presentation="enhanced"] #save-slots button { padding: .05em .3em; min-height: 0; border-color: transparent; }
 [data-presentation="enhanced"] #save-slots button:disabled .slot-letter { color: inherit; }
 [data-presentation="enhanced"] #save-slots .slot-backup { margin: 0 0 .2em 1.7em; color: var(--control-paper); opacity: .85; }
+/* A slot whose file could not be read: the game's warning red, never chosen at Load. */
+[data-presentation="enhanced"] #save-slots .slot-unreadable button { color: #e07a5f; }
 /* Character helpers (#380 paladin powers, MaX's progress, party refusals): a native command line and
    messages in the game font over the text window, never web buttons or rounded boxes. */
 [data-presentation="enhanced"] #paladin-powers:not([hidden]) {

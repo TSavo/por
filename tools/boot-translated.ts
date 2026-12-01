@@ -474,6 +474,7 @@ const input = liveAt === undefined ? undefined : liveInput(liveStep, () => {
   return leads;
 }, recording, automap, Boolean(port), port?.data.pictures, narrationManifest?.units);
 const saves = input && openSaveSlots(gameResources);
+for (const { letter, reason } of saves ? saves.unreadable() : []) console.error(`POR_SAVE_UNREADABLE ${letter} ${reason}`);
 input?.setJournalStamp(() => adventureMessages);
 input?.setReclaimed(() => reclaimedAreas(cpu, unit.data));
 if (saves) input.setRosterLibrary(() => saves.rosterLibrary(files));

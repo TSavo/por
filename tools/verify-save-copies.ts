@@ -78,6 +78,27 @@ try {
   assert.equal(saves.autosave("SAVGAMF.DAT", Uint8Array.of(6), [], undefined, [], undefined, undefined, { area: 6 }, true), true);
   assert.deepEqual(copiesOfF().at(-1)?.fight, true, "an autosave made before a fight says so");
   console.log("Verified autosaves: two kept per slot, the slot's save and the player's copies untouched, Restore as a save.");
+
+  // An unreadable slot file (damaged, empty, or not a save) does not stop the others from opening: it is
+  // listed as unreadable, nothing loads from it, and a save over it keeps its text in the new record.
+  writeFileSync(join(directory, "G.json"), "{\"version\":1,\"name\":\"SAVGAMG.D");
+  writeFileSync(join(directory, "H.json"), "");
+  writeFileSync(join(directory, "I.json"), JSON.stringify({ version: 1, name: "SAVGAMA.DAT", data: "AA==", leads: [] }));
+  const reopened = openSaveSlots(directory);
+  assert.deepEqual(reopened.unreadable(), [{ letter: "G", reason: "the file is damaged" }, { letter: "H", reason: "the file is empty" },
+    { letter: "I", reason: "it is not a Pool of Radiance save" }]);
+  assert.equal(reopened.catalog().find((slot) => slot.letter === "G")?.unreadable, "the file is damaged");
+  assert.equal(reopened.get("SAVGAMG.DAT"), undefined, "nothing loads from it");
+  assert.equal(reopened.get("SAVGAMF.DAT")!.data, saves.get("SAVGAMF.DAT")!.data, "the other slots open as before");
+  assert.equal(readFileSync(join(directory, "G.json"), "utf8"), "{\"version\":1,\"name\":\"SAVGAMG.D", "opening leaves it as it was");
+  reopened.save("SAVGAMG.DAT", Uint8Array.of(7), [], undefined, []);
+  record = JSON.parse(readFileSync(join(directory, "G.json"), "utf8"));
+  assert.equal(byte(record.data), 7, "a save over it is the slot's save");
+  assert.equal(record.unreadable.text, "{\"version\":1,\"name\":\"SAVGAMG.D", "and the unreadable file is kept in it, exactly");
+  assert.equal(reopened.catalog().find((slot) => slot.letter === "G")?.unreadable, undefined, "the slot is readable again");
+  reopened.save("SAVGAMG.DAT", Uint8Array.of(8), [], undefined, []);
+  assert.equal(JSON.parse(readFileSync(join(directory, "G.json"), "utf8")).unreadable.text, "{\"version\":1,\"name\":\"SAVGAMG.D", "through later saves too");
+  console.log("Verified unreadable slots: listed with why, the others open, and a save over one keeps its text.");
 } finally {
   rmSync(directory, { recursive: true, force: true });
 }
