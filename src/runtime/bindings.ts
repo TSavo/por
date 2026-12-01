@@ -52,6 +52,12 @@ export const segment = resolve({
 
 /** Offsets in the data segment. A pointer is an offset word followed by a segment word. */
 export const data = resolve({
+  /** Native combat area-query inputs and result lists; index zero is unused. */
+  combatArena: { "1.0": 0x6674, "1.3": 0x6716 },
+  areaTargetCount: { "1.0": 0x6678, "1.3": 0x671a },
+  areaTargetRows: { "1.0": 0x6676, "1.3": 0x6718 },
+  combatCreatures: { "1.0": 0x6517, "1.3": 0x65b9 },
+  combatLocations: { "1.0": 0x5e85, "1.3": 0x5f27 },
   /** Sixteen-byte spell rows indexed by spell ID (row zero is unused). */
   spellTable: { "1.0": 0x3194, "1.3": 0x31fa },
   /** Pascal string[40] spell names indexed by ID. */
@@ -436,6 +442,8 @@ export const code = resolve({
    * and so does the rest's natural healing (slice 20, 1.3 08ab).
    */
   healCharacter: { "1.0": { slice: 0x18, at: 0x175d }, "1.3": { slice: 0x18, at: 0x175d } },
+  /** Pathing.BuildTargetList, used by spell targeting and Fireball resolution. */
+  spellAreaTargets: { "1.0": { slice: 31, at: 0x912 }, "1.3": { slice: 30, at: 0x909 } },
   /** View's native character stat block, including current HP. */
   redrawSheetStats: { "1.0": { slice: 19, at: 0x607 }, "1.3": { slice: 19, at: 0x608 } },
   /** True in AL when the item at the far pointer argument is a scroll (its type's class is 11 to 13). */
