@@ -2547,8 +2547,13 @@ function renderAutomap() {
   markMap.hidden = mapMode !== "local" || !partyHere;
   if (mapMode !== "local" || !shownMapSelection()) mapNotes?.open && mapNotes.close();
   automapSvg.tabIndex = mapMode === "local" ? 0 : -1;
-  if (mapMode === "atlas") { renderAtlas(sheets, position); return; }
-  if (mapMode === "region") { renderRegionMap(position); return; }
+  if (mapMode === "atlas") {
+    // The plate names the selected square's leads too, with the way back to the journal (#397).
+    renderMapLeads(discoveredCells(position, discoveredMaps), shownMapSelection());
+    renderAtlas(sheets, position);
+    return;
+  }
+  if (mapMode === "region") { renderMapLeads(); renderRegionMap(position); return; }
   automapSvg.setAttribute("viewBox", "-0.5 -0.5 17 19.3");
   automapSvg.setAttribute("aria-label", "Discovered area map");
   if (!moveTween) shownDiscoveredMaps = discoveredMaps;
