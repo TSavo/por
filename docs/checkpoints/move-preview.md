@@ -25,8 +25,9 @@
 ## Checks
 - `npm run verify:move-preview`: a real fight from the spell-aim fixture; at a party member's Move the
   preview is non-empty, and each step the game then takes lands on a previewed square, costing 2 or 3.
+  Then `tools/web/check-move-preview.mjs` in Chrome: the tinted squares and the line at Move, a step
+  onto a previewed square. Screenshots in docs/screenshots/move-preview.
 
 ## Next steps
 - Destination execution: select a square, then submit single native steps along the cheapest path,
   re-evaluating after each and stopping on attacks, prompts or changed occupancy.
-- A Chrome screenshot of the tinted squares.

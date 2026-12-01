@@ -794,7 +794,8 @@ function renderSpellInformation(view) {
     const [ox,oy] = moving.viewportOrigin;
     for (const [x,y] of moving.cells) {
       const left=(x-ox)*24, top=(y-oy)*24;
-      if (left < 0 || top < 0 || left >= 176 || top >= 176) continue;
+      // The battlefield shows 7 by 7 squares; the canvas's last few pixels are the frame.
+      if (left < 0 || top < 0 || left >= 168 || top >= 168) continue;
       context.fillStyle="rgba(120,220,150,.16)";
       context.strokeStyle="rgba(150,235,170,.75)";
       context.fillRect(left,top,24,24);
