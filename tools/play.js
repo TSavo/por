@@ -799,6 +799,8 @@ let paladinPending = false;
 let paladinSaid = "";
 
 const characterProgressLine = document.querySelector("#character-progress");
+const thiefSkillsLine = document.querySelector("#thief-skills");
+const thiefSkillNames = ["Pick Pockets", "Open Locks", "Traps", "Move Silently", "Hide", "Hear", "Climb", "Read"];
 
 /** Each class's next level on the View sheet, by the trainer's own rule (#398), Enhanced only. */
 function renderCharacterProgress(view) {
@@ -806,6 +808,11 @@ function renderCharacterProgress(view) {
   const text = progress ? characterProgressText(progress) : "";
   characterProgressLine.hidden = !text;
   if (characterProgressLine.textContent !== text) characterProgressLine.textContent = text;
+  // The thief's own percentages, as the game keeps and tests them.
+  const skills = progress?.thiefSkills;
+  const thief = skills ? `Thief: ${skills.map((value, index) => `${thiefSkillNames[index]} ${value}%`).join("  ")}` : "";
+  thiefSkillsLine.hidden = !thief;
+  if (thiefSkillsLine.textContent !== thief) thiefSkillsLine.textContent = thief;
 }
 
 function characterProgressText({ experience, classes }) {
