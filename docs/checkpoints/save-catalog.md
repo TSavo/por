@@ -127,3 +127,12 @@ Save/Load prompts in the game font; a row only presses that slot's letter at the
 - Checks: `verify-save-copies.ts` (damaged, empty, not a save; the others open; the text kept) and
   `check-save-catalog.mjs` (a damaged J listed as Unreadable beside H). Screenshot
   docs/screenshots/save-catalog/load-catalog-unreadable.png.
+
+## Failed writes (2026-12-01)
+- Before: when the store could not write a slot (full or read-only disk), the error escaped the game's
+  Save and the game stopped. Now the runner logs `POR_SAVE_FAILED <letter> <why>`, the status line says
+  "Slot E could not be saved, so it still holds its earlier save. Free some space and save again.", and
+  the game goes on at its own prompt. The disk store already writes a temporary file and renames it, so
+  the slot's earlier record is whole.
+- Check: `tools/verify-save-failure.mjs` (a folder where E.json would go): reported, the game goes on,
+  H untouched, a save to D then works. Red before the fix ("The game stopped after e").
