@@ -6,7 +6,7 @@ import { Cpu } from "../src/cpu/machine.js";
 import { code, data, far, isAt, isFar, loadTranslation, segment } from "../src/runtime/bindings.js";
 import { attachDos } from "../src/runtime/dos.js";
 import { farCall, farCallObservers } from "../src/runtime/far.js";
-import { installImage } from "../src/runtime/overlay.js";
+import { installImage, loadedSlices } from "../src/runtime/overlay.js";
 import { characterStatistics, installCharacterStatistics, withoutStatistics } from "./character-stats.js";
 import { gameFiles, gameProgram, readGameFile, requireBrowserGameRoot, usePortPaths } from "./gamedata.js";
 import { callOriginal, type Character } from "./original-call.js";
@@ -46,24 +46,42 @@ const name = (who: Character) => Buffer.from(cpu.mem.subarray(cpu.linear(who.seg
 fight(20);
 turn(aelar); hit(boar, 5);
 turn(brennan); hit(boar, 30);
-assert.deepEqual(stats.of(cpu, aelar), { kills: 0, dealt: 5, taken: 0 });
-assert.deepEqual(stats.of(cpu, brennan), { kills: 1, dealt: 30, taken: 0 }, "the blow counts as the game reports it, and the blow that downs it is the kill");
+const record = (fields: Partial<Record<"kills" | "dealt" | "taken" | "healed" | "mended", number>>) =>
+  ({ kills: 0, dealt: 0, taken: 0, healed: 0, mended: 0, ...fields });
+assert.deepEqual(stats.of(cpu, aelar), record({ dealt: 5 }));
+assert.deepEqual(stats.of(cpu, brennan), record({ kills: 1, dealt: 30 }), "the blow counts as the game reports it, and the blow that downs it is the kill");
 assert.notEqual(cpu.read8(boar.segment, 0x10c), 0, "the native routine still put the target down");
 // A blow on a target already down is not another kill (its damage still counts, as reported).
 hit(boar, 3);
 assert.equal(stats.of(cpu, brennan).kills, 1);
 // The enemy's turn: party damage taken, no one credited.
 turn(boar); hit(aelar, 4);
-assert.deepEqual(stats.of(cpu, aelar), { kills: 0, dealt: 5, taken: 4 });
+assert.deepEqual(stats.of(cpu, aelar), record({ dealt: 5, taken: 4 }));
 // Friendly fire (an area spell on one's own side) is taken, never dealt.
 turn(brennan); hit(aelar, 2);
-assert.deepEqual(stats.of(cpu, aelar), { kills: 0, dealt: 5, taken: 6 });
+assert.deepEqual(stats.of(cpu, aelar), record({ dealt: 5, taken: 6 }));
 assert.equal(stats.of(cpu, brennan).dealt, 33);
 // Out of battle (a trap): taken only.
 cpu.write8(segment.data, data.gameState, 0);
 turn(aelar); hit(brennan, 1);
 assert.equal(stats.of(cpu, brennan).taken, 1);
 assert.equal(stats.of(cpu, aelar).dealt, 5);
+
+// Healing through the native heal routine: BRENNAN's spell on AELAR, never past the maximum.
+cpu.write8(segment.data, data.gameState, 0);
+set(aelar, 0x10c, 0); set(aelar, 0x11b, 10); set(aelar, 0x32, 14); set(brennan, 0x10c, 0);
+turn(brennan);
+callOriginal(cpu, code.healCharacter, [aelar.segment, aelar.offset, 8, 0]);
+assert.equal(cpu.read8(aelar.segment, 0x11b), 14, "the native routine stops at the maximum");
+assert.equal(stats.of(cpu, brennan).healed, 4, "healing given is what the routine added");
+assert.equal(stats.of(cpu, aelar).mended, 4);
+// Natural healing at Rest (the call comes from slice 20) is received, and no one's gift.
+set(aelar, 0x11b, 12);
+const host = cpu.cs;
+cpu.cs = loadedSlices.find(({ index }) => index === 20)!.loadPara;
+try { callOriginal(cpu, code.healCharacter, [aelar.segment, aelar.offset, 1, 0]); } finally { cpu.cs = host; }
+assert.equal(stats.of(cpu, aelar).mended, 5);
+assert.equal(stats.of(cpu, brennan).healed, 4);
 
 // A developer's win is not counted.
 const before = stats.snapshot();
@@ -73,9 +91,9 @@ assert.deepEqual(stats.snapshot(), before);
 // A slot restores its counts exactly; a legacy slot (none saved) starts at zero.
 const saved = stats.snapshot();
 stats.restore(undefined);
-assert.deepEqual(stats.of(cpu, aelar), { kills: 0, dealt: 0, taken: 0 });
+assert.deepEqual(stats.of(cpu, aelar), record({}));
 stats.restore(JSON.parse(JSON.stringify(saved)));
-assert.deepEqual(stats.of(cpu, brennan), { kills: 1, dealt: 33, taken: 1 });
+assert.deepEqual(stats.of(cpu, brennan), record({ kills: 1, dealt: 33, taken: 1, healed: 4 }));
 stats.restore({ bogus: { kills: 5 }, [JSON.stringify([name(aelar), 0, 0])]: { kills: -1, dealt: "x", taken: 2 } });
 assert.equal(Object.keys(stats.snapshot()).length, 1, "only character keys are kept");
-console.log(`Character statistics in ${version}: kills, damage dealt and taken counted once per native damage call.`);
+console.log(`Character statistics in ${version}: kills, damage and healing counted once per native damage and heal call.`);

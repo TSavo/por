@@ -17,10 +17,18 @@ import { weaponCharacterKey } from "./weapon-sets.js";
  * - kills: a combatant of the other side that was Okay (status 0) before the blow and not after it
  *   (unconscious, dying or dead), on this character's turn. Hitting one already down is no kill.
  * Harm to one's own side, or done on the target's own turn (an effect running out), is never "dealt".
+ *
+ * Healing is counted around the game's own heal routine (slice 24 175d), as the hit points it added:
+ * - healing received ("mended"): hit points a party member regained, natural healing at Rest included;
+ * - healing given ("healed"): hit points this character restored with a spell or item, to anyone,
+ *   itself included (the actor when the routine runs). Natural healing at Rest (called from slice 20)
+ *   is no one's gift.
  */
-export interface CharacterRecord { kills: number; dealt: number; taken: number }
+export interface CharacterRecord { kills: number; dealt: number; taken: number; healed: number; mended: number }
 export type StatisticsData = { [character: string]: CharacterRecord };
 
+/** The Rest's natural healing calls the heal routine from slice 20 (1.3 08ab). */
+const restSlice = 20;
 const hitPoints = 0x11b, status = 0x10c, team = 0x10e;
 const isCharacterKey = (key: string) => { try { const value = JSON.parse(key); return Array.isArray(value) && value.length === 3; } catch { return false; } };
 
@@ -33,14 +41,14 @@ export class CharacterStatistics {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
     for (const [key, value] of Object.entries(raw)) {
       if (!isCharacterKey(key) || !value || typeof value !== "object") continue;
-      const { kills, dealt, taken } = value as { [field: string]: unknown };
+      const { kills, dealt, taken, healed, mended } = value as { [field: string]: unknown };
       const count = (n: unknown) => Number.isSafeInteger(n) && (n as number) >= 0 ? n as number : 0;
-      this.counts[key] = { kills: count(kills), dealt: count(dealt), taken: count(taken) };
+      this.counts[key] = { kills: count(kills), dealt: count(dealt), taken: count(taken), healed: count(healed), mended: count(mended) };
     }
   }
   of(m: Cpu, who: Character): CharacterRecord {
     const saved = this.counts[weaponCharacterKey(m, who)];
-    return saved ? { ...saved } : { kills: 0, dealt: 0, taken: 0 };
+    return { ...blank(), ...saved };
   }
   /** One call of the native damage routine, from the target's state before and after it. */
   damaged(m: Cpu, attacker: Character | undefined, target: Character, before: { hp: number; up: boolean; damage?: number; status?: number }): void {
@@ -58,12 +66,24 @@ export class CharacterStatistics {
       console.error(`POR_STATISTICS ${JSON.stringify({ attacker: attacker && nameOf(m, attacker), target: nameOf(m, target), damage: before.damage, hp: [before.hp, field(target, hitPoints)], status: [before.status, field(target, status)], lost, down, counted })}`);
     }
   }
+  /** One call of the native heal routine: `natural` when the Rest's own healing called it. */
+  healedBy(m: Cpu, healer: Character | undefined, target: Character, before: number, natural: boolean): void {
+    const gained = Math.max(0, m.read8(target.segment, (target.offset + hitPoints) & 0xffff) - before);
+    if (!gained) return;
+    if (m.read8(target.segment, (target.offset + team) & 0xffff) === 0) this.add(m, target, "mended", gained);
+    if (!natural && healer && m.read8(healer.segment, (healer.offset + team) & 0xffff) === 0) this.add(m, healer, "healed", gained);
+    if (process.env.POR_TRACE_STATISTICS === "1") {
+      console.error(`POR_STATISTICS ${JSON.stringify({ healer: healer && nameOf(m, healer), target: nameOf(m, target), gained, natural })}`);
+    }
+  }
   private add(m: Cpu, who: Character, field: keyof CharacterRecord, amount: number) {
     const key = weaponCharacterKey(m, who);
-    const record = (this.counts[key] ??= { kills: 0, dealt: 0, taken: 0 });
+    const record = (this.counts[key] ??= blank());
     record[field] += amount;
   }
 }
+
+const blank = (): CharacterRecord => ({ kills: 0, dealt: 0, taken: 0, healed: 0, mended: 0 });
 
 function nameOf(m: Cpu, who: Character): string {
   return Array.from({ length: Math.min(15, m.read8(who.segment, who.offset)) },
@@ -87,8 +107,7 @@ export function withoutStatistics<T>(work: () => T): T {
 
 /** Count around the game's own damage routine: it runs unchanged, and nothing is written to the game. */
 export function installCharacterStatistics(cpu: Cpu): void {
-  const where = code.damageCombatant as Where;
-  const replace = (wrap: (original: (m: Cpu) => void) => (m: Cpu) => void) => {
+  const replace = (where: Where, wrap: (original: (m: Cpu) => void) => (m: Cpu) => void) => {
     if ("segment" in where) {
       const original = exeByImage.get(where.at);
       if (original && !(original as { statistics?: boolean }).statistics) exeByImage.set(where.at, marked(wrap(original)));
@@ -102,7 +121,7 @@ export function installCharacterStatistics(cpu: Cpu): void {
     }
   };
   const marked = (fn: (m: Cpu) => void) => Object.assign(fn, { statistics: true });
-  replace((original) => (m) => {
+  replace(code.damageCombatant as Where, (original) => (m) => {
     // Pascal far call: return address, then the damage byte, then the target's far pointer.
     const target = { offset: m.read16(m.ss, (m.sp + 6) & 0xffff), segment: m.read16(m.ss, (m.sp + 8) & 0xffff) };
     const actor = { offset: m.read16(segment.data, data.actor), segment: m.read16(segment.data, data.actor + 2) };
@@ -111,5 +130,16 @@ export function installCharacterStatistics(cpu: Cpu): void {
     original(m);
     if (m !== cpu || paused) return;
     characterStatistics(m).damaged(m, actor.segment ? actor : undefined, target, { hp, up, damage, status: statusBefore });
+  });
+  replace(code.healCharacter as Where, (original) => (m) => {
+    // Pascal far call: return address, a flag word, the amount, then the record's far pointer.
+    const target = { offset: m.read16(m.ss, (m.sp + 8) & 0xffff), segment: m.read16(m.ss, (m.sp + 10) & 0xffff) };
+    const caller = m.read16(m.ss, (m.sp + 2) & 0xffff);
+    const actor = { offset: m.read16(segment.data, data.actor), segment: m.read16(segment.data, data.actor + 2) };
+    const before = m.read8(target.segment, (target.offset + hitPoints) & 0xffff);
+    original(m);
+    if (m !== cpu || paused) return;
+    const natural = caller === loadedSlices.find(({ index }) => index === restSlice)?.loadPara;
+    characterStatistics(m).healedBy(m, actor.segment ? actor : undefined, target, before, natural);
   });
 }
