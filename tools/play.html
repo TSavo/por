@@ -30,6 +30,7 @@
     }
     #party-refusal:not(:empty) { position: absolute; z-index: 2; bottom: 6%; margin: .5rem; padding: .35rem .6rem; background: #141414; }
     #party-refusal:empty { display: none; }
+    #paladin-targets:not([hidden]) { display: contents; }
     #paladin-powers button { padding: .25rem .5rem; }
     #paladin-powers p { flex-basis: 100%; margin: 0; text-align: right; }
     #fix-party:not([hidden]) {
@@ -374,7 +375,13 @@
       <button id="max-character" type="button" aria-keyshortcuts="X" aria-label="Max attributes and HP" hidden><span>M</span><span>a</span><span>X</span></button>
       <p id="max-character-status" role="status"></p>
       <p id="party-refusal" role="status"></p>
-      <div id="paladin-powers" role="group" aria-label="Paladin" hidden></div>
+      <div id="paladin-powers" role="group" aria-label="Paladin" tabindex="-1" hidden>
+        <button id="paladin-heal" type="button">Heal</button>
+        <button id="paladin-cure" type="button">Cure</button>
+        <span id="paladin-targets" hidden></span>
+        <button id="paladin-cancel" type="button" hidden>Cancel</button>
+        <p id="paladin-status" role="status"></p>
+      </div>
       <button id="fix-party" type="button" aria-keyshortcuts="F" aria-label="Fix: heal the party with the clerics' cures" hidden><span>F</span><span>i</span><span>x</span></button>
       <section id="code-wheel" aria-label="Translation wheel" hidden>
         <div id="wheel" role="img" aria-label="The translation wheel. The inner disc turns.">

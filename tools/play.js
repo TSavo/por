@@ -538,39 +538,89 @@ async function maximizeCharacter() {
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
 const paladinPanel = document.querySelector("#paladin-powers");
-/** "heal" or "cure" while the player picks whom (#380); the last thing the game said. */
+const paladinHeal = document.querySelector("#paladin-heal");
+const paladinCure = document.querySelector("#paladin-cure");
+const paladinTargets = document.querySelector("#paladin-targets");
+const paladinCancel = document.querySelector("#paladin-cancel");
+const paladinStatus = document.querySelector("#paladin-status");
 let paladinChoosing;
+let paladinPending = false;
 let paladinSaid = "";
 
-/** A paladin's Heal (lay on hands) and Cure (cure disease), Enhanced only, on the character sheet (#380). */
+/** A paladin's Heal and Cure, Enhanced only, on the character sheet (#380). */
 function renderPaladinPowers(view) {
   const powers = enhanced && !view.stopped && !view.journal ? view.paladinPowers : undefined;
-  if (view.paladinMessage) paladinSaid = view.paladinMessage;
+  if (!powers) {
+    if (paladinPanel.contains(document.activeElement)) screen.focus({ preventScroll: true });
+    paladinChoosing = undefined;
+    paladinSaid = "";
+  } else if (view.paladinMessage) paladinSaid = view.paladinMessage;
   paladinPanel.hidden = !powers;
-  if (!powers) { paladinChoosing = undefined; paladinSaid = ""; paladinPanel.replaceChildren(); return; }
-  const button = (label, action, disabled = false) => {
-    const element = document.createElement("button");
-    element.type = "button";
-    element.textContent = label;
-    element.disabled = disabled;
-    element.addEventListener("click", action);
-    return element;
-  };
-  const children = [];
-  if (paladinChoosing) {
-    children.push(...powers.party.map((name, index) => button(name, () => {
-      const command = paladinChoosing === "heal" ? `:lay-on-hands ${index}` : `:cure-disease ${index}`;
-      paladinChoosing = undefined;
-      void sendToGameInTurn(command);
-    })), button("Cancel", () => { paladinChoosing = undefined; renderPaladinPowers(state); }));
-  } else {
-    children.push(button("Heal", () => { paladinChoosing = "heal"; renderPaladinPowers(state); }, !powers.heal),
-      button(`Cure (${powers.curesLeft})`, () => { paladinChoosing = "cure"; renderPaladinPowers(state); }, !powers.cure));
-  }
-  const said = document.createElement("p");
-  said.textContent = paladinChoosing === "heal" ? "Heal whom?" : paladinChoosing === "cure" ? "Cure whom?" : paladinSaid;
-  paladinPanel.replaceChildren(...children, said);
+  paladinTargets.hidden = paladinCancel.hidden = !paladinChoosing;
+  paladinHeal.hidden = paladinCure.hidden = Boolean(paladinChoosing);
+  paladinHeal.disabled = !powers?.heal;
+  paladinCure.disabled = !powers?.cure;
+  paladinCancel.disabled = paladinPending;
+  if (powers) paladinCure.textContent = `Cure (${powers.curesLeft})`;
+  const message = paladinChoosing ? (paladinChoosing === "heal" ? "Heal whom?" : "Cure whom?") : paladinSaid;
+  if (paladinStatus.textContent !== message) paladinStatus.textContent = message;
 }
+
+function choosePaladinTarget(power) {
+  if (!enhanced || !state.paladinPowers?.[power] || paladinChoosing || paladinPending) return;
+  paladinChoosing = power;
+  paladinTargets.replaceChildren(...state.paladinPowers.party.map((name, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = name;
+    button.addEventListener("click", async () => {
+      if (paladinChoosing !== power || paladinPending || !button.isConnected) return;
+      paladinPending = true;
+      // Keep focus in the group while every target is disabled, including for
+      // a second activation before the worker returns the new game frame.
+      paladinPanel.focus({ preventScroll: true });
+      for (const target of paladinTargets.children) target.disabled = true;
+      paladinCancel.disabled = true;
+      try {
+        const command = power === "heal" ? ":lay-on-hands" : ":cure-disease";
+        await sendToGameInTurn(`${command} ${index}`, () => enhanced && paladinChoosing === power &&
+          state.paladinPowers?.party[index] === name);
+      } finally {
+        paladinPending = false;
+        paladinChoosing = undefined;
+        renderPaladinPowers(state);
+        if (document.activeElement === paladinPanel) {
+          const next = paladinPanel.querySelector("button:not([hidden]):not(:disabled)");
+          (next ?? screen).focus({ preventScroll: true });
+        }
+      }
+    });
+    return button;
+  }));
+  renderPaladinPowers(state);
+  paladinTargets.firstElementChild?.focus({ preventScroll: true });
+}
+
+paladinHeal.addEventListener("click", () => choosePaladinTarget("heal"));
+paladinCure.addEventListener("click", () => choosePaladinTarget("cure"));
+paladinCancel.addEventListener("click", () => {
+  if (paladinPending || !paladinChoosing) return;
+  const origin = paladinChoosing === "heal" ? paladinHeal : paladinCure;
+  paladinChoosing = undefined;
+  renderPaladinPowers(state);
+  origin.focus({ preventScroll: true });
+});
+paladinPanel.addEventListener("keydown", event => {
+  if (event.key === "F10") return;
+  // Native Enter/Space and Tab operate these controls. The game's window
+  // handler must not treat a target-selection keystroke as a game command.
+  event.stopPropagation();
+  if (event.key === "Escape") {
+    event.preventDefault();
+    if (paladinChoosing) paladinCancel.click();
+    else screen.focus({ preventScroll: true });
+  }
+});
 
 const fixPartyButton = document.querySelector("#fix-party");
 let partyFix;

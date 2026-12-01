@@ -53,6 +53,7 @@ async function session(name, body) {
     await chrome.until("the game's first frame", "typeof state === 'object' && state.sequence > 0 && state.ready", 240);
     const page = gamePage(chrome);
     await page.settle(240);
+    if (process.env.POR_PALADIN_PAGE) await chrome.until("the publisher splash to finish", "!publisherSplashUp()", 30);
     let text = await page.text();
     for (let presses = 0; !/Load Saved Game/.test(text) && presses < 12; presses++) text = await page.press("enter");
     await page.press("l", /Load Which Game:/);
@@ -108,7 +109,7 @@ if (process.env.POR_RANGER_PAGE) {
 if (process.env.POR_PALADIN_PAGE) {
   // The paladin's Heal on the character sheet (#380), qa/fixtures/paladin-at-gate slot H.
   fixtureOverride = new URL("../../qa/fixtures/paladin-at-gate/", import.meta.url);
-  await session("a paladin's sheet offers Heal in Enhanced and nothing in Classic; Heal heals", async (chrome, page) => {
+  await session("paladin controls stay out of Classic; keyboard Cancel, double Heal and keyboard Cure submit only the intended actions", async (chrome, page) => {
     const panel = () => chrome.evaluate(`!document.querySelector("#paladin-powers").hidden`);
     for (let views = 0; views < 8; views++) {
       await page.press("v", /View:/);
@@ -125,10 +126,6 @@ if (process.env.POR_PALADIN_PAGE) {
     await chrome.key("f10");
     await chrome.until("Enhanced", "enhanced === true && state.ready", 60);
     await chrome.until("the paladin's buttons", `!document.querySelector("#paladin-powers").hidden`, 20);
-    await chrome.evaluate(`[...document.querySelectorAll("#paladin-powers button")].find(b => b.textContent === "Heal").click()`);
-    await chrome.evaluate(`[...document.querySelectorAll("#paladin-powers button")].find(b => b.textContent === "CAELUM").click()`);
-    await chrome.until("the Heal's answer", `/CAELUM feels better/.test(document.querySelector("#paladin-powers").textContent)`, 30);
-    assert.equal(await chrome.evaluate(`[...document.querySelectorAll("#paladin-powers button")].find(b => b.textContent === "Heal").disabled`), true, "Heal is spent for the day");
     // Require a real, completed media element for each outcome. Repainting the
     // same action must leave a single playback entry and preserve the actor's name.
     const hear = async (outcome, caption) => {
@@ -137,12 +134,70 @@ if (process.env.POR_PALADIN_PAGE) {
       await chrome.evaluate("showScreen().then(() => true)");
       assert.deepEqual(await chrome.evaluate(`${entries}.map(line => line.caption)`), [caption]);
     };
+    // Native HTML buttons activate on the character event; the game's ordinary
+    // keyboard helper only needs the keydown that DOS consumes.
+    const activate = async (key = "Enter") => {
+      const space = key === " ";
+      const detail = { key, code: space ? "Space" : "Enter", windowsVirtualKeyCode: space ? 32 : 13 };
+      await chrome.command("Input.dispatchKeyEvent", { type: "keyDown", ...detail, text: space ? " " : "\r" });
+      await chrome.command("Input.dispatchKeyEvent", { type: "keyUp", ...detail });
+    };
+    const initialFrame = await chrome.evaluate("state.sequence");
+    const cureUses = await chrome.evaluate("state.paladinPowers.curesLeft");
+    await chrome.evaluate('window.powerStatus = document.querySelector("#paladin-powers [role=status]"); document.querySelector("#paladin-cure").focus()');
+    await activate();
+    await chrome.until("first party member focused", 'document.activeElement === paladinTargets.firstElementChild && powerStatus.textContent === "Cure whom?"');
+    await chrome.evaluate('window.firstPowerTarget = document.activeElement; renderPaladinPowers(state)');
+    assert.equal(await chrome.evaluate("document.activeElement === firstPowerTarget"), true, "a frame leaves the target focused");
+    await chrome.key("e");
+    await chrome.key("down");
+    await chrome.key("escape");
+    await chrome.until("Escape restores Cure focus", 'document.activeElement === paladinCure && !paladinChoosing');
+    assert.equal(await chrome.evaluate("state.sequence"), initialFrame, "target selection and Escape never reach the game");
+
+    await chrome.evaluate("paladinHeal.focus()");
+    await activate(" ");
+    await chrome.until("Heal target keyboard focus", 'document.activeElement === paladinTargets.firstElementChild');
+    await chrome.evaluate("paladinCancel.focus()");
+    await activate();
+    assert.equal(await chrome.evaluate("document.activeElement === paladinHeal && !paladinChoosing"), true);
+    await activate();
+    // Observe actual POSTs to /key during the two activations of the same target.
+    await chrome.command("Network.enable");
+    const commands = [];
+    chrome.listeners.push(({ method, params }) => {
+      if (method === "Network.requestWillBeSent" && new URL(params.request.url).pathname === "/key") commands.push(params.request.postData);
+    });
+    await chrome.evaluate(`(() => {
+      const target = [...paladinTargets.children].find(b => b.textContent === "CAELUM");
+      target.focus();
+      target.click();
+      target.click();
+    })()`);
+    await chrome.until("the Heal's answer", 'powerStatus.textContent === "CAELUM feels better." && !paladinPending', 30);
+    assert.deepEqual(commands, [`:lay-on-hands ${await chrome.evaluate('state.paladinPowers.party.indexOf("CAELUM")')}`]);
+    assert.equal(await chrome.evaluate('powerStatus === document.querySelector("#paladin-powers [role=status]")'), true, "the result updates the same live region");
+    assert.equal(await chrome.evaluate("paladinHeal.disabled && document.activeElement === paladinCure"), true, "spent Heal returns focus to the available power");
+    assert.equal(await chrome.evaluate("state.paladinPowers.curesLeft"), cureUses, "a double Heal activation spends no Cure");
+
     await hear("healed", "CAELUM feels better.");
-    for (const [outcome, caption] of [["cured", "CAELUM is cured of disease."], ["healthy", "CAELUM is not diseased."]]) {
-      await chrome.evaluate(`[...document.querySelectorAll("#paladin-powers button")].find(b => b.textContent.startsWith("Cure")).click()`);
-      await chrome.evaluate(`[...document.querySelectorAll("#paladin-powers button")].find(b => b.textContent === "CAELUM").click()`);
-      await hear(outcome, caption);
+
+    await activate();
+    const targetIndex = await chrome.evaluate('state.paladinPowers.party.indexOf("CAELUM")');
+    for (let i = 0; i < targetIndex; i++) {
+      for (const type of ["keyDown", "keyUp"]) await chrome.command("Input.dispatchKeyEvent",
+        { type, key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
     }
+    assert.equal(await chrome.evaluate("document.activeElement.textContent"), "CAELUM");
+    await activate();
+    await chrome.until("the keyboard Cure result", 'powerStatus.textContent === "CAELUM is cured of disease." && !paladinPending');
+    assert.equal(commands.at(-1), `:cure-disease ${targetIndex}`);
+    assert.equal(commands.length, 2, "exactly one game command per use");
+    assert.equal(await chrome.evaluate("state.paladinPowers.curesLeft"), cureUses - 1);
+    await hear("cured", "CAELUM is cured of disease.");
+    await chrome.evaluate("paladinCure.click()");
+    await chrome.evaluate('[...paladinTargets.children].find(button => button.textContent === "CAELUM").click()');
+    await hear("healthy", "CAELUM is not diseased.");
   });
   process.exit(0);
 }
