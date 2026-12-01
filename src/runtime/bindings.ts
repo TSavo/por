@@ -53,6 +53,8 @@ export const segment = resolve({
 /** Offsets in the data segment. A pointer is an offset word followed by a segment word. */
 export const data = resolve({
   usingSpellItem: { "1.0": 0x6cb3, "1.3": 0x6dbf },
+  /** The treasure left after a fight or found: the first item's far pointer, items linked at +0x2a. */
+  treasureItems: { "1.0": 0x676e, "1.3": 0x6810 },
   /** The spell being cast (#399): set by castingSpell right before it calls the spell's effect, cleared after. */
   castSpell: { "1.0": 0x6779, "1.3": 0x681b },
   /** The spells' effect procedures, a far pointer each by spell id; castingSpell calls entry 0 to aim. */
@@ -476,6 +478,13 @@ export const code = resolve({
   /** A shop's Buy list: the stock at frame -0x13 (far), the highlighted row's index at frame -0x15 (#407). */
   shopBuy: { "1.0": { slice: 6, at: 0x34f, end: 0x460 }, "1.3": { slice: 6, at: 0x361, end: 0x474 } },
   inventorySelector: { "1.0": { slice: 19, at: 0xefb, end: 0x14ca }, "1.3": { slice: 19, at: 0xef8, end: 0x14d0 } },
+  /**
+   * Treasure's Take Items (#399): picks items from `data.treasureItems` until Exit; each one Take gives
+   * to the actor (slice 6 0239 in 1.3) leaves the treasure list. Its list selector is the near
+   * procedure `takeItemsSelector`.
+   */
+  takeTreasureItems: { "1.0": { slice: 5, at: 0xbca }, "1.3": { slice: 5, at: 0xc06 } },
+  takeItemsSelector: { "1.0": { slice: 5, at: 0xade }, "1.3": { slice: 5, at: 0xb14 } },
   /** A computer-run combatant's turn (monsters, and party members on Quick): (combatant far). */
   combatAiTurn: { "1.0": { slice: 9, at: 0xf }, "1.3": { slice: 9, at: 0xf } },
   /**

@@ -28,8 +28,13 @@ import { weaponCharacterKey } from "./weapon-sets.js";
  * release) calls the spell's own effect, after its target was chosen: a spell from the caster's
  * memory, not a wand's or scroll's (the routine's item flag), once per cast however many it affects.
  * A cast given up at the aim, or refused, calls no effect and is not counted.
+ *
+ * Items looted: treasure items a character took with the treasure menu's Take Items (slice 5 0c06),
+ * counted as the items that left the treasure list while that character was the one taking. A Take the
+ * game refuses (too heavy, too many items) leaves the item and counts nothing. Money is not counted:
+ * coins of five kinds, pooled and shared, have no single total the game keeps.
  */
-export interface CharacterRecord { kills: number; dealt: number; taken: number; healed: number; mended: number; cast: number }
+export interface CharacterRecord { kills: number; dealt: number; taken: number; healed: number; mended: number; cast: number; looted: number }
 export type StatisticsData = { [character: string]: CharacterRecord };
 
 /** The Rest's natural healing calls the heal routine from slice 20 (1.3 08ab). */
@@ -46,9 +51,9 @@ export class CharacterStatistics {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
     for (const [key, value] of Object.entries(raw)) {
       if (!isCharacterKey(key) || !value || typeof value !== "object") continue;
-      const { kills, dealt, taken, healed, mended, cast } = value as { [field: string]: unknown };
+      const { kills, dealt, taken, healed, mended, cast, looted } = value as { [field: string]: unknown };
       const count = (n: unknown) => Number.isSafeInteger(n) && (n as number) >= 0 ? n as number : 0;
-      this.counts[key] = { kills: count(kills), dealt: count(dealt), taken: count(taken), healed: count(healed), mended: count(mended), cast: count(cast) };
+      this.counts[key] = { kills: count(kills), dealt: count(dealt), taken: count(taken), healed: count(healed), mended: count(mended), cast: count(cast), looted: count(looted) };
     }
   }
   of(m: Cpu, who: Character): CharacterRecord {
@@ -87,6 +92,12 @@ export class CharacterStatistics {
     this.add(m, caster, "cast", 1);
     if (process.env.POR_TRACE_STATISTICS === "1") console.error(`POR_STATISTICS ${JSON.stringify({ caster: nameOf(m, caster), spell })}`);
   }
+  /** Take Items ended with `items` fewer treasure items, all given to `taker`. */
+  tookLoot(m: Cpu, taker: Character, items: number): void {
+    if (items <= 0 || m.read8(taker.segment, (taker.offset + team) & 0xffff) !== 0) return;
+    this.add(m, taker, "looted", items);
+    if (process.env.POR_TRACE_STATISTICS === "1") console.error(`POR_STATISTICS ${JSON.stringify({ looter: nameOf(m, taker), items })}`);
+  }
   private add(m: Cpu, who: Character, field: keyof CharacterRecord, amount: number) {
     const key = weaponCharacterKey(m, who);
     const record = (this.counts[key] ??= blank());
@@ -94,7 +105,7 @@ export class CharacterStatistics {
   }
 }
 
-const blank = (): CharacterRecord => ({ kills: 0, dealt: 0, taken: 0, healed: 0, mended: 0, cast: 0 });
+const blank = (): CharacterRecord => ({ kills: 0, dealt: 0, taken: 0, healed: 0, mended: 0, cast: 0, looted: 0 });
 
 function nameOf(m: Cpu, who: Character): string {
   return Array.from({ length: Math.min(15, m.read8(who.segment, who.offset)) },
@@ -170,4 +181,30 @@ export function installCharacterStatistics(cpu: Cpu): void {
       if (before) farCallObservers.set(m, before); else farCallObservers.delete(m);
     }
   });
+  // Take Items is reached by near calls inside its slice, so it is wrapped in the slice's own table,
+  // which outlives this CPU: the wrapper counts for the CPU installed last.
+  lootCpu = cpu;
+  const take = code.takeTreasureItems as Where & { slice: number };
+  const slice = loadedSlices.find(({ index }) => index === take.slice);
+  const takeItems = slice?.procs.get(take.at);
+  if (slice && takeItems && !(takeItems as { statistics?: boolean }).statistics) {
+    slice.procs.set(take.at, marked((m: Cpu) => {
+      if (m !== lootCpu || paused) return takeItems(m);
+      const taker = { offset: m.read16(segment.data, data.actor), segment: m.read16(segment.data, data.actor + 2) };
+      const before = treasureCount(m);
+      takeItems(m);
+      if (taker.segment) characterStatistics(m).tookLoot(m, taker, before - treasureCount(m));
+    }));
+  }
+}
+
+let lootCpu: Cpu | undefined;
+
+function treasureCount(m: Cpu): number {
+  let count = 0, offset = m.read16(segment.data, data.treasureItems), seg = m.read16(segment.data, data.treasureItems + 2);
+  while ((offset || seg) && count < 255) {
+    count++;
+    [offset, seg] = [m.read16(seg, (offset + 0x2a) & 0xffff), m.read16(seg, (offset + 0x2c) & 0xffff)];
+  }
+  return count;
 }

@@ -46,7 +46,15 @@ with its own definition.
 - Not counted: a cast given up at the aim, a refused cast, an enemy's spell. The unit check runs the
   native routine with stand-ins for the aim and the effect, on both versions.
 
+## Items looted (2026-12-01)
+- Treasure's Take Items is slice 5 0c06 (0bca in 1.0). It loops on its list selector (near 0b14 /
+  0ade); for Take it calls the give routine (slice 6 0239 in 1.3: the actor gets a copy, unless too
+  heavy or too many items), then unlinks the item from `data.treasureItems` (ds:0x6810 / 0x676e) and
+  frees it. The wrapper counts the items that left the list for the actor. It is a near-call target,
+  so it is wrapped in the slice's own table (shared by every CPU; it counts for the one installed last).
+- Money is not counted: five coin kinds, pooled and shared, with no total the game keeps.
+- Unit check: the native Take Items with a stand-in selector (Take, then Exit) on both versions.
+
 ## Next steps
 - Roster import/export (spell plans' roster handling) so a character's record follows it between parties.
-- Loot. Needs its native hook and a definition.
 - A replay with a real kill in Chrome (this route's other fights are developer wins).

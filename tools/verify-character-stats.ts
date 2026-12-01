@@ -46,8 +46,8 @@ const name = (who: Character) => Buffer.from(cpu.mem.subarray(cpu.linear(who.seg
 fight(20);
 turn(aelar); hit(boar, 5);
 turn(brennan); hit(boar, 30);
-const record = (fields: Partial<Record<"kills" | "dealt" | "taken" | "healed" | "mended" | "cast", number>>) =>
-  ({ kills: 0, dealt: 0, taken: 0, healed: 0, mended: 0, cast: 0, ...fields });
+const record = (fields: Partial<Record<"kills" | "dealt" | "taken" | "healed" | "mended" | "cast" | "looted", number>>) =>
+  ({ kills: 0, dealt: 0, taken: 0, healed: 0, mended: 0, cast: 0, looted: 0, ...fields });
 assert.deepEqual(stats.of(cpu, aelar), record({ dealt: 5 }));
 assert.deepEqual(stats.of(cpu, brennan), record({ kills: 1, dealt: 30 }), "the blow counts as the game reports it, and the blow that downs it is the kill");
 assert.notEqual(cpu.read8(boar.segment, 0x10c), 0, "the native routine still put the target down");
@@ -111,6 +111,57 @@ aimed = true; cpu.write8(segment.data, data.usingSpellItem, 1); cast(aelar); cpu
 assert.equal(effects.length, 2); assert.equal(stats.of(cpu, aelar).cast, 0, "a wand's or scroll's spell is not the caster's");
 [0, spell].forEach((id, index) => { cpu.write16(segment.data, data.spellEffects + id * 4, savedTable[index]![0]!); cpu.write16(segment.data, data.spellEffects + id * 4 + 2, savedTable[index]![1]!); });
 
+// Items looted: the native Take Items, with a stand-in for its list selector (Take on the first item,
+// then Exit), so the game's own give and unlink run. Treasure items come from the game's own GetMem.
+function getMem(size: number): Character {
+  const sp = cpu.sp, result = { segment: 0x9300, offset: 0x1ff0 };
+  if (version !== "1.3") { cpu.push(result.segment); cpu.push(result.offset); }
+  cpu.push(size);
+  cpu.push(cpu.cs);
+  cpu.push(cpu.ip);
+  if (version === "1.3") farCall(cpu, 0xaf8, 0x23f);
+  else farCall(cpu, 0x5bb, 0x329);
+  assert.equal(cpu.sp, sp);
+  return version === "1.3" ? { segment: cpu.dx, offset: cpu.ax }
+    : { segment: cpu.read16(result.segment, result.offset + 2), offset: cpu.read16(result.segment, result.offset) };
+}
+const template = Buffer.from(fixture.party["SAVE\\CHRDATH1.ITM"], "base64").subarray(0, 63);
+const treasure = [getMem(63), getMem(63)];
+treasure.forEach((item, index) => {
+  cpu.mem.set(template, cpu.linear(item.segment, item.offset));
+  const next = treasure[index + 1];
+  cpu.write16(item.segment, item.offset + 0x2a, next?.offset ?? 0);
+  cpu.write16(item.segment, item.offset + 0x2c, next?.segment ?? 0);
+});
+cpu.write16(segment.data, data.treasureItems, treasure[0]!.offset);
+cpu.write16(segment.data, data.treasureItems + 2, treasure[0]!.segment);
+set(aelar, 0x10e, 0); cpu.write16(aelar.segment, 0xc8, 0); cpu.write16(aelar.segment, 0xca, 0); cpu.write8(aelar.segment, 0xc7, 0);
+const selectorSlice = loadedSlices.find(({ index }) => index === (code.takeItemsSelector as { slice: number }).slice)!;
+const selector = selectorSlice.procs.get(code.takeItemsSelector.at)!;
+let picks = 0;
+selectorSlice.procs.set(code.takeItemsSelector.at, (m) => {
+  // (key var, selected var, list var, row var), each a far pointer, as Take Items pushes them.
+  const key = { offset: m.read16(m.ss, m.sp + 0x10), segment: m.read16(m.ss, m.sp + 0x12) };
+  const selected = { offset: m.read16(m.ss, m.sp + 0xc), segment: m.read16(m.ss, m.sp + 0xe) };
+  const take = picks++ === 0;
+  m.write8(key.segment, key.offset, take ? 0x54 : 0x45);
+  if (take) {
+    m.write16(selected.segment, selected.offset, m.read16(segment.data, data.treasureItems));
+    m.write16(selected.segment, selected.offset + 2, m.read16(segment.data, data.treasureItems + 2));
+  }
+  m.retf(0x10);
+});
+try {
+  cpu.write8(segment.data, data.gameState, 0);
+  turn(aelar);
+  callOriginal(cpu, code.takeTreasureItems, []);
+} finally {
+  selectorSlice.procs.set(code.takeItemsSelector.at, selector);
+}
+assert.equal(cpu.read16(segment.data, data.treasureItems), treasure[1]!.offset, "the game's Take moved the first item off the treasure");
+assert.notEqual(cpu.read16(aelar.segment, 0xca), 0, "and gave it to the taker");
+assert.equal(stats.of(cpu, aelar).looted, 1, "one item looted");
+
 // A developer's win is not counted.
 const before = stats.snapshot();
 withoutStatistics(() => { cpu.write8(segment.data, data.gameState, 5); fight(20); turn(aelar); hit(boar, 255); });
@@ -124,4 +175,4 @@ stats.restore(JSON.parse(JSON.stringify(saved)));
 assert.deepEqual(stats.of(cpu, brennan), record({ kills: 1, dealt: 33, taken: 1, healed: 4, cast: 1 }));
 stats.restore({ bogus: { kills: 5 }, [JSON.stringify([name(aelar), 0, 0])]: { kills: -1, dealt: "x", taken: 2 } });
 assert.equal(Object.keys(stats.snapshot()).length, 1, "only character keys are kept");
-console.log(`Character statistics in ${version}: kills, damage, healing and spells cast counted once per native call.`);
+console.log(`Character statistics in ${version}: kills, damage, healing, spells cast and items looted counted once per native call.`);
