@@ -51,7 +51,7 @@ Save/Load prompts in the game font; a row only presses that slot's letter at the
 
 - Autosaves at proven safe boundaries;
   managed slots beyond A-J. Electron File menu uses the same prompts, so it gets the list too
-  (not yet checked packaged).
+  (File > Load Game checked packaged, 2026-12-01).
 
 ## Stage 3 plan: autosave snapshots (2026-12-01)
 - First prove a snapshot equals a native save. `tools/save-snapshot.ts` runs the game's own Save

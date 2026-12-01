@@ -25,9 +25,9 @@ Passed:
 - Settings: Autosave No until chosen, then Yes (settings-autosave.png);
 - the map's Picture command downloads a PNG of the Local map (map-new-phlan-discovered-map.png, the file
   the app saved);
-- loading A at the inn and walking into the Slums keeps an autosave in the app's own save store; after a
-  restart (the Slums' encounters vary on the desktop's real clock) the game's Load prompt lists it on A's
-  row (save-list-autosave.png).
+- loading A at the inn and walking into the Slums keeps an autosave in the app's own save store; File >
+  Load Game (what the app's menu runs) asks before leaving the game, restarts, and the game's Load prompt
+  lists the autosave on A's row (save-list-autosave.png).
 
 Downloads are saved straight to a folder (CDP Browser.setDownloadBehavior); a player sees Electron's
 save dialog instead, which is not driven here. The page reload stands in for a full app restart.
