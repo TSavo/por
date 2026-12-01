@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { openChrome, gamePage } from "./chrome-check.mjs";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 const binary = process.env.POR_PACKAGED_APP;
@@ -40,6 +40,9 @@ try {
     '({url:location.href,version:document.querySelector("#build-version").textContent,isolated:crossOriginIsolated})',
   );
   console.log("PAGE", report.page);
+  const css = await chrome.evaluate('fetch("/enhanced-controls.css").then(async response=>({status:response.status,type:response.headers.get("content-type"),body:await response.text(),attached:[...document.styleSheets].some(sheet=>sheet.href===location.origin+"/enhanced-controls.css")}))');
+  assert.equal(css.status,200);assert.equal(css.type,"text/css; charset=utf-8");assert.equal(css.body,readFileSync("tools/enhanced-controls.css","utf8"));assert.equal(css.attached,true);
+  report.css={status:css.status,mime:css.type,bytes:Buffer.byteLength(css.body),attached:css.attached};
   await chrome.evaluate("window.porShell.settings()");
   await chrome.command("Page.setInterceptFileChooserDialog", { enabled: true });
   await chrome.command("Runtime.evaluate", {
@@ -139,8 +142,25 @@ try {
   await chrome.evaluate(
     'if(!spellPreparationPanel.open)document.querySelector("#spell-preparation summary").click()',
   );
+  await chrome.until("plan layout and More cue",'spellPreparationPanel.open && document.querySelector("#spell-plan-content").clientHeight > 0');
+  report.planLayout=await chrome.evaluate('({more:!document.querySelector("#spell-plan-more").hidden,scroll:document.querySelector("#spell-plan-content").scrollHeight,viewport:document.querySelector("#spell-plan-content").clientHeight,footer:document.querySelector("#spell-plan-close").getBoundingClientRect().bottom,screen:screen.getBoundingClientRect().bottom})');
   await chrome.screenshot(join(output, "spell-plan.png"));
-  console.log("REMEMBERED", await chrome.evaluate("state.spellPreparation"));
+  await chrome.evaluate('const c=document.querySelector("#spell-plan-content");c.scrollTop=c.scrollHeight;updateSpellPlanOverflow()');
+  assert.equal(await chrome.evaluate('document.querySelector("#spell-plan-more").hidden'),true);
+  await chrome.screenshot(join(output,"spell-plan-bottom.png"));
+  await chrome.evaluate('document.querySelector("#spell-plan-content").scrollTop=0;updateSpellPlanOverflow()');
+  report.plan = await chrome.evaluate("state.spellPreparation");
+  console.log("REMEMBERED", report.plan);
+  await chrome.evaluate('document.querySelector("#spell-plan-close").click()');
+  await chrome.evaluate("screen.focus()"); await page.press("m");
+  await chrome.until("native selected spell information",'state.spellInformation && !spellInfoToggle.hidden');
+  const inspectSequence = await chrome.evaluate("state.sequence");
+  await chrome.evaluate("spellInfoToggle.click()");
+  await chrome.screenshot(join(output,"spell-info.png"));
+  assert.equal(await chrome.evaluate("state.sequence"),inspectSequence,"Info does not advance native input");
+  report.spellInformation=await chrome.evaluate("state.spellInformation");
+  await chrome.evaluate("spellInfoClose.click()");
+  await page.press("e");
   await page.press("e");
   await chrome.evaluate("window.porShell.saveGame()");
   await chrome.until(
@@ -191,7 +211,7 @@ try {
   );
   await page.press("e");
   await page.press("e");
-  await page.press("m");
+  await chrome.evaluate("screen.focus()"); await page.press("m");
   await chrome.until(
     "remembered spell plan after restart",
     "state.spellPreparation && state.spellPreparation.spells.some(spell=>spell.usual>0)",
@@ -208,7 +228,6 @@ try {
   await chrome.screenshot(join(output, "bestiary.png"));
   await chrome.evaluate("window.porShell.journal()");
   await page.settle();
-  const { readFileSync } = await import("node:fs");
   const route = readFileSync(
     "qa/fixtures/visit-training-hall/commands.jsonl",
     "utf8",
