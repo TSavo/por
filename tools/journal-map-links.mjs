@@ -43,11 +43,14 @@ export const sameMap = (a, b) => Boolean(a && b) && a.area === b.area && (a.mapI
 /**
  * Where each council commission is done (#397: area clues): the areas whose own script marks the
  * commission's objective (docs/design/phlan-restoration-flags.txt, both releases). The packet's is the
- * outpost it goes to. The journal offers Region only for those of them the party has discovered.
+ * outpost it goes to; the river's is Yarash's island as well as the pyramid's lower level, which the
+ * Region map does not draw. The journal offers Region only for those of them the party has discovered.
  */
 export const commissionPlaces = {
-  slums: [20], sokal: [21], rescue: [1], auction: [18], graveyard: [10], kovel: [14], river: [23],
+  slums: [20], sokal: [21], rescue: [1], auction: [18], graveyard: [10], kovel: [14], river: [22, 23],
   zhentil: [28], lizardmen: [16], kobolds: [13], nomads: [17], gate: [9], castle: [3, 4, 5, 6, 7], bane: [24],
+  // Errands the journal also files as commissions, at the places their own words name.
+  records: [15], textile: [2], ohlo: [20], bottle: [13], "bottle-vampire": [10],
 };
 
 /** A commission lead's places that the Region map shows: discovered, and drawn there. */

@@ -161,12 +161,13 @@ try {
   log(`ok   Atlas shows ${plateOf(otherArea).title}, the plate of the lead's place`);
 
   // Region on a council commission whose place the party has discovered: the Slums (20) and Sokal Keep
-  // (21) here; the auction's Podal Plaza is not discovered, so its lead has none.
+  // (21) here; the auction's Podal Plaza and Cadorna's textile house are not, so their leads have none.
   await chrome.evaluate(`document.querySelector("#close-map").click()`);
   await chrome.until("the map closed", "automap.hidden", 5);
   await openJournal(page);
   const regionButtons = JSON.parse(await chrome.evaluate(`JSON.stringify([...document.querySelectorAll("#leads .lead-region")].map((b) => b.dataset.regionLeadId))`));
-  assert.deepEqual(regionButtons.sort(), ["commission-slums", "commission-sokal"], "Region on the commissions whose places are discovered");
+  assert.deepEqual(regionButtons.sort(), ["commission-ohlo", "commission-slums", "commission-sokal"],
+    "Region on the commissions whose places are discovered (Ohlo's potion is fetched in the Slums)");
   await chrome.evaluate(`document.querySelector('#leads .lead-region[data-region-lead-id="commission-sokal"]').click()`);
   await chrome.until("the Region map", `journal.hidden && !automap.hidden && mapMode === "region"`, 20);
   const focused = JSON.parse(await chrome.evaluate(`JSON.stringify([...automapSvg.querySelectorAll("rect.region-area.focus")].length)`));
