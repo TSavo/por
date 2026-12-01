@@ -335,6 +335,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let snapshotSave: ((letter: string) => void) | undefined;
   /** Called at each safe exploring prompt while autosaves are on (#402 stage 3). */
   let autosaveHere: (() => void) | undefined;
+  /** Called once when a fight starts while autosaves are on (#402 stage 3). */
+  let autosaveFight: (() => void) | undefined;
+  let wasFighting = false;
   let spellPreparation: SpellPreparationView | undefined;
   let partyRefusal: string | undefined;
   let powersMessage: string | undefined;
@@ -1457,6 +1460,12 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       if (awaitsKey && autosaveOn && toldPresentation === "enhanced" &&
           (menu === "AREACASTVIEWENCAMPSEARCHLOOK" || menu === "CASTVIEWENCAMPSEARCHLOOK") &&
           cpu.read8(unit.data, data.gameState) !== 5) autosaveHere?.();
+      // And once as a fight starts, from the last of those prompts.
+      if (awaitsKey) {
+        const fighting = cpu.read8(unit.data, data.gameState) === 5;
+        if (fighting && !wasFighting && autosaveOn && toldPresentation === "enhanced") autosaveFight?.();
+        wasFighting = fighting;
+      }
       sortOffered = awaitsKey && toldPresentation === "enhanced" && menu.startsWith("VIEW:") &&
         cpu.read8(unit.data, data.gameState) !== 5 && canSortViewed(cpu);
       weaponState = weaponControls(cpu, menu);
@@ -2183,7 +2192,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       };
     },
     setSaveSnapshot: (take: (letter: string) => void) => { snapshotSave = take; },
-    setAutosave: (here: () => void) => { autosaveHere = here; },
+    setAutosave: (here: () => void, fight: () => void) => { autosaveHere = here; autosaveFight = fight; },
     setSaveCopies: (copies: { copy(letter: string): boolean; restoreCopy(letter: string, index: number): boolean; forgetCopy(letter: string, index: number): boolean }) => {
       copySaves = (command) => {
         const [verb, letter, index] = command.slice(1).split(" ");

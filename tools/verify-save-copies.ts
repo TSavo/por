@@ -74,6 +74,9 @@ try {
   while (copiesOfF().some((copy) => copy.auto)) saves.forgetCopy("F", copiesOfF().findIndex((copy) => copy.auto));
   for (let count = copiesOfF().length; count < copiesPerSlot; count++) assert.equal(saves.copy("F"), true);
   assert.equal(auto(5), false, "five copies of the player's own and no autosave: nothing is dropped");
+  saves.forgetCopy("F", 0);
+  assert.equal(saves.autosave("SAVGAMF.DAT", Uint8Array.of(6), [], undefined, [], undefined, undefined, { area: 6 }, true), true);
+  assert.deepEqual(copiesOfF().at(-1)?.fight, true, "an autosave made before a fight says so");
   console.log("Verified autosaves: two kept per slot, the slot's save and the player's copies untouched, Restore as a save.");
 } finally {
   rmSync(directory, { recursive: true, force: true });
