@@ -28,6 +28,16 @@
   Then `tools/web/check-move-preview.mjs` in Chrome: the tinted squares and the line at Move, a step
   onto a previewed square. Screenshots in docs/screenshots/move-preview.
 
+## Walking to a selected square (2026-12-01)
+- The preview also gives `via`, the square each cell's cheapest route steps from. Selecting a tinted
+  square (mouse) makes the page send one direction key per step of that route, the same keys a
+  player presses (up, pageup, right, pagedown, down, end, left, home for directions 0-7).
+- Before each step the page checks it is on the route's square and that the rest of the route is
+  still in the game's current preview; after it, that the game put the combatant on the next square.
+  Anything else (an attack, a free attack that ends the Move, a prompt, the turn's end), Escape or
+  F10 stops the walk. Free attacks happen exactly as they would for the same keys pressed by hand.
+- The Chrome check selects a square three steps away and sees one native key per step.
+
 ## Next steps
-- Destination execution: select a square, then submit single native steps along the cheapest path,
-  re-evaluating after each and stopping on attacks, prompts or changed occupancy.
+- Prefer routes that leave no enemy's reach when one of equal cost exists (free attacks).
+- Keyboard selection of a destination.

@@ -1,8 +1,8 @@
 // node tools/web/check-move-preview.mjs [--shots DIR]   (npm run verify:move-preview)
 //
 // Combat movement preview (#408) in headless Chrome, from the spell-aim fixture's fight: at a party
-// member's Move the battlefield shows the reachable squares and the line under it; a step the game takes
-// lands on one of them, and leaving Move takes the squares away.
+// member's Move the battlefield shows the reachable squares and the line under it; selecting a square three
+// steps away walks there with one native step key per square of the previewed route.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
@@ -47,21 +47,30 @@ try {
   await chrome.until("the reachable squares", "Boolean(state.movePreview) && !spellPreviewCanvas.hidden && !spellInformationPanel.hidden", 20);
   const preview = JSON.parse(await chrome.evaluate("JSON.stringify(state.movePreview)"));
   assert.ok(preview.cells.length > 0);
-  assert.match(await chrome.evaluate("spellSummary.textContent"), /^Reachable this turn: \d+ squares · Leaving an enemy still draws its free attack$/);
+  assert.match(await chrome.evaluate("spellSummary.textContent"), /^Reachable this turn: \d+ squares · Select one to walk there step by step · Leaving an enemy still draws its free attack$/);
   console.log(`ok   Move shows ${preview.cells.length} reachable squares with ${preview.moves} half-moves`);
   if (shots) await chrome.screenshot(join(shots, "combat-move-reachable.png"));
-  const reachable = new Set(preview.cells.map(([x, y]) => `${x},${y}`));
-  for (const key of ["right", "left", "up", "down"]) {
-    await page.press(key);
-    const after = JSON.parse(await chrome.evaluate("JSON.stringify(state.movePreview ?? null)"));
-    if (after && (after.from[0] !== preview.from[0] || after.from[1] !== preview.from[1])) {
-      assert.ok(reachable.has(`${after.from[0]},${after.from[1]}`), "the step landed on a previewed square");
-      console.log(`ok   the step to ${after.from} was previewed`);
-      if (shots) await chrome.screenshot(join(shots, "combat-move-after-step.png"));
-      break;
-    }
-    if (!after) break;
-  }
+  // Select a square three or more steps away inside the battlefield: the page walks there one native step
+  // at a time, each step landing on the next square of the previewed route.
+  const inView = ([x, y]) => x >= preview.viewportOrigin[0] && y >= preview.viewportOrigin[1] && x < preview.viewportOrigin[0] + 7 && y < preview.viewportOrigin[1] + 7;
+  const via = new Map(preview.cells.map(([x, y], index) => [`${x},${y}`, preview.via[index]]));
+  const routeOf = (square) => { const route = [square]; while (`${route[0]}` !== `${preview.from}`) route.unshift(via.get(`${route[0]}`)); return route; };
+  const target = preview.cells.filter(inView).map((square) => ({ square, route: routeOf(square) }))
+    .filter(({ route }) => route.length >= 4).sort((a, b) => a.route.length - b.route.length)[0];
+  assert.ok(target, "a square three steps away is in view");
+  const steps = output.match(/^POR_KEY .*$/gm)?.length ?? 0;
+  await chrome.evaluate(`(() => {
+    const canvas = document.querySelector("#spell-preview-cells"), box = canvas.getBoundingClientRect();
+    const column = ${target.square[0] - preview.viewportOrigin[0]} + .5, row = ${target.square[1] - preview.viewportOrigin[1]} + .5;
+    canvas.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: box.left + column * 24 / 176 * box.width, clientY: box.top + row * 24 / 176 * box.height }));
+  })()`);
+  await chrome.until("the walk to the square", `!walking && \`\${state.movePreview?.from}\` === "${target.square}" || !walking && !state.movePreview`, 60);
+  const keys = (output.match(/^POR_KEY .*$/gm) ?? []).slice(steps);
+  assert.equal(keys.length, target.route.length - 1, `one key per step: ${keys.join(" ")}`);
+  const after = JSON.parse(await chrome.evaluate("JSON.stringify(state.movePreview ?? null)"));
+  if (after) assert.deepEqual(after.from, target.square, "the walk ends on the selected square");
+  console.log(`ok   selecting ${target.square} walked ${keys.length} native steps along the previewed route`);
+  if (shots) await chrome.screenshot(join(shots, "combat-move-after-walk.png"));
 } catch (error) {
   console.log(output.split("\n").filter((line) => /POR_KEY|rror/.test(line)).slice(-20).join("\n"));
   throw error;

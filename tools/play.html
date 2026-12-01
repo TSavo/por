@@ -30,6 +30,8 @@
     #spell-preparation button { padding: .15rem .4rem; }
     #weapon-controls:not([hidden]) { position:absolute; z-index:2; bottom:8%; right:.5rem; display:flex; flex-wrap:wrap; gap:.25rem; max-width:70%; }
     #spell-preview-cells { position:absolute; left:2.5%; top:4%; width:55%; height:88%; pointer-events:none; z-index:2; }
+    /* At combat Move (#408) a reachable square can be selected to walk there. */
+    #spell-preview-cells.move-destinations { pointer-events:auto; cursor:pointer; }
     #spell-information { padding: .6rem; background: #141414; }
     #spell-information p { margin: .35rem 0; }
     #paladin-powers:not([hidden]) {
