@@ -12,5 +12,10 @@
 - R2 done 2026-12-01: a turned-in commission's journal lead quotes the clerk's own report line
   (`clerkWords` in src/runtime/commission-journal.ts, from the report routines of ECL3 block 8) instead
   of "The council acknowledged the result." Screenshots of R1 in docs/screenshots/reclaimed-places.
-- Next: R3 to R6 wait for art; R6 (restored
-  temple) needs an owner decision.
+- Art list (2026-12-01, Sir: "you need to build the art list for the art agent"): five requests in
+  qa/art-requests.json, listed at the top of docs/ART-WORKLIST.md: the river before and after (R3,
+  scene illustrations on the game's own river text, area 0 a113 / a129), Atlas plate variants for the
+  Slums cleared (R4), New Phlan liberated (R5) and the temple restored to Ilmater (R6). Dirten's farewell
+  already has art (bane-dirten-farewell.png); R6 adds no words beyond his original line.
+- Next: when the art lands, show the river pictures on those two texts, and pick each plate variant
+  once its commission is 255 (the same reader as R1). Until then nothing changes in the game.
