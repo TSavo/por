@@ -29,7 +29,7 @@
     "verify:shop-equipment": "node tools/web/check-shop-equipment.mjs",
     "verify:character-record": "node --import tsx tools/verify-character-stats.ts && node tools/verify-record-roster.mjs && node tools/web/check-character-record.mjs",
     "verify:quick-bandage": "node tools/verify-quick-bandage.mjs",
-    "verify:packaged": "node tools/web/check-packaged-features.mjs && node tools/web/check-packaged-combat.mjs && node tools/web/check-packaged-map-items.mjs",
+    "verify:packaged": "node tools/web/check-packaged-features.mjs && node tools/web/check-packaged-combat.mjs && node tools/web/check-packaged-map-items.mjs && node tools/web/check-packaged-shop-saves.mjs",
     "verify:ai-routing": "tsx tools/verify-ai-routing.ts && node tools/web/check-ai-routing-fight.mjs",
     "verify:save-snapshot": "node tools/verify-save-snapshot.mjs",
     "verify:autosave": "node tools/verify-autosave.mjs && node tools/web/check-autosave.mjs",
