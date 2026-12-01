@@ -1,7 +1,7 @@
 # Item sort (#406, second part)
 
 ## What it does
-- Enhanced View sheet, out of battle: a Sort command (S) beside Record when the viewed character's
+- Enhanced View sheet, out of battle: a sOrt command (O, since S is the game's Spells) beside Record, styled as the game's commands, when the viewed character's
   items are not already in the sorted order. It relinks the native item list (`tools/item-sort.ts`):
   readied first, then by the kind table's category (`data.itemKinds` byte 0): weapons (0),
   ammunition (10), shields (1), armor (2), then other categories by number. Stable within a group.

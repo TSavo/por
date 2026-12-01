@@ -367,6 +367,13 @@
   font: 700 clamp(10px, 1.65cqw, 24px) / 1.4 "Game Web Font", ui-monospace, monospace;
 }
 [data-presentation="enhanced"] #record-command::first-letter { color: var(--control-paper); }
+/* Sort (#406): "sOrt" beside Record, its key the O as the game marks one inside a word (daYs). */
+[data-presentation="enhanced"] #sort-command:not([hidden]) {
+  top: 52.5%; left: 80%; padding: 0 .1em; min-height: 0; border: 0; border-radius: 0;
+  color: var(--control-green); background: transparent;
+  font: 700 clamp(10px, 1.65cqw, 24px) / 1.4 "Game Web Font", ui-monospace, monospace;
+}
+[data-presentation="enhanced"] #sort-command .command-key { color: var(--control-paper); }
 [data-presentation="enhanced"] #character-record { background: var(--control-dark); color: var(--control-green); }
 [data-presentation="enhanced"] #character-record .command-label { color: var(--control-paper); }
 [data-presentation="enhanced"] #record-exit { padding: 0 .2em; min-height: 0; border: 0; background: transparent; color: var(--control-green); font: inherit; }
