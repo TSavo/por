@@ -1374,6 +1374,18 @@ playArea.addEventListener("mousemove", (event) => {
   Object.assign(mouseWord.style, { left: `${word.start * 2.5}%`, width: `${(word.end - word.start) * 2.5}%` });
 });
 playArea.addEventListener("mouseleave", () => { mouseWord.hidden = true; });
+// A gamepad (#515), Enhanced: its buttons press the keys the page already takes (tools/gamepad.mjs).
+const padCodes = { ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", Enter: "Enter", Escape: "Escape", Home: "Home", End: "End" };
+void import("/gamepad.mjs").then(({ startGamepad }) => startGamepad({
+  enabled: () => enhanced && document.visibilityState === "visible",
+  press: (key) => {
+    if (key === "Start") { toggleSettings(); return; }
+    const target = document.activeElement instanceof HTMLElement ? document.activeElement : document.body;
+    // A focused command button (a panel's Exit, Yes, No) takes A as its own click, as Enter does.
+    if (key === "Enter" && target instanceof HTMLButtonElement) { target.click(); return; }
+    target.dispatchEvent(new KeyboardEvent("keydown", { key, code: padCodes[key], bubbles: true, cancelable: true }));
+  },
+}));
 // Sort (#406): the viewed character's items, readied first and then by kind, for the game's Items list.
 const sortCommand = document.querySelector("#sort-command");
 const sortViewedItems = () => {
