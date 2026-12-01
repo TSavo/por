@@ -40,6 +40,46 @@
       "what": "Count every frame, over every recorded walk and replay, where Enhanced falls back to the original's picture (classicPortrait, the frame's own pixels, any Classic fallback): from game/ each one is a blank view. Show fallbacks / distinct keys as art to draw, red while any is left. Issue #142; #140 and #141 are the first two.",
       "asked": "The owner, 2026-11-22: \"what else are we still missing?\" (found by the off-route walks of #130)",
       "done": "a8cb2ebb verifies 33 of 33 recorded walks and two narration captures with zero Enhanced fallbacks over 4,304 Chrome views. The artwork worklist has no confirmed missing cells or picture frames."
+    },
+    {
+      "id": "restoration-river-barren",
+      "key": "scene-illustration:area:0:ecl:a113:cue:river-barren",
+      "file": "upgrades/new-phlan-river-barren.png (new)",
+      "what": "The Stojanow River seen from New Phlan's river walk while it is still poisoned (R3, before): a 352 by 352 PNG in the style of the existing scene illustrations (for example upgrades/stojonow-river-council-turnin.png): VGA-era painted look, the same palette and framing. Grey-green, scummy water, dead reeds, a broken pier, no boats, the far bank bare. It shows with the game's own words \"YOU WALK NEAR THE POISONOUS BARREN RIVER.\" (ECL3 block 0, a113). Add \"scene-illustration:area:0:ecl:a113:cue:river-barren\": \"new-phlan-river-barren.png\" to \"assets\" in upgrades/manifest.json.",
+      "asked": "The owner, 2026-12-01: \"As for the art, you need to build the art list for the art agent.\" (#401, restoring Phlan: docs/design/phlan-restoration.md, rows R3 to R6)",
+      "done": null
+    },
+    {
+      "id": "restoration-river-clean",
+      "key": "scene-illustration:area:0:ecl:a129:cue:river-clean",
+      "file": "upgrades/new-phlan-river-clean.png (new)",
+      "what": "The same view after Yarash is defeated and the river is clean (R3, after): a 352 by 352 PNG in the style of the existing scene illustrations (for example upgrades/stojonow-river-council-turnin.png): VGA-era painted look, the same palette and framing. Draw it from the same viewpoint and composition as new-phlan-river-barren.png so the two read as before and after: clear blue water, green banks, the pier mended, a small boat or two. It shows with the game's own words \"YOU WALK NEAR THE BEAUTIFUL STOJANOW RIVER.\" (a129, once ECL global 0x4ab3 is 245 or more, the original's own test). Add \"scene-illustration:area:0:ecl:a129:cue:river-clean\": \"new-phlan-river-clean.png\" to \"assets\" in upgrades/manifest.json.",
+      "asked": "The owner, 2026-12-01: \"As for the art, you need to build the art list for the art agent.\" (#401, restoring Phlan: docs/design/phlan-restoration.md, rows R3 to R6)",
+      "done": null
+    },
+    {
+      "id": "restoration-slums-cleared-plate",
+      "key": "atlas:phlan-city-slums-cleared-v1.png",
+      "file": "upgrades/maps/phlan-city-slums-cleared-v1.png (new)",
+      "what": "The Phlan city Atlas plate with the Slums cleared (R4): a 1536 by 1024 PNG in the style of the existing Atlas plates (upgrades/maps/*-concept-v1.png): the same projection, palette and hand-drawn finish, so it can replace the plate without the view jumping. Start from phlan-city-concept-v1.png and change only the Slums quarter: no monsters or lairs in its streets, debris cleared, a few townsfolk and a council banner. Everything else stays exactly as drawn. The Atlas shows it in place of the plate once the Slums commission is reported (ECL global 0x4abb is 255). Add the file to upgrades/maps/; the page's code picks it.",
+      "asked": "The owner, 2026-12-01: \"As for the art, you need to build the art list for the art agent.\" (#401, restoring Phlan: docs/design/phlan-restoration.md, rows R3 to R6)",
+      "done": null
+    },
+    {
+      "id": "restoration-new-phlan-liberated-plate",
+      "key": "atlas:new-phlan-liberated-v1.png",
+      "file": "upgrades/maps/new-phlan-liberated-v1.png (new)",
+      "what": "The New Phlan Atlas plate after Valjevo Castle falls (R5): a 1536 by 1024 PNG in the style of the existing Atlas plates (upgrades/maps/*-concept-v1.png): the same projection, palette and hand-drawn finish, so it can replace the plate without the view jumping. Start from new-phlan-concept-v1.png and keep every street and building where it is; add the city's celebration: banners on the walls and gate, crowds in the market square and on the docks, ships in the harbor. The Atlas shows it in place of the New Phlan plate once the castle commission is reported (ECL global 0x4aba is 255). Add the file to upgrades/maps/; the page's code picks it.",
+      "asked": "The owner, 2026-12-01: \"As for the art, you need to build the art list for the art agent.\" (#401, restoring Phlan: docs/design/phlan-restoration.md, rows R3 to R6)",
+      "done": null
+    },
+    {
+      "id": "restoration-temple-ilmater-plate",
+      "key": "atlas:temple-of-bane-ilmater-interior-v1.png",
+      "file": "upgrades/maps/temple-of-bane-ilmater-interior-v1.png (new)",
+      "what": "The Temple of Bane interior Atlas plate restored by Dirten to Ilmater (R6): a 1536 by 1024 PNG in the style of the existing Atlas plates (upgrades/maps/*-concept-v1.png): the same projection, palette and hand-drawn finish, so it can replace the plate without the view jumping. Start from temple-of-bane-interior-concept-v1.png and keep the floor plan; replace Bane's black hand and dark trappings with Ilmater's symbols (bound hands on a red cord), clean stone, candles, and a few acolytes tending the halls. The Atlas shows it once the temple commission is reported (ECL global 0x4abd is 255), after Dirten's own farewell line. No new dialogue: Dirten's original words are all that is said.",
+      "asked": "The owner, 2026-12-01: \"As for the art, you need to build the art list for the art agent.\" (#401, restoring Phlan: docs/design/phlan-restoration.md, rows R3 to R6)",
+      "done": null
     }
   ]
 }
