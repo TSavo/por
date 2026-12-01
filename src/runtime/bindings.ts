@@ -169,6 +169,11 @@ export const data = resolve({
   classTrainingBits: { "1.0": 0x5f2, "1.3": 0x5de },
   /** Each class's experience to reach each level, 32-bit, 14 a class; -1 is no further. Training reads it. */
   classExperience: { "1.0": 0x4013, "1.3": 0x409b },
+  /**
+   * Turn Undead: a d20 score by undead type (row, 10 bytes) and cleric column (1-8 by level, 9 for
+   * levels 9-13, 10 above), read at table + type * 10 + column (ovl13 116a). 0 or less destroys.
+   */
+  turnUndead: { "1.0": 0x45b, "1.3": 0x447 },
   /** Nonzero: the trainer (ovl16 2997 in 1.0, 29ae in 1.3) skips its status, fee and experience checks. */
   freeTraining: { "1.0": 0x466e, "1.3": 0x470c },
   /** Each class's saving throws, 45 bytes a class (slice 23 0255). */
