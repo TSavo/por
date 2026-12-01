@@ -123,12 +123,12 @@ export function routeDecision(cpu: Cpu, actor: Combatant, target: Combatant): De
     const ally = (other: number) => !enemy(other);
     const through = search(cpu, actor, row, locked, ally) ?? search(cpu, actor, row, enemy, ally);
     if (through?.direction === undefined) return;
-    if (process.env.POR_TRACE_ROUTE) console.error(`POR_AI_ROUTE ${JSON.stringify({ from: through.from, to: combatSquare(cpu, through.reaches), behindAllies: true, direction: through.direction, wait: through.blocked })}`);
+    if (process.env.POR_TRACE_ROUTE) console.error(`POR_AI_ROUTE ${JSON.stringify({ actor: row, from: through.from, to: combatSquare(cpu, through.reaches), behindAllies: true, direction: through.direction, wait: through.blocked })}`);
     return through.blocked ? { wait: true } : { direction: through.direction };
   }
   if (route.direction === undefined) return;
   if (process.env.POR_TRACE_ROUTE === "1" || process.env.POR_TRACE_ROUTE === "2") {
-    console.error(`POR_AI_ROUTE ${JSON.stringify({ from: route.from, to: combatSquare(cpu, route.reaches), locked: route.reaches === goal, direction: route.direction, cost: route.cost })}`);
+    console.error(`POR_AI_ROUTE ${JSON.stringify({ actor: row, from: route.from, to: combatSquare(cpu, route.reaches), locked: route.reaches === goal, direction: route.direction, cost: route.cost })}`);
   }
   if (process.env.POR_TRACE_ROUTE === "2") traceMap(cpu, actor, row, route.from, combatSquare(cpu, route.reaches));
   return { direction: route.direction };

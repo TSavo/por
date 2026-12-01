@@ -41,8 +41,20 @@
   game's own step runs. Fleeing or no lock (combat +0x14): the AI step asks no way; the direction question
   asked from anywhere else gets the game's own answer.
 
+## A real fight in Chrome (done, 2026-12-01)
+- `tools/web/check-ai-routing-fight.mjs` (in `verify:ai-routing`): the spell-aim fixture's fight, loaded
+  through the game's own Load and combat entry, fixed clock, POR_TRACE_ROUTE=1, every member on Quick.
+  Enhanced: AI steps take a route's first step (POR_AI_ROUTE lines now name the actor's combat row);
+  one combatant's consecutive steps land where the route pointed and spend 2 half-moves straight and 3
+  diagonal. Baseline: Classic on the original's files, else POR_AI_ROUTING=off: no route is asked.
+  F10 there and back at a combat menu sends no key and leaves the same screen.
+- Evidence: qa/evidence/ai-routing-fight/{port,gog-1.3} (traces and screenshots). Passes on the port's
+  data and on GOG 1.3.
+- The fixture's arena is the Slums street fight, not a one-square passage; the passage case is the unit
+  check's (the step wrapper and the wait).
+
 ## Next steps
-- A Chrome fight in a narrow passage (the unit check covers the decision and the step's wrapper).
+- Packaged Electron: tools/web/check-packaged-combat.mjs (route trace through the worker's settings).
 
 ## Ally bottleneck (done, 2026-12-01)
 - Native step (slice 9 07f2 / 07e8): before asking the way it checks the moves left (combat +6); none
