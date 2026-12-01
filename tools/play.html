@@ -206,6 +206,14 @@
     :is(#save-catalog, #roster-library, #character-record) { scrollbar-width: thin; scrollbar-color: #ad8545 #100e12; }
     #character-record[hidden], #record-command[hidden] { display: none; }
     #combat-log { position: absolute; inset: 4% 2.5% 8%; z-index: 6; display: flex; flex-direction: column; padding: .6em 1em; }
+    #key-card { position: absolute; inset: 4% 2.5% 8%; z-index: 6; display: flex; flex-direction: column; padding: .6em 1em; }
+    #key-card[hidden] { display: none; }
+    #key-card h2, #key-card h3 { margin: 0 0 .3em; font: inherit; color: #fff0cf; }
+    #key-card-tables { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #ad8545 #100e12; }
+    #key-card dl { display: grid; grid-template-columns: max-content 1fr; gap: .15em 1.5em; margin: 0 0 .6em; }
+    #key-card dt { color: #fff0cf; }
+    #key-card dd { margin: 0; }
+    #key-card .log-commands { margin: .4em 0 0; }
     #combat-log[hidden], #quick-load-ask[hidden], #quick-save-line[hidden] { display: none; }
     #quick-load-ask { position: absolute; left: 2.5%; right: 2.5%; bottom: 1%; z-index: 7; margin: 0; padding: .3em 1em; }
     #quick-save-line { margin: 0 0 .4em; }
@@ -699,6 +707,12 @@
       <button class="enhanced-controls" id="sort-command" type="button" aria-keyshortcuts="O" title="Readied first, then weapons, ammunition, shields, armor and the rest" hidden>s<span class="command-key">O</span>rt</button>
       <!-- Quick load (#513): asked in a native line when the game has gone on since the last save. -->
       <p id="quick-load-ask" class="enhanced-controls" role="alertdialog" hidden><span class="command-label">Quick load: lose play since saving?</span> <button id="quick-load-yes" type="button">Yes</button> <button id="quick-load-no" type="button">No</button></p>
+      <!-- The keys for this screen (#516): F1; the game waits while it is open. -->
+      <section id="key-card" class="enhanced-controls" role="dialog" aria-labelledby="key-card-title" hidden>
+        <h2 id="key-card-title">Keys</h2>
+        <div id="key-card-tables"></div>
+        <p class="log-commands"><span class="command-label">Keys:</span> <button id="key-card-exit" type="button">Exit</button></p>
+      </section>
       <!-- The combat log (#512): F7 in a fight; the fight waits while it is open. -->
       <section id="combat-log" class="enhanced-controls" role="dialog" aria-labelledby="combat-log-title" hidden>
         <h2 id="combat-log-title">Combat Log</h2>

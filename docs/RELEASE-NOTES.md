@@ -3,6 +3,7 @@
 Everything below is in Enhanced. It works through the original game's own menus and rules, and Classic leaves it all out. The full list is in the [changelog](https://github.com/TSavo/por/blob/main/CHANGELOG.md), with screenshots in [docs/RELEASE-SCREENSHOTS.md](https://github.com/TSavo/por/blob/main/docs/RELEASE-SCREENSHOTS.md).
 
 - **A native look.** The map, the save list, the character library, the Record and the shop buyer all open inside the game's frame, in the game's font, with native command lines.
+- **F1** lists the keys for the current screen (after Talonius's Brazen Crows, amberfolio's Amber Folio and DrEvil-TitaniumHelix's Gold Box Plus).
 - **The mouse.** Click menu words, list rows, party members and the 3D view, wheel through lists, right-click for Escape; each click is the key the game already takes (after DrEvil-TitaniumHelix's Gold Box Plus, jjanow's OpenGoldBox and retro-ware's por-go).
 - **A gamepad.** The d-pad moves, A is Enter, B is Escape, the shoulders step the highlight and Start opens Settings (after DrEvil-TitaniumHelix's Gold Box Plus, jjanow's OpenGoldBox and tomtombombadil's PortMaster Gold Box Game Engine).
 - **Maps and the Journal.** Write your own notes on any explored square, and save the Local or Region map as a picture. Journal leads link to the square where you learned them, the Region map and the Atlas plate, and the map links back. A turned-in commission quotes the clerk's own words.
