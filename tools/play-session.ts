@@ -1,3 +1,4 @@
+import type { BestiaryView } from "./bestiary.js";
 /**
  * The game page's side of a running game (#228): what the runner's lines mean for the page, and which
  * keys and commands the page may give. The Node server (tools/browser-play.ts) runs it beside its
@@ -94,6 +95,7 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   paladinPowers?: { heal: boolean; cure: boolean; curesLeft: number; party: string[] };
   paladinMessage?: string;
   partyRefusal?: string;
+  bestiary?: BestiaryView;
   tileInventory?: TileInventoryCell[];
   battleTileInventory?: TileInventoryCell[];
   panelFrame?: PanelFrameStamp[];
@@ -362,11 +364,14 @@ export class PlaySession {
     const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
     const validPower = Boolean(power && expected === String(sequence) && frame.paladinPowers &&
       (power[1] === "lay-on-hands" ? frame.paladinPowers.heal : frame.paladinPowers.cure) && +power[2] < frame.paladinPowers.party.length);
+    const lore = /^:bestiary-buy (.{1,15})$/.exec(command);
+    const validLore = Boolean(lore && expected === String(sequence) && frame.bestiary?.loreAvailable &&
+      frame.bestiary.entries.some(entry => entry.id === lore[1] && !entry.lore));
     const validLabel = /^:map-label(?: [\x20-\x7e]{0,40})?$/.test(command) && Boolean(frame.exploration);
-    if (command.length > 16 && !validLabel) return 400;
+    if (command.length > 16 && !validLabel && !validLore) return 400;
     const gameKey = command.startsWith("key ") ? command.slice(4) : command;
-    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validPower && !validLabel && getKey(gameKey) === undefined) ||
-        (frame.journal && command.toLowerCase() !== "j" && !validTrack)) return 400;
+    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validPower && !validLabel && !validLore && getKey(gameKey) === undefined) ||
+        (frame.journal && command.toLowerCase() !== "j" && !validTrack && !validLore)) return 400;
     const enableCodeWheel = codeWheel && this.options.codeWheelAvailable &&
       command === "backspace" && expected === String(sequence) &&
       (frame.scene === "scene:title" || frame.scene === "scene:publisher");
