@@ -2714,7 +2714,7 @@ function renderAtlas(sheets, position) {
   automapTitle.textContent = "Illustrated atlas";
   atlasReclaimed.textContent = reclaimedLine(sheet);
   atlasReclaimed.hidden = !atlasReclaimed.textContent;
-  const url = `/atlas/${encodeURIComponent(sheet.file)}`;
+  const url = `/atlas/${encodeURIComponent(atlasFile(sheet))}`;
   if (atlasImage.getAttribute("src") === url) return;
   atlasError.hidden = true;
   atlasImageLink.hidden = false;
@@ -2780,6 +2780,11 @@ function renderRegionMap(position) {
 /** A place's name on the maps: the castle's quarters are one castle. */
 function placeName(area) {
   return area.label.replace(/(?:, (?:southern approach|southwest|northwest|northeast\/southeast)| maze and Pool)$/i, "");
+}
+
+/** The plate as the city now stands (#401): a variant drawn for a place once it is reclaimed, else the plate. */
+function atlasFile(sheet) {
+  return sheet.variants?.find((variant) => reclaimedAreas.has(variant.reclaimed))?.file ?? sheet.file;
 }
 
 /** The plate's reclaimed places, named once each (#401). */
