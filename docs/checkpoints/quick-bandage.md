@@ -27,3 +27,13 @@
 
 ## Next steps
 - Combat routing around obstacles for computer-run combatants (#403's other half).
+
+## Ineligible members (2026-12-01)
+- `verify:quick-bandage` also runs the fight with a dead member (status 6). It is never bandaged while
+  dead. The engine's bandage line now names who the game's own Bandage took, and `POR_TRACE_BANDAGE=2`
+  prints the party's status at each computer-run turn.
+- Found on the way: the game's own damage routine (START.EXE 2e3c) makes a dead body dying (status 5)
+  again when a blow takes it less than 10 below zero. Only then does the native Bandage find it. That is
+  the original's rule, kept as it is.
+- Bandage needs no adjacency in the original (it walks the whole party list), so "unreachable" does not
+  arise: range is the native one.
