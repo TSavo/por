@@ -135,6 +135,32 @@ try {
   }
   assert.deepEqual(await outcome(again), expected, `pressing ${walked.join(" ")} by hand ends as the walks did`);
   console.log(`ok   pressing the same ${walked.length} keys by hand from the same save ends on the same square, moves and screen`);
+
+  // Beyond the view: the cursor goes on past the 7 by 7 squares to a square the preview lists outside
+  // them, rides the view's edge with the line saying how far out it is, and Enter walks there.
+  await closeGame();
+  const far = await toMove();
+  const wide = JSON.parse(await chrome.evaluate("JSON.stringify(state.movePreview)"));
+  const outside = ([x, y]) => x < wide.viewportOrigin[0] || y < wide.viewportOrigin[1] || x >= wide.viewportOrigin[0] + 7 || y >= wide.viewportOrigin[1] + 7;
+  const beyond = wide.cells.filter(outside).sort((a, b) => Math.max(Math.abs(a[0] - wide.from[0]), Math.abs(a[1] - wide.from[1])) -
+    Math.max(Math.abs(b[0] - wide.from[0]), Math.abs(b[1] - wide.from[1])))[0];
+  assert.ok(beyond, `the preview lists a reachable square outside the view (${wide.cells.length} squares, view from ${wide.viewportOrigin})`);
+  const quiet = output.match(/^POR_KEY .*$/gm)?.length ?? 0;
+  await chrome.key("g");
+  await chrome.until("the cursor", "Boolean(moveCursor)", 5);
+  const [bx, by] = [beyond[0] - wide.from[0], beyond[1] - wide.from[1]];
+  for (let i = 0; i < Math.abs(bx); i++) await chrome.key(bx > 0 ? "right" : "left");
+  for (let i = 0; i < Math.abs(by); i++) await chrome.key(by > 0 ? "down" : "up");
+  assert.equal(await chrome.evaluate("`${moveCursor}`"), `${beyond}`, "the cursor leaves the view");
+  assert.match(await chrome.evaluate("spellSummary.textContent"), /^Go to: \d+ (?:north|south|east|west)(?: and \d+ (?:east|west))? beyond the view, the step keys choose a square/);
+  assert.equal(output.match(/^POR_KEY .*$/gm)?.length ?? 0, quiet, "no key reached the game");
+  if (shots) await chrome.screenshot(join(shots, "combat-move-beyond-view.png"));
+  await chrome.key("enter");
+  await chrome.until("the walk beyond the view", `!walking && !moveCursor && (\`\${state.movePreview?.from}\` === "${beyond}" || !state.movePreview)`, 60);
+  await far.settle();
+  const arrived = JSON.parse(await chrome.evaluate("JSON.stringify(state.movePreview?.from ?? null)"));
+  if (arrived) assert.deepEqual(arrived, beyond, "the walk ends on the square beyond the first view");
+  console.log(`ok   the cursor went ${await chrome.evaluate("JSON.stringify(beyondView(" + JSON.stringify(wide) + ", " + JSON.stringify(beyond) + "))")} beyond the view and Enter walked to ${beyond}`);
 } catch (error) {
   console.log(output.split("\n").filter((line) => /POR_KEY|rror/.test(line)).slice(-20).join("\n"));
   console.log(await chrome?.evaluate("JSON.stringify({ preview: state.movePreview, walking: Boolean(walking), hidden: spellPreviewCanvas.hidden, menu: gameMenuText() })").catch(() => ""));
