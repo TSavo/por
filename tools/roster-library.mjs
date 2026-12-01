@@ -17,6 +17,33 @@ export function provenanceText(entry) {
   return `On the roster since ${savedWhen(entry.savedAt)} · Pool of Radiance ${entry.version}`;
 }
 
+/**
+ * What the character carries, from its native .ITM file (#400, the roster as the vault): one 63-byte
+ * record an item, whose name is the one the game itself last wrote there (so nothing identification
+ * hides is shown). The name's own count and its Ready-list "Yes"/"No" can be stale; a stack's count is
+ * the record's quantity (+0x39).
+ */
+export function carriedItems(entry) {
+  const file = Object.keys(entry.files ?? {}).find((name) => /\.ITM$/i.test(name));
+  if (!file) return [];
+  const bytes = Uint8Array.from(atob(entry.files[file]), (character) => character.charCodeAt(0));
+  const items = [];
+  for (let at = 0; at + 63 <= bytes.length; at += 63) {
+    const length = Math.min(40, bytes[at]);
+    const raw = String.fromCharCode(...bytes.subarray(at + 1, at + 1 + length));
+    const name = raw.replace(/^\s*(?:Yes|No)\s+/, "").replace(/^\d+\s+/, "").replace(/\s+/g, " ").trim();
+    const quantity = bytes[at + 0x39];
+    if (name) items.push(quantity ? `${quantity} ${name}` : name);
+  }
+  return items;
+}
+
+/** The line under a character: what it carries, in the game's words. */
+export function carriedText(entry) {
+  const items = carriedItems(entry);
+  return items.length ? `Carries: ${items.join(", ")}` : "Carries nothing";
+}
+
 /** The export: the native files exactly as the game wrote them, with what is known of them. */
 export function exportFile(entry) {
   return JSON.stringify({ format: "por-character", version: 1, name: entry.name, file: entry.file,
@@ -24,7 +51,7 @@ export function exportFile(entry) {
 }
 
 export function renderLibrary(list, library, { save }) {
-  const key = JSON.stringify(library.map(({ file, name, levels, savedAt, version, files }) => [file, name, levels, savedAt, version, Object.keys(files)]));
+  const key = JSON.stringify(library.map(({ file, name, levels, savedAt, version, files }) => [file, name, levels, savedAt, version, files]));
   if (list.dataset.key === key) return;
   list.dataset.key = key;
   list.replaceChildren(...library.map((entry) => {
@@ -38,13 +65,16 @@ export function renderLibrary(list, library, { save }) {
     const origin = document.createElement("p");
     origin.className = "library-origin";
     origin.textContent = provenanceText(entry);
+    const carried = document.createElement("p");
+    carried.className = "library-items";
+    carried.textContent = carriedText(entry);
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.export = entry.file;
     button.textContent = "Export";
     button.setAttribute("aria-label", `Export ${entry.name}`);
     button.addEventListener("click", () => save(`${entry.file}.por-character.json`, exportFile(entry)));
-    item.append(name, " ", classes, button, origin);
+    item.append(name, " ", classes, button, origin, carried);
     return item;
   }));
 }

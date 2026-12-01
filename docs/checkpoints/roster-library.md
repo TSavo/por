@@ -18,6 +18,14 @@ characters the game itself put on the roster; nothing copies a character out of 
   the game's, Classic sends none, looking writes nothing, Remove stamps when and the release) and
   `tools/web/check-roster-library.mjs` (Chrome: rows, Export's bytes, the game's Add beside it).
 
+## What each character carries (#400, option A, 2026-12-01)
+- Each row says what the character carries ("Carries: Dagger, 4 Darts, Leather Armor"), read from its
+  native .ITM (63-byte records). The name is the one the game itself last wrote in the record, so
+  nothing identification hides is shown; its Ready-list Yes/No and count can be stale, so they are
+  dropped and a stack's count is the record's quantity (+0x39). This makes the roster usable as the
+  original's own vault: Trade items to a character, Remove it, and see them here before Add.
+- `verify:roster-library` checks one name per record on every row.
+
 ## Next steps
 - Import of an exported file back to the roster needs a rule against duplication (a character already
   in a party or on the roster); hold until that is decided.
