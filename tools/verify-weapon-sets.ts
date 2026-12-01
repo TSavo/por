@@ -60,6 +60,7 @@ assert.equal(cpu.read8(items[1]!.segment,0x34),0,"shield put away");
 assert.ok(store.activate(cpu,who,"melee"));
 assert.equal(cpu.read8(items[0]!.segment,0x34),1);
 assert.equal(cpu.read8(items[3]!.segment,0x34),0);
+assert.equal(cpu.read8(items[1]!.segment,0x34),1,"melee restores the previously held shield");
 console.log("Native weapon switch keeps sword and bow mutually exclusive and un readies the shield for a two-handed bow.");
 
 const before = cpu.mem.slice(cpu.linear(who.segment,0),cpu.linear(who.segment,0)+285);
