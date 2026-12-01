@@ -28,7 +28,7 @@ The feature owner owns new spell information/preview modules and targeted UI add
 
 Create a journal entry on an actual encounter. Reveal only observed properties and explicitly purchased lore. Record sightings and observations with the party. A first encounter must not reveal every engine statistic. Present observed attacks and defenses with their evidence.
 
-The New Phlan fortune teller offers lore for a stated fee, deducts money once and reveals the purchased information. Failed or cancelled purchases change neither knowledge nor money. Persist knowledge with save/load and clear on loading a different or older slot.
+The existing fortune teller in the Slums offers lore for a quoted fee of 20 gold pieces, deducts money once and reveals the purchased information. Failed or cancelled purchases change neither knowledge nor money. Persist knowledge with save/load and clear on loading a different or older slot.
 
 The feature owner owns new bestiary modules and journal/purchase UI additions. Coordinate save metadata signatures with the coordinator.
 
