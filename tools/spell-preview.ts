@@ -1,7 +1,7 @@
 import { nativeFrame } from "./native-stack.js";
 import { Cpu } from "../src/cpu/machine.js";
 import { code, codeSegment, data, far, segment } from "../src/runtime/bindings.js";
-import { farKey, farTable, gameProgress } from "../src/runtime/far.js";
+import { farKey, farTable, withFarStatePreserved } from "../src/runtime/far.js";
 import { spellInfo, type SpellInfo } from "./spell-info.js";
 import { callOriginal } from "./original-call.js";
 
@@ -20,7 +20,7 @@ export function nativeAreaPreview(cpu: Cpu, x: number, y: number, radius: number
   const arenaOffset = query.read16(segment.data, data.combatArena);
   const arenaSegment = query.read16(segment.data, data.combatArena + 2);
   if (!arenaSegment && !arenaOffset) return [];
-  callOriginal(query, code.spellAreaTargets, [x, y, radius, 255, 1, arenaSegment, arenaOffset]);
+  withFarStatePreserved(() => callOriginal(query, code.spellAreaTargets, [x, y, radius, 255, 1, arenaSegment, arenaOffset]));
   const actorOffset = query.read16(segment.data, data.actor);
   const actorSegment = query.read16(segment.data, data.actor + 2);
   const team = query.read8(actorSegment, actorOffset + 0x10e);
@@ -74,11 +74,9 @@ export function nativeBoltPreview(cpu: Cpu, length: 3 | 8, aim?: [number, number
     farTable.set(key, m => { m.retf(bytes); });
     return { key, original };
   });
-  const progress = { ...gameProgress };
   try {
-    callOriginal(query, code.lightningPath, [length, 0, 4, Number(length === 8)]);
+    withFarStatePreserved(() => callOriginal(query, code.lightningPath, [length, 0, 4, Number(length === 8)]));
   } finally {
-    Object.assign(gameProgress, progress);
     for (const { key, original } of quiet) {
       if (original) farTable.set(key, original);
       else farTable.delete(key);
@@ -101,7 +99,7 @@ export function nativeAreaCells(cpu: Cpu, x: number, y: number, radius: number):
       query.write16(query.ss,scratch,column);
       query.write16(query.ss,scratch+2,row);
       query.write16(query.ss,scratch+4,radius);
-      if (callOriginal(query,code.spellAreaLine,[x,y,query.ss,scratch,query.ss,scratch+2,query.ss,scratch+4,arenaSegment,arenaOffset]) & 255) cells.push([column,row]);
+      if (withFarStatePreserved(() => callOriginal(query,code.spellAreaLine,[x,y,query.ss,scratch,query.ss,scratch+2,query.ss,scratch+4,arenaSegment,arenaOffset])) & 255) cells.push([column,row]);
     }
   }
   return cells;

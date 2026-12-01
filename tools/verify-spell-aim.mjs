@@ -6,6 +6,7 @@ import { loadParty } from "./acceptance/party.mjs";
 const folder = makeSpellAimFixture();
 const game = await loadParty({ seconds: 600 }, folder, "B");
 try {
+  await game.send(":presentation enhanced");
   await game.press("up");
   if (/Locked/.test(game.menu())) await game.press("b");
   await game.startFight("enter");

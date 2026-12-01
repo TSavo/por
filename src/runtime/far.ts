@@ -43,6 +43,23 @@ export function resetFarBudget(limit: number): void {
   spMax = 0;
 }
 
+/** Run a synchronous query on an isolated CPU without consuming the live dispatcher
+ * budget or replacing its diagnostic trace and progress counters. */
+export function withFarStatePreserved<T>(query: () => T): T {
+  const saved = { farBudget, farCount, spMin, spMax, trace: [...callTrace], progress: { ...gameProgress } };
+  farBudget = 0;
+  try {
+    return query();
+  } finally {
+    farBudget = saved.farBudget;
+    farCount = saved.farCount;
+    spMin = saved.spMin;
+    spMax = saved.spMax;
+    callTrace.splice(0, callTrace.length, ...saved.trace);
+    Object.assign(gameProgress, saved.progress);
+  }
+}
+
 let stubDispatch: ((m: Cpu, seg: number, off: number) => boolean) | null = null;
 
 export function farKey(seg: number, off: number): string {
