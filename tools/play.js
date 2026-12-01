@@ -555,13 +555,16 @@ function openSpellInfo() {
 spellInfoToggle.addEventListener("click", openSpellInfo);
 spellInfoClose.addEventListener("click", closeSpellInfo);
 spellInformationPanel.addEventListener("keydown", event => {
+  if (event.key === "F10") return;
   event.stopPropagation();
   if (event.key === "Escape") { event.preventDefault(); closeSpellInfo(); }
 });
 window.addEventListener("keydown", event => {
   if (!enhanced || spellInformationPanel.hidden) return;
   if (!spellInfoPage.hidden) {
+    if (event.key === "F10") { closeSpellInfo(); return; }
     event.stopImmediatePropagation();
+    if (event.key === "Tab") { event.preventDefault(); spellInfoClose.focus(); return; }
     if (event.key === "Escape") { event.preventDefault(); closeSpellInfo(); }
     else if (event.key !== "Tab" && event.target !== spellInfoClose) event.preventDefault();
     return;
@@ -619,7 +622,7 @@ function renderSpellInformation(view) {
     const area = entry.id === 34 ? "2 × 2 squares" : entry.id === 47 || entry.id === 64 ? "radius 2 squares" : entry.id === 51 ? "lightning path, 8 squares beyond the aim" : entry.id === 60 ? "lightning path, 3 squares beyond the aim" : mode >= 8 && mode <= 14 ? `radius ${entry.area & 7} squares` : mode === 0 ? "caster" : mode === 15 ? "chosen creature or square" : `up to ${(entry.area & 3) + 1} chosen creatures`;
     const facts = document.createElement("p");
     const saves = ["paralysis", "petrification", "wands", "breath", "spells"];
-    facts.textContent = `${entry.name}. ${entry.description} Caster level ${casterLevel}. Area ${area}. Duration ${durationText}. Casting time ${entry.castingTime}. ${entry.savingThrow ? `Saving throw against ${saves[entry.saveColumn] ?? "spells"}.` : "No saving throw."}`;
+    facts.textContent = `${entry.name}. ${entry.description} Caster level ${casterLevel}.${info.fromItem && info.rangeCasterLevel !== casterLevel ? ` Item range uses level ${info.rangeCasterLevel}.` : ""} Area ${area}. Duration ${durationText}. Casting time ${entry.castingTime}. ${entry.savingThrow ? `Saving throw against ${saves[entry.saveColumn] ?? "spells"}.` : "No saving throw."}`;
     content.append(facts);
   }
   spellInfoToggle.hidden = false;

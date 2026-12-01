@@ -70,3 +70,6 @@ nativeBoltPreview(cpu,8);
 assert.deepEqual({ trace:[...callTrace], progress:{...gameProgress}, spMin, spMax },diagnosticBefore);
 resetFarBudget(0);
 console.log("Preview preserves dispatcher budget, trace, stack extrema and replay counters.");
+
+assert.ok(nativeBoltPreview(cpu,8,[0,0]).cells.every(([x,y])=>x>=0 && x<50 && y>=0 && y<25),
+  "off-board native path sentinel must not be painted as a battlefield cell");

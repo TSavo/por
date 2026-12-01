@@ -58,7 +58,8 @@ export function nativeBoltPreview(cpu: Cpu, length: 3 | 8, aim?: [number, number
     if (query.cs === codeSegment(code.pathStepReturn) && at === code.pathStepReturn.at &&
         query.read16(query.ss, query.sp + 4) === beamRequest &&
         query.read16(query.ss, query.sp + 6) === cpu.ss && query.al) {
-      cells.push([query.read16(query.ss, beamRequest + 20), query.read16(query.ss, beamRequest + 22)]);
+      const x=query.read16(query.ss,beamRequest+20), y=query.read16(query.ss,beamRequest+22);
+      if (x<50 && y<25) cells.push([x,y]);
     }
   };
   query.onMemoryRead = address => {
