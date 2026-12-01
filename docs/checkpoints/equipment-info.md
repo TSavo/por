@@ -23,7 +23,18 @@ game's kind table and native armor rule, and show nothing that identification hi
   short bow (not usable), and the four Chain Mail with one hidden +1 (all the same line). It also checks
   the party has not moved. Screenshots: docs/screenshots/equipment-info/.
 
+## Shop Buy list (#407, first part, 2026-12-01)
+- `code.shopBuy`: slice 6 `034f` (1.0) / `0361` (1.3). The stock list is the far pointer at frame
+  -0x13 (from ds:676e / 6810), the highlighted index is the word at -0x15 (counted from 0), and the
+  buyer is `data.actor` (the Buy routine pays from it).
+- `selectedEquipmentInformation` at `ITEMS:BUY…` gives the stock item's line, with `buyer` and
+  `readied` (the buyer's readied item of the same kind). The price is stripped from the name.
+- `npm run verify:shop-equipment`:
+  - a new party at New Phlan's silver shop, every stock row, for two buyers picked with the
+    game's own roster;
+  - then Chrome from a save at the door. Screenshot: docs/screenshots/equipment-info/shop-buy.png.
+
 ## Next steps
 - Presentation-only sorting (readied first, then category), keeping native order and selection.
 - A list of 15+ items may reach the line's place; move the line when it would cover a row.
-- Shops (Buy list) and packaged Electron not checked yet.
+- Packaged Electron not checked yet. Race limits on use (if any in the tables) not shown.

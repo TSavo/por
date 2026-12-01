@@ -40,18 +40,67 @@ export interface EquipmentInformation {
   usable?: boolean;
   /** A bonus the game has revealed: only once identification has cleared every hidden bit (+0x35). */
   identifiedBonus?: number;
+  /** At a shop's Buy list: who buys, and what that character has readied of the same kind. */
+  buyer?: string;
+  readied?: EquipmentInformation;
+}
+
+/** The stock item a shop's Buy list highlights, and the buyer (the game's actor), #407. */
+export function selectedStockItem(cpu: Cpu): { who: Character; item: Character } | undefined {
+  const frame = nativeFrame(cpu, code.shopBuy);
+  if (frame === undefined) return;
+  const who = { offset: cpu.read16(segment.data, data.actor), segment: cpu.read16(segment.data, data.actor + 2) };
+  let offset = cpu.read16(cpu.ss, frame - 0x13), itemSegment = cpu.read16(cpu.ss, frame - 0x11);
+  const index = cpu.read16(cpu.ss, frame - 0x15);
+  if (index > 64 || !who.segment) return;
+  for (let row = 0; row < index && (offset || itemSegment); row++) {
+    const next = cpu.read16(itemSegment, offset + 0x2a);
+    itemSegment = cpu.read16(itemSegment, offset + 0x2c);
+    offset = next;
+  }
+  if (!offset && !itemSegment) return;
+  return { who, item: { segment: itemSegment, offset } };
 }
 
 /**
- * The base rules of the selected weapon, shield or armor (#406), from the game's own kind table and the
- * native armor rule (START.EXE 0e22 in 1.3). Nothing hidden: an unidentified item shows only what any
- * item of its kind has.
+ * The base rules of the selected weapon, shield or armor (#406): at Items, the highlighted item; at a
+ * shop's Buy list, the highlighted stock, for the buyer, beside what the buyer has readied of its kind
+ * (#407). Nothing hidden: an unidentified item shows only what any item of its kind has.
  */
 export function selectedEquipmentInformation(cpu: Cpu, menu: string): EquipmentInformation | undefined {
-  if (!/^READYUSETRADE/.test(menu)) return;
-  const selected = selectedInventoryItem(cpu);
+  if (/^READYUSETRADE/.test(menu)) {
+    const selected = selectedInventoryItem(cpu);
+    return selected && equipmentInformation(cpu, selected.who, selected.item);
+  }
+  if (!/^ITEMS:BUY/.test(menu)) return;
+  const selected = selectedStockItem(cpu);
   if (!selected) return;
-  const { who, item } = selected;
+  const info = equipmentInformation(cpu, selected.who, selected.item);
+  if (!info) return;
+  const readied = readiedLike(cpu, selected.who, info.kind);
+  const buyer = Array.from({ length: Math.min(15, cpu.read8(selected.who.segment, selected.who.offset)) },
+    (_, index) => String.fromCharCode(cpu.read8(selected.who.segment, (selected.who.offset + index + 1) & 0xffff))).join("").trim();
+  // A stock record's name is its list row, price and all.
+  return { ...info, name: info.name.replace(/\s+\d+$/, ""), buyer, ...(readied ? { readied } : {}) };
+}
+
+/** What the character has readied of the same kind: a weapon (melee before missile), a shield, armor. */
+function readiedLike(cpu: Cpu, who: Character, kind: EquipmentInformation["kind"]): EquipmentInformation | undefined {
+  let link = { segment: who.segment, offset: who.offset + 0xc8 };
+  for (let count = 0; count < 64; count++) {
+    const offset = cpu.read16(link.segment, link.offset & 0xffff), seg = cpu.read16(link.segment, (link.offset + 2) & 0xffff);
+    if (!offset && !seg) return;
+    const item = { segment: seg, offset };
+    if (cpu.read8(seg, (offset + 0x34) & 0xffff)) {
+      const info = equipmentInformation(cpu, who, item);
+      if (info?.kind === kind) return info;
+    }
+    link = { segment: seg, offset: offset + 0x2a };
+  }
+}
+
+/** The rules of one item, from the game's own kind table and the native armor rule (START.EXE 0e22 in 1.3). */
+function equipmentInformation(cpu: Cpu, who: Character, item: Character): EquipmentInformation | undefined {
   const field = (at: number) => cpu.read8(item.segment, (item.offset + at) & 0xffff);
   const kindId = field(0x2e), row = data.itemKinds + kindId * 16;
   const table = (at: number) => cpu.read8(segment.data, row + at);
