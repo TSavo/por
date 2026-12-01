@@ -137,6 +137,7 @@ let paintedNarrationCue;
 let pendingNarrationKey;
 let narrationKey;
 const narratedViews = new WeakMap();
+const narratedClassResponses = new WeakSet();
 let narrationHeldClip;
 const narratedScenes = new Set();
 let state = { sequence: -1 };
@@ -535,6 +536,92 @@ async function maximizeCharacter() {
   }
 }
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
+
+const paladinPanel = document.querySelector("#paladin-powers");
+const paladinHeal = document.querySelector("#paladin-heal");
+const paladinCure = document.querySelector("#paladin-cure");
+const paladinTargets = document.querySelector("#paladin-targets");
+const paladinCancel = document.querySelector("#paladin-cancel");
+const paladinStatus = document.querySelector("#paladin-status");
+let paladinChoosing;
+let paladinPending = false;
+let paladinSaid = "";
+
+/** A paladin's Heal and Cure, Enhanced only, on the character sheet (#380). */
+function renderPaladinPowers(view) {
+  const powers = enhanced && !view.stopped && !view.journal ? view.paladinPowers : undefined;
+  if (!powers) {
+    if (paladinPanel.contains(document.activeElement)) screen.focus({ preventScroll: true });
+    paladinChoosing = undefined;
+    paladinSaid = "";
+  } else if (view.paladinMessage) paladinSaid = view.paladinMessage;
+  paladinPanel.hidden = !powers;
+  paladinTargets.hidden = paladinCancel.hidden = !paladinChoosing;
+  paladinHeal.hidden = paladinCure.hidden = Boolean(paladinChoosing);
+  paladinHeal.disabled = !powers?.heal;
+  paladinCure.disabled = !powers?.cure;
+  paladinCancel.disabled = paladinPending;
+  if (powers) paladinCure.textContent = `Cure (${powers.curesLeft})`;
+  const message = paladinChoosing ? (paladinChoosing === "heal" ? "Heal whom?" : "Cure whom?") : paladinSaid;
+  if (paladinStatus.textContent !== message) paladinStatus.textContent = message;
+}
+
+function choosePaladinTarget(power) {
+  if (!enhanced || !state.paladinPowers?.[power] || paladinChoosing || paladinPending) return;
+  paladinChoosing = power;
+  paladinTargets.replaceChildren(...state.paladinPowers.party.map((name, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = name;
+    button.addEventListener("click", async () => {
+      if (paladinChoosing !== power || paladinPending || !button.isConnected) return;
+      paladinPending = true;
+      // Keep focus in the group while every target is disabled, including for
+      // a second activation before the worker returns the new game frame.
+      paladinPanel.focus({ preventScroll: true });
+      for (const target of paladinTargets.children) target.disabled = true;
+      paladinCancel.disabled = true;
+      try {
+        const command = power === "heal" ? ":lay-on-hands" : ":cure-disease";
+        await sendToGameInTurn(`${command} ${index}`, () => enhanced && paladinChoosing === power &&
+          state.paladinPowers?.party[index] === name);
+      } finally {
+        paladinPending = false;
+        paladinChoosing = undefined;
+        renderPaladinPowers(state);
+        if (document.activeElement === paladinPanel) {
+          const next = paladinPanel.querySelector("button:not([hidden]):not(:disabled)");
+          (next ?? screen).focus({ preventScroll: true });
+        }
+      }
+    });
+    return button;
+  }));
+  renderPaladinPowers(state);
+  paladinTargets.firstElementChild?.focus({ preventScroll: true });
+}
+
+paladinHeal.addEventListener("click", () => choosePaladinTarget("heal"));
+paladinCure.addEventListener("click", () => choosePaladinTarget("cure"));
+paladinCancel.addEventListener("click", () => {
+  if (paladinPending || !paladinChoosing) return;
+  const origin = paladinChoosing === "heal" ? paladinHeal : paladinCure;
+  paladinChoosing = undefined;
+  renderPaladinPowers(state);
+  origin.focus({ preventScroll: true });
+});
+paladinPanel.addEventListener("keydown", event => {
+  if (event.key === "F10") return;
+  // Native Enter/Space and Tab operate these controls. The game's window
+  // handler must not treat a target-selection keystroke as a game command.
+  event.stopPropagation();
+  if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+  if (event.key === "Escape") {
+    event.preventDefault();
+    if (paladinChoosing) paladinCancel.click();
+    else screen.focus({ preventScroll: true });
+  }
+});
 
 const fixPartyButton = document.querySelector("#fix-party");
 let partyFix;
@@ -947,12 +1034,26 @@ function presentPartyGuide(view) {
   narrationQueue.push({ ...line, queuedNarration: true, cue: paintedNarrationCue, log });
 }
 
+// A power or Add attempt returns its response on just the action frame. A redraw,
+// including an F10 switch, must not make that same response speak again.
+function presentClassResponse(view) {
+  const caption = view.paladinMessage ?? view.partyRefusal;
+  if (!caption || narratedClassResponses.has(view)) return;
+  const line = voiceManifest.lines.find(line => line.classResponse && caption.endsWith(line.classResponse));
+  if (!line) return;
+  narratedClassResponses.add(view);
+  if (!enhanced || audioPreferences.muted || !audioPreferences.master || !audioPreferences.narration) return;
+  const log = logNarrationQueued({ id: view.sequence, unitId: line.id, asset: line.file }, null, caption);
+  narrationQueue.push({ ...line, queuedNarration: true, cue: paintedNarrationCue, log });
+}
+
 function presentNarration(view, expectedArt) {
   paintedNarrationView = view;
   // The same native picture can arrive at a new sequence after an ignored key.
   paintedNarrationCue = { frame: view.frame, artwork: shownArtwork };
   retireUnstartedNarration();
   presentPartyGuide(view);
+  presentClassResponse(view);
   if (view.narrations?.length && !narratedViews.has(view)) {
     const entries = [];
     narratedViews.set(view, entries);
@@ -2408,6 +2509,8 @@ async function showScreen(retryEnhanced = true) {
   }
   renderMaxCharacter(view);
   renderFixParty(view);
+  document.querySelector("#party-refusal").textContent = view.partyRefusal ?? "";
+  renderPaladinPowers(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;
   if (choices.length || choiceMenu.childElementCount) choiceMenu.replaceChildren(...choiceButtons(choices));
@@ -2923,7 +3026,7 @@ async function send(key) {
     // game's own check and the wheel frame below the picture are never switched on. Their code
     // is kept so the two approaches can be compared.
     const startWheel = false;
-    const headers = { "X-POR-Frame": String(sequence), "X-POR-Page": pageId };
+    const headers = { "X-POR-Frame": String(sequence), "X-POR-Page": pageId, "X-POR-Presentation": enhanced ? "enhanced" : "classic" };
     if (startWheel) headers["X-POR-Code-Wheel"] = "enhanced";
     const result = await gameFetch("/key", {
       method: "POST", headers, body: startWheel ? "backspace" : key,
@@ -3048,6 +3151,7 @@ async function poll() {
     if (!enhanced && state.titlePolling) scheduleTitlePoll();
     // A long rest goes on by itself on the Rest menu (#379).
     if (state.restPolling && state.ready && !state.journal) void send(":travel-poll");
+
     void advanceLoadRequest();
     followTravel();
     if (renderingSequence === undefined) renderTravelMap();

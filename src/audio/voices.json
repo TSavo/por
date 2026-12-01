@@ -51,6 +51,69 @@
       "speaker": "narrator",
       "subtitle": "Create up to six characters and add them to your party. When you’re ready, choose Begin Adventuring.",
       "status": "recorded"
+    },
+    {
+      "id": "por.voice.class-healed",
+      "type": "narration",
+      "file": "class-healed.mp3",
+      "classResponse": " feels better.",
+      "speaker": "narrator",
+      "subtitle": "Your companion feels better.",
+      "status": "recorded"
+    },
+    {
+      "id": "por.voice.class-unaffected",
+      "type": "narration",
+      "file": "class-unaffected.mp3",
+      "classResponse": " is unaffected.",
+      "speaker": "narrator",
+      "subtitle": "Your companion is unaffected.",
+      "status": "recorded"
+    },
+    {
+      "id": "por.voice.class-healthy",
+      "type": "narration",
+      "file": "class-healthy.mp3",
+      "classResponse": " is not diseased.",
+      "speaker": "narrator",
+      "subtitle": "Your companion is not diseased.",
+      "status": "recorded"
+    },
+    {
+      "id": "por.voice.class-cured",
+      "type": "narration",
+      "file": "class-cured.mp3",
+      "classResponse": " is cured of disease.",
+      "speaker": "narrator",
+      "subtitle": "Your companion is cured of disease.",
+      "status": "recorded"
+    },
+    {
+      "id": "por.voice.class-refuse-evil-party",
+      "type": "narration",
+      "file": "class-refuse-evil-party.mp3",
+      "classResponse": "Paladins do not join with evil scum.",
+      "speaker": "narrator",
+      "subtitle": "Paladins do not join with evil scum.",
+      "status": "recorded"
+    },
+    {
+      "id": "por.voice.class-refuse-evil-member",
+      "type": "narration",
+      "file": "class-refuse-evil-member.mp3",
+      "classResponse": " will tolerate no evil!",
+      "speaker": "narrator",
+      "subtitle": "The paladin will tolerate no evil!",
+      "status": "recorded"
+    },
+    {
+      "id": "por.voice.class-ranger-limit",
+      "type": "narration",
+      "file": "class-ranger-limit.mp3",
+      "classResponse": "Too many rangers in party.",
+      "speaker": "narrator",
+      "subtitle": "Too many rangers in party.",
+      "status": "recorded"
     }
   ],
   "retired": "The nine text-matched lines (Rolf's eight tour passages and the temple healing question) were removed on 2026-11-21. Every one is also a script-keyed narration unit in voice-master-manifest.json, and the page played both: the passage was read twice, or the second cut the first off. Narration now has one source, the master manifest."

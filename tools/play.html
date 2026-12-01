@@ -24,6 +24,15 @@
     #screen { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #000; }
     .code-wheel-open #play { max-width: 32rem; margin-inline: auto; }
     #play { position: relative; border: 1px solid #546577; container-type: inline-size; }
+    #paladin-powers:not([hidden]) {
+      position: absolute; z-index: 1; right: .5rem; bottom: 6%; display: flex; flex-wrap: wrap; gap: .3rem;
+      max-width: 60%; justify-content: flex-end; font-size: clamp(.7rem, 2.2cqi, .9rem);
+    }
+    #party-refusal:not(:empty) { position: absolute; z-index: 2; bottom: 6%; margin: .5rem; padding: .35rem .6rem; background: #141414; }
+    #party-refusal:empty { display: none; }
+    #paladin-targets:not([hidden]) { display: contents; }
+    #paladin-powers button { padding: .25rem .5rem; }
+    #paladin-powers p { flex-basis: 100%; margin: 0; text-align: right; }
     #fix-party:not([hidden]) {
       position: absolute; z-index: 1; top: 96%; width: 7.5%; height: 4%;
       display: grid; grid-template-columns: repeat(3, 1fr); align-items: center;
@@ -365,6 +374,14 @@
       <p id="party-guide" hidden></p>
       <button id="max-character" type="button" aria-keyshortcuts="X" aria-label="Max attributes and HP" hidden><span>M</span><span>a</span><span>X</span></button>
       <p id="max-character-status" role="status"></p>
+      <p id="party-refusal" role="status"></p>
+      <div id="paladin-powers" role="group" aria-label="Paladin" tabindex="-1" hidden>
+        <button id="paladin-heal" type="button">Heal</button>
+        <button id="paladin-cure" type="button">Cure</button>
+        <span id="paladin-targets" hidden></span>
+        <button id="paladin-cancel" type="button" hidden>Cancel</button>
+        <p id="paladin-status" role="status"></p>
+      </div>
       <button id="fix-party" type="button" aria-keyshortcuts="F" aria-label="Fix: heal the party with the clerics' cures" hidden><span>F</span><span>i</span><span>x</span></button>
       <section id="code-wheel" aria-label="Translation wheel" hidden>
         <div id="wheel" role="img" aria-label="The translation wheel. The inner disc turns.">

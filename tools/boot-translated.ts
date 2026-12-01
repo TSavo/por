@@ -4,6 +4,7 @@
  * place the translation still stops.
  */
 // First: the artwork keys the server hands over in a file (#146), before any module reads them.
+import { installClassRules, useCharacterFiles } from "./class-rules.js";
 import "./enhanced-art-env.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { Cpu } from "../src/cpu/machine.js";
@@ -334,6 +335,9 @@ function fresh(requestKey?: (cpu: Cpu, keys: BiosKey[], blocking: boolean) => vo
     // (POR_CLOCK=fixed) keep one hundredth a reading there too: the title ends after 500 passes, each
     // drawing one Random(4), so every recorded replay's dice after the title stay as recorded.
     env.POR_CLOCK === "real" ? (m) => isTitleClockRead(m) ? titleReadsPerHundredth : 1 : undefined);
+  // Classes the data names but the game does not offer (#380): their rules, in both presentations.
+  // POR_CLASS_RULES=off leaves them out, to show a Classic replay runs the same without them.
+  if (env.POR_CLASS_RULES !== "off") installClassRules(cpu);
   cpu.ss = boot.ss;
   cpu.sp = boot.sp || 0xfffe;
   cpu.ds = 0x2000;
@@ -439,6 +443,8 @@ let slotClosed = rosterClosed;
 let finishBrowserSave: (() => void) | undefined;
 let loadingSlot = false;
 const mountedFiles = saves ? [...saves.mountRoster(files), ...saves.files] : files;
+// Add reads the current roster, including characters just created or modified during this session.
+useCharacterFiles(() => saves?.mountRoster(files) ?? files);
 // POR_TRACE_VISITS=<file>: the area the party is in and the commissions the journal knows, one line
 // each time either changes, for npm run qa:visits (#130). Observes only.
 const visitTrace = input && env.POR_TRACE_VISITS;

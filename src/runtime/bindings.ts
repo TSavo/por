@@ -84,6 +84,14 @@ export const data = resolve({
   soundMode: { "1.0": 0x52d2, "1.3": 0x5372 },
   /** The number in the name of the loaded ECL archive. */
   eclArchive: { "1.0": 0x52d4, "1.3": 0x5376 },
+  /** Modifiers shared by the native save and attack phases, including Protection from Evil. */
+  saveAdjustment: { "1.0": 0x6774, "1.3": 0x6816 },
+  attackAdjustment: { "1.0": 0x6780, "1.3": 0x6822 },
+  /** The current spell target (far pointer) and Cure Disease's suppression of disease end handlers. */
+  spellTarget: { "1.0": 0x6b89, "1.3": 0x6c95 },
+  curingDisease: { "1.0": 0x677d, "1.3": 0x681f },
+  /** Pending effect during the native pre-application immunity check. Zero means immune. */
+  incomingAffect: { "1.0": 0x6775, "1.3": 0x6817 },
   /** Pointer to the combatant whose turn it is. */
   actor: { "1.0": 0x5cf0, "1.3": 0x5d92 },
   /** Pointer to the first combatant. */
@@ -128,6 +136,14 @@ export const data = resolve({
   menuTimeLimit: { "1.0": undefined, "1.3": 0x6b2e },
   /** The random number seed. Randomize stores the DOS time here. */
   randSeed: { "1.0": 0x438a, "1.3": 0x4428 },
+  /** Each race's classes: a count, then class numbers, 12 bytes a race (human is race 7). Pick Class lists them. */
+  raceClasses: { "1.0": 0x3d8f, "1.3": 0x3e17 },
+  /** Each class's minimum STR, INT, WIS, DEX, CON, CHA, 6 bytes a class; creation raises rolls to them. */
+  classMinimums: { "1.0": 0x3ef9, "1.3": 0x3f81 },
+  /** Each class's experience to reach each level, 32-bit, 14 a class; -1 is no further. Training reads it. */
+  classExperience: { "1.0": 0x4013, "1.3": 0x409b },
+  /** Each class's saving throws, 45 bytes a class (slice 23 0255). */
+  classSaves: { "1.0": 0x41e6, "1.3": 0x426e },
 });
 
 /**
@@ -406,8 +422,43 @@ export const code = resolve({
    * and so does the rest's natural healing (slice 20, 1.3 08ab).
    */
   healCharacter: { "1.0": { slice: 0x18, at: 0x175d }, "1.3": { slice: 0x18, at: 0x175d } },
+  /** View's native character stat block, including current HP. */
+  redrawSheetStats: { "1.0": { slice: 19, at: 0x607 }, "1.3": { slice: 19, at: 0x608 } },
   /** True in AL when the item at the far pointer argument is a scroll (its type's class is 11 to 13). */
   isScroll: { "1.0": { slice: 0x16, at: 0x31f6 }, "1.3": { slice: 0x16, at: 0x323d } },
+  /**
+   * Where the rules read a character's fighter level (record +0x98) to give fighters something: 18/xx
+   * Strength at creation and in the Modify editor, the Constitution hit-point bonus, the Strength spell,
+   * and the sweep attacks (#380).
+   */
+  fighterLevelChecks: {
+    "1.0": [{ slice: 0x10, at: 0x14d2 }, { slice: 0x10, at: 0x25bb }, { slice: 0x4, at: 0x6ee }, { slice: 0xc, at: 0x354 },
+      { slice: 0x16, at: 0x1f6c }, { slice: 0x16, at: 0x1fa0 }, { slice: 0x19, at: 0x1003 }, { slice: 0x19, at: 0x1018 }],
+    "1.3": [{ slice: 0x10, at: 0x14e7 }, { slice: 0x10, at: 0x25d2 }, { slice: 0x4, at: 0x716 }, { slice: 0xc, at: 0x354 },
+      { slice: 0x16, at: 0x1f98 }, { slice: 0x16, at: 0x1fcc }, { segment: 0xba, at: 0x1ba6 }, { segment: 0xba, at: 0x1bbb }],
+  } as PerVersion<Where[]>,
+  /** Apply a spell effect after the native resistance check. */
+  applyAffect: { "1.0": { slice: 24, at: 0x1656 }, "1.3": { slice: 24, at: 0x1656 } },
+  /** Cure Disease: reads spellTarget, removes the disease and related effects, returns success in AL. */
+  cureDisease: { "1.0": { slice: 22, at: 0x225b }, "1.3": { slice: 22, at: 0x228a } },
+  /** Populate the game's table of native effect handlers. */
+  initializeAffects: { "1.0": { slice: 12, at: 0x31b2 }, "1.3": { slice: 12, at: 0x31a2 } },
+  /** Look up and run one active effect; dispatch its handler; check the effects for a given combat phase. */
+  activeAffect: { "1.0": { slice: 24, at: 0x014d }, "1.3": { slice: 24, at: 0x0160 } },
+  dispatchAffect: { "1.0": { slice: 24, at: 0 }, "1.3": { slice: 24, at: 0 } },
+  checkAffects: { "1.0": { slice: 24, at: 0x02e2 }, "1.3": { slice: 24, at: 0x02fa } },
+  /**
+   * Add an effect to a character: (far pointer, type, time, data, apply-flag), a 9-byte node at the
+   * head of the record's list (+0x7f): type, time, data, flag, next. Spells add theirs here.
+   */
+  addAffect: { "1.0": { slice: 0x18, at: 0xe54 }, "1.3": { slice: 0x18, at: 0xe52 } },
+  /**
+   * Remove effects from a character: (far pointer, type, effect far pointer or nil). With nil it takes
+   * off every effect of that type, through each one's own end (CotAB remove_affect); cures use it.
+   */
+  removeAffect: { "1.0": { slice: 0x18, at: 0x28 }, "1.3": { slice: 0x18, at: 0x26 } },
+  /** Recompute a character (far pointer): levels, THAC0, attacks (+0xa1), spell places; saves through 0255. */
+  recomputeCharacter: { "1.0": { slice: 0x17, at: 0x0 }, "1.3": { slice: 0x17, at: 0x0 } },
   /** Draw the party list ("Name AC HP"), the character at the far pointer argument highlighted. The rest redraws it so after natural healing (slice 20, 1.3 08ff). */
   drawPartyList: { "1.0": { slice: 0x19, at: 0x762 }, "1.3": { segment: 0xba, at: 0x1307 } },
   /** Turbo Pascal's FillChar, Val, long division, and Crt's screen write. */

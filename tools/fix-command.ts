@@ -1,5 +1,6 @@
 import type { Cpu } from "../src/cpu/machine.js";
-import { code, codeSegment, data, procedure, segment as unit } from "../src/runtime/bindings.js";
+import { code, data, segment as unit } from "../src/runtime/bindings.js";
+import { callOriginal, partyMembers, type Character } from "./original-call.js";
 
 /**
  * Fix (#379): the Camp command of the later Gold Box games, for Enhanced. One cycle heals the party with
@@ -46,26 +47,11 @@ const spellCount = 21;
 const cureLightWounds = 3;
 const chosen = 0x80;
 
-interface Character { segment: number; offset: number }
 interface Scroll extends Character { spells: number[] }
 interface Saved extends Character { spells: number[]; clock: number; cures: number[]; scrolls: Scroll[] }
 
 let pending: Saved[] | undefined;
 
-function partyMembers(cpu: Cpu): Character[] {
-  const members: Character[] = [];
-  let segment = unit.data;
-  let link = data.combatRoster;
-  for (let count = 0; ; count++) {
-    const offset = cpu.read16(segment, link);
-    segment = cpu.read16(segment, link + 2);
-    if (!segment && !offset) break;
-    if (count === 12) throw new Error("Original party list exceeds its capacity");
-    members.push({ segment, offset });
-    link = offset + record.next;
-  }
-  return members;
-}
 
 function itemsOf(cpu: Cpu, member: Character): Character[] {
   const items: Character[] = [];
@@ -133,25 +119,6 @@ export function prepareFix(cpu: Cpu): number {
   return total;
 }
 
-/** Call a translated procedure the way a far call from the game would, keeping the host's registers. */
-function callOriginal(cpu: Cpu, where: Parameters<typeof procedure>[0], args: number[]): number {
-  const target = codeSegment(where);
-  if (target === undefined) throw new Error(`Original procedure ${JSON.stringify(where)} is not loaded`);
-  const { ax, bx, cx, dx, si, di, bp, sp, cs, ds, es, ss, ip, cf, zf, sf, of, pf, df } = cpu;
-  try {
-    const run = procedure(where);
-    cpu.cs = target;
-    cpu.ds = unit.data;
-    for (const arg of args) cpu.push(arg);
-    cpu.push(cs);
-    cpu.push(ip);
-    run(cpu);
-    if (cpu.sp !== sp) throw new Error(`Original procedure ${JSON.stringify(where)} did not restore the stack`);
-    return cpu.ax;
-  } finally {
-    Object.assign(cpu, { ax, bx, cx, dx, si, di, bp, sp, cs, ds, es, ss, ip, cf, zf, sf, of, pf, df });
-  }
-}
 
 export interface FixResult { cures: number; healed: number; rested: boolean }
 

@@ -190,6 +190,7 @@ async function gameFetch(input: RequestInfo | URL, init: RequestInit = {}): Prom
     return empty(session.key(String(init.body ?? ""), {
       expected: headers.get("x-por-frame") ?? undefined, page: headers.get("x-por-page") ?? undefined,
       codeWheel: headers.get("x-por-code-wheel") === "enhanced",
+      presentation: headers.get("x-por-presentation") === "enhanced" ? "enhanced" : headers.get("x-por-presentation") === "classic" ? "classic" : undefined,
     }));
   }
   if (path === "/automap.json" && method === "GET") return json(session.automapJson());

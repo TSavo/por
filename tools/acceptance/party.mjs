@@ -216,7 +216,7 @@ export async function modifyToMaximum(game, name, fields = modifiable) {
 }
 
 /** In the party menu or another menu beside the party list: make `name` the highlighted member. */
-async function selectMember(game, name) {
+export async function selectMember(game, name) {
   for (let moves = 0; !highlighted(game.frame)?.startsWith(name); moves++) {
     if (moves >= 9) game.fail(`Could not highlight ${name} in the party list.`);
     await game.press("end");

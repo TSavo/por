@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "provider": "ElevenLabs",
+  "model": "eleven_v4",
+  "voiceId": "9UwacDmdjpXy5tUGJhDA",
+  "textSha256": "84e1b254c6d5ec1840622c9cc8ef6dbccfc451b0b4b03aceac4bce42efd82da1",
+  "audioSha256": "a50ae826a4400e9b3e9921450f73b167a4fed0ef4bb45dc2f74d06069480ed1b",
+  "bytes": 51034,
+  "directionSent": "firm, unyielding",
+  "heardByWhisper": "Paladins do not join with evil scum.",
+  "generatedAt": "2026-12-01T04:46:12.311Z"
+}

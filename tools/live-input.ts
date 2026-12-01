@@ -23,6 +23,9 @@ import { observeNativePictureArt } from "./native-picture-art.js";
 import type { PictureRecord } from "../src/runtime/game-data.js";
 import { loadEncounterArt, type EncounterPlacement } from "./encounter-art.js";
 import { canWinDeveloperCombat, developerVictoryCommand, winDeveloperCombat } from "./developer-combat.js";
+import { affectTypes, alignmentRefusal, keepClassAffects, offerEnhancedClasses, paladin } from "./class-rules.js";
+import { callOriginal, partyMembers } from "./original-call.js";
+import { cureDisease, layOnHands, memberName, paladinPowers, type PaladinPowers } from "./paladin-powers.js";
 import { finishFix, fixAvailable, fixCommand, fixPending, prepareFix } from "./fix-command.js";
 import type { Automap, ExploredPosition } from "./automap.js";
 import { authoredScriptPosition, code, data, eclGlobalOffset, isAt, isBattleEntryPoll, returnsTo, segment as unit } from "../src/runtime/bindings.js";
@@ -156,10 +159,17 @@ export function getKey(command: string): number | undefined {
   }
 }
 
+/** The presentation the page last named ("enhanced" or "classic"), before a key or alone (#380). */
+let toldPresentation: string | undefined;
+
 function readCommand(): string | undefined {
   // POR_TRACE_STANDALONE: the runner is killed while it waits here, so the trace is written before each wait.
   standaloneTrace?.flush();
-  return engineHost().readCommand();
+  const line = engineHost().readCommand();
+  const told = line === undefined ? null : /^:presentation (enhanced|classic)(?:\|(.*))?$/.exec(line);
+  if (!told) return line;
+  toldPresentation = told[1];
+  return told[2] ?? ":presentation";
 }
 
 const fixCampMenuText = "CAMP:SAVEVIEWMAGICRESTALTEREXIT";
@@ -246,6 +256,13 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let developerVictoryAvailable = false;
   /** Fix (#379): offered on the Camp menu; `fixRestMenu` is set once its rest asked how long. */
   let fixOffered = false;
+  let offeredFor: string | undefined;
+  let lastClassTrace: string | undefined;
+  let lastRulesTrace: string | undefined;
+  /** A paladin's Heal and Cure on the View menu (#380), and what the last one did. */
+  let powers: PaladinPowers | undefined;
+  let partyRefusal: string | undefined;
+  let powersMessage: string | undefined;
   let fixRestMenu = false;
   /** The Rest menu's time at the last prompt, and whether it changed since: the rest is running. */
   let lastRestTime: string | undefined;
@@ -1077,6 +1094,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         presentationPolling: presentationPolling || undefined,
         developerVictoryAvailable: !leads && developerVictoryAvailable || undefined,
         fixAvailable: !leads && fixOffered || undefined,
+        paladinPowers: !leads && powers || undefined,
+        paladinMessage: powersMessage,
+        partyRefusal,
         journal: leads && { objective: currentObjective(leads, trackedId), leads,
           trackedId: trackedJournalObjective(leads, trackedId) },
       };
@@ -1305,6 +1325,25 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         }
       }
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
+      powers = awaitsKey && menu.startsWith("VIEW:") ? paladinPowers(cpu) : undefined;
+      // Added classes keep their lasting effects (#380): a paladin's Protection from Evil.
+      if (awaitsKey && cpu.read8(unit.data, data.gameState) !== 5) {
+        if (keepClassAffects(cpu)) console.error("POR_CLASS_AFFECTS added");
+        if (process.env.POR_TRACE_CLASS_RULES === "1") {
+          const traced = partyMembers(cpu).filter(member => cpu.read8(member.segment, (member.offset + 0x96 + paladin.id) & 0xffff))
+            .map(member => affectTypes(cpu, member).join(",")).join(";");
+          if (traced !== lastClassTrace) console.error(`POR_PALADIN_AFFECTS ${traced}`);
+          // The recompute's results for each paladin: level, attacks (+0xa1), the five saves (+0x6d).
+          const rules = partyMembers(cpu).filter(member => cpu.read8(member.segment, (member.offset + 0x96 + paladin.id) & 0xffff))
+            .map(member => {
+              const at = (field: number) => cpu.read8(member.segment, (member.offset + field) & 0xffff);
+              return `${memberName(cpu, member)}=${at(0x96 + paladin.id)}:${at(0xa1)}:${[0, 1, 2, 3, 4].map(index => at(0x6d + index)).join(",")}`;
+            }).join(";");
+          if (rules !== lastRulesTrace) console.error(`POR_PALADIN_RULES ${rules}`);
+          lastRulesTrace = rules;
+          lastClassTrace = traced;
+        }
+      }
       const restTime = menuText(visibleGameText()) === fixRestMenuText
         ? /REST ?TIME: ?(\d\d:\d\d:\d\d)/.exec(visibleGameText().sort(([a], [b]) => a - b)
           .map(([, character]) => String.fromCharCode(character)).join("").toUpperCase())?.[1] : undefined;
@@ -1322,6 +1361,47 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         if (battlePoll) cpu.stepBudget = Math.max(cpu.stepBudget, cpu.steps + liveIdleBudget);
         nextPrompt = cpu.steps + 1_000_000;
         return;
+      }
+      // The page says which presentation it shows, alone or before a key: Enhanced offers the classes
+      // Classic does not (#380).
+      if (toldPresentation !== offeredFor) {
+        offerEnhancedClasses(cpu, toldPresentation === "enhanced");
+        offeredFor = toldPresentation;
+      }
+      // CotAB's party rule for paladins (#380): Add refuses a paladin among evil, and evil beside a paladin.
+      const inputKey = command.startsWith("key ") ? command.slice(4) : command || "enter";
+      if ((inputKey.toLowerCase() === "a" || inputKey === "enter") && menuText(visibleGameText()) === "ADDACHARACTER:ADDEXIT") {
+        const glyphs = visibleGameText();
+        const rows = new Map<number, string[]>();
+        for (const [cell, character, colour] of glyphs) {
+          if (cell >= 960 || colour !== 15) continue;
+          const row = rows.get(Math.floor(cell / 40)) ?? Array(40).fill(" ");
+          row[cell % 40] = String.fromCharCode(character);
+          rows.set(Math.floor(cell / 40), row);
+        }
+        const chosen = [...rows.values()].map(row => row.join("").replace(/^\*/, "").trim()).filter(Boolean);
+        const refusal = chosen.length === 1 ? alignmentRefusal(cpu, chosen[0]!) : undefined;
+        if (refusal) {
+          console.error(`POR_PARTY_RULE ${refusal}`);
+          partyRefusal = refusal;
+          showFrame(undefined, undefined, false, automaticCombat);
+          partyRefusal = undefined;
+          continue;
+        }
+      }
+      const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
+      if (power) {
+        powersMessage = powers ? (power[1] === "lay-on-hands" ? layOnHands : cureDisease)(cpu, +power[2]) : undefined;
+        if (powersMessage) console.error(`POR_PALADIN ${powersMessage}`);
+        if (powersMessage && power[1] === "lay-on-hands") callOriginal(cpu, code.redrawSheetStats, []);
+        powers = paladinPowers(cpu);
+        showFrame(undefined, undefined, false, automaticCombat);
+        powersMessage = undefined;
+        continue;
+      }
+      if (command === ":presentation") {
+        showFrame(undefined, undefined, false, automaticCombat);
+        continue;
       }
       if (command === ":idspispopd") {
         developerCombat = true;
@@ -1359,7 +1439,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       if (fix) { fixOffered = false; fixRestMenu = false; }
       const enableCodeWheel = command === ":enable-code-wheel";
       const gameCommand = enableCodeWheel ? "backspace" : developerVictory ? "alt-q" : fix ? "m"
-        : command.startsWith("key ") ? command.slice(4) : command || "enter";
+        : inputKey;
       const key = getKey(gameCommand);
       if (key === undefined) {
         print("Enter a letter, digit, arrow name, home, pageup, end, pagedown, enter, space, escape, tab, or backspace.");
