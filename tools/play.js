@@ -785,8 +785,12 @@ async function walkTo(target) {
     if (walking === walk) walking = undefined;
   }
 }
+// Escape stops the walk and goes no further: the game's Escape at Move would end the move as well.
+// F10 stops it and still changes the presentation.
 window.addEventListener("keydown", (event) => {
-  if (walking && (event.key === "Escape" || event.key === "F10")) walking.stopped = true;
+  if (!walking || event.key !== "Escape" && event.key !== "F10") return;
+  walking.stopped = true;
+  if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); }
 }, true);
 function squareAt(event) {
   const preview = state.movePreview, canvas = document.querySelector("#spell-preview-cells");

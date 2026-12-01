@@ -84,3 +84,14 @@
   reachable squares, all of them squares the cast covered. Passes on game/ and 1.3. Not yet in Chrome.
 - Packaged: `tools/web/check-packaged-features.mjs` shows the reachable squares in the staged Linux app
   (qa/electron-features-*), and G, the step keys and Enter walk to a square two steps away there.
+
+## Stopping and refusing (2026-12-01)
+- Escape during a walk now stops it and is swallowed: the game's own Escape at Move would end the move
+  too. F10 stops it and still changes the presentation.
+- `tools/web/check-move-preview.mjs` adds, in Chrome: a square the preview does not list sends no key and
+  changes nothing; Escape mid-walk stops after whole native steps, on the route, one square per key,
+  with no Escape reaching the game and the combatant still at Move; selecting the square again walks the
+  rest; F10 mid-walk stops it the same way. Passes on game/ (port data) and on the first release
+  (POR_GAME_SOURCE=original POR_GAMEDATA=../por-assets/pool).
+- Hasted or slowed actors and large footprints need nothing of the page: the walk follows the game's
+  own preview (its moves and footprint), and the routing check covers hasted steps (#494).
