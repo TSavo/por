@@ -67,4 +67,5 @@
   combat-move-beyond-view.png.
 
 ## Next steps
-- Packaged Electron not checked.
+- Packaged: `tools/web/check-packaged-features.mjs` shows the reachable squares in the staged Linux app
+  (qa/electron-features-*). Following a route there is not checked yet.

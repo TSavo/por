@@ -32,5 +32,6 @@ overflow past 255 in its own stack.
   stack of 20 at the shop menu, Classic two of 10, the same money spent. The Chrome check now sees the
   split arrows joined at the exploring prompt after loading.
 
-## Next steps
-- Packaged Electron not checked.
+## Packaged (2026-12-01)
+- `tools/web/check-packaged-features.mjs` on the staged Linux app: the split arrows are one stack of 20.
+  Evidence in qa/electron-features-*.
