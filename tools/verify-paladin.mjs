@@ -190,10 +190,10 @@ if (process.env.POR_PALADIN_PARTY !== "off") {
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const roster = fileURLToPath(new URL("../qa/fixtures/paladin-roster/roster.json", import.meta.url));
-  const tryAdd = async (game, name) => {
+  const tryAdd = async (game, name, key = "a") => {
     await game.selectLine(new RegExp(`^${name}$`));
     const before = game.reported().length;
-    await game.press("a", undefined, "", { mayChangeNothing: true });
+    await game.press(key, undefined, "", { mayChangeNothing: true });
     const rule = game.reported().slice(before).split("\n").find((line) => line.startsWith("POR_PARTY_RULE "))?.slice(15);
     if (rule && game.frame.partyRefusal !== rule) game.fail("Add refused the character without sending its reason to the player.");
     return { added: game.rows().some((row) => row.trim() === `* ${name}`), rule };
@@ -211,7 +211,7 @@ if (process.env.POR_PALADIN_PARTY !== "off") {
       await game.press("a", /Add a character: Add Exit\s*$/, "A opens the list of characters to add.");
       const one = await tryAdd(game, first);
       if (!one.added) game.fail(`${first} was not added to an empty party.`);
-      const two = await tryAdd(game, second);
+      const two = await tryAdd(game, second, first === "ELSPETH" ? "A" : "key a");
       if (two.added || two.rule !== expected) game.fail(`Adding ${second} beside ${first}: added ${two.added}, rule ${JSON.stringify(two.rule)}.`);
       if (first === "ELSPETH") {
         const three = await tryAdd(game, "BRENNAN");
