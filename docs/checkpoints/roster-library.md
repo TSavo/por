@@ -59,3 +59,10 @@ characters the game itself put on the roster; nothing copies a character out of 
 - Packaged: `tools/web/check-packaged-features.mjs` downloads an Export in the staged Linux app and
   checks its files (qa/electron-features-*). Electron's save dialog itself is not driven.
 - Curse of the Azure Bonds export (issue stage 3) after verifying its import rules.
+
+## Native rebuild (2026-12-01)
+
+The coordinator flagged the panel as web-looking. It is now lines of game text at the game's own grid
+size (2.55cqw, letter-spacing .3em; pinned in enhanced-controls.css, which otherwise set 1.65cqw), showing
+only the character highlighted in the game's own Add list (the white row), with a `Library: Import eXport`
+command line (I and X; the party menu has neither letter). check-roster-library follows the highlight.

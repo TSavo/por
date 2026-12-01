@@ -50,31 +50,25 @@ export function exportFile(entry) {
     ...(entry.savedAt ? { savedAt: entry.savedAt, release: entry.version } : {}), files: entry.files }, null, 1);
 }
 
-export function renderLibrary(list, library, { save }) {
-  const key = JSON.stringify(library.map(({ file, name, levels, savedAt, version, files }) => [file, name, levels, savedAt, version, files]));
-  if (list.dataset.key === key) return;
-  list.dataset.key = key;
-  list.replaceChildren(...library.map((entry) => {
-    const item = document.createElement("li");
-    const name = document.createElement("span");
-    name.className = "library-name";
-    name.textContent = entry.name;
-    const classes = document.createElement("span");
-    classes.className = "library-classes";
-    classes.textContent = classesText(entry.levels);
-    const origin = document.createElement("p");
-    origin.className = "library-origin";
-    origin.textContent = provenanceText(entry);
-    const carried = document.createElement("p");
-    carried.className = "library-items";
-    carried.textContent = carriedText(entry);
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.export = entry.file;
-    button.textContent = "Export";
-    button.setAttribute("aria-label", `Export ${entry.name}`);
-    button.addEventListener("click", () => save(`${entry.file}.por-character.json`, exportFile(entry)));
-    item.append(name, " ", classes, button, origin, carried);
-    return item;
+/**
+ * The library as the game draws a sheet (#404, native look): at the game's Add list, the character the
+ * list highlights, its name in white and the rest in the game's green, one fact a line; at the party
+ * menu, the roster's names one a line, as the game lists them. `highlighted` is the list's white row.
+ */
+export function renderLibrary(container, library, { highlighted }) {
+  const entry = highlighted && library.find((candidate) => candidate.file === highlighted || candidate.name.startsWith(highlighted));
+  const lines = entry
+    ? [[entry.name, "name"], [classesText(entry.levels), ""], [provenanceText(entry), ""],
+      ...(carriedItems(entry).length ? [["Carries:", "name"], ...carriedItems(entry).map((item) => [`  ${item}`, ""])] : [["Carries nothing", ""]])]
+    : [["On the roster:", "name"], ...library.map((candidate) => [`  ${candidate.name}`, ""])];
+  const key = JSON.stringify(lines);
+  if (container.dataset.key === key) return entry;
+  container.dataset.key = key;
+  container.replaceChildren(...lines.map(([text, kind]) => {
+    const line = document.createElement("p");
+    if (kind) line.className = `library-${kind}`;
+    line.textContent = text;
+    return line;
   }));
+  return entry;
 }
