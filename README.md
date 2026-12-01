@@ -101,6 +101,20 @@ The same **Map** has a Local view: an automap that records each tile you stand o
 
 <img src="docs/readme/new-phlan-atlas.png" width="800" alt="The illustrated atlas of New Phlan in the desktop app Map view, labeling City Hall, the temples, the docks, and the gate to the Slums">
 
+## Less busywork, the same rules
+
+Enhanced also takes the bookkeeping off your hands, without changing what the game allows. Every one of
+these goes through the original game's own menus and rules, and Classic leaves all of them out.
+
+- **Spells.** Each caster remembers a usual set of spells, and Rest queues it again for memorizing. Spell **Info** gives range, area, duration and saves, and area spells show the squares and creatures they will hit before you cast.
+- **Fighting.** Designate a melee weapon and a missile weapon, and **Fire** switches to the bow and aims in one step. **Move** tints every square the combatant can still reach, avoiding free attacks and Stinking Clouds where it can. Click a square, or press **G** and choose one with the keys, and the party member walks there one native step at a time. On **Quick**, a party member bandages a dying friend, and monsters stuck behind their allies wait instead of wandering off.
+- **Characters.** The View sheet shows the experience for the next level, thief skills, Turn Undead, active effects and drained levels. **Record** keeps each character's kills, damage, healing, spells and loot.
+- **Items.** Identical stacks join themselves through the game's own Join. **sOrt** puts readied gear first. Weapons and armor show their damage, armor class, hands and weight, but never what an unidentified item hides. At a shop, the buyer is named, **U** passes the purchase to the next character, and each piece is compared with what that character already uses.
+- **Journal and maps.** The Journal records the monsters you have met, and the clerk's own words when a commission is turned in. A lead links to the square where you learned it, the Region map, or the Atlas plate. Freed places are marked Reclaimed. Explored squares take your own notes, and **Picture** saves the Local or Region map as an image.
+- **Saves and roster.** The save list shows each party, place and date. **Name**, **Copy** and **Restore** keep extra copies beside a slot. Turn on **Autosave** in Settings to keep a save on entering a new area and before a fight. At the roster, each character's carried items are listed, and **Export** writes the character's own files.
+
+Where the ideas came from is credited in [docs/FEATURE-CREDITS.md](docs/FEATURE-CREDITS.md).
+
 ## One more thing
 
 One more bonus, for anyone who remembers the cardboard wheel. The GOG release quietly dropped the copy protection: any word would do. We put the check back, and we built the translation wheel into the game — both discs, the runes, the paths — so in Enhanced you can match them and type the word the way it was originally meant to be done.
