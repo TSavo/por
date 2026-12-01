@@ -71,11 +71,12 @@ export function renderCatalog(list, catalog, { loading, placeName, choose, resto
       item.append(line);
     }
     // The copies kept of this slot's saves: Restore (at Load) swaps one with the save in the slot.
+    // Autosaves (#402) are copies the game made on entering a new area.
     for (const [index, kept] of (slot.copies ?? []).entries()) {
       const copy = slotText({ letter, ...kept }, placeName);
       const line = document.createElement("p");
-      line.className = "slot-backup slot-copy";
-      line.append(`Copy kept ${savedWhen(kept.keptAt)}: ${copy.text} `);
+      line.className = kept.auto ? "slot-backup slot-copy slot-autosave" : "slot-backup slot-copy";
+      line.append(`${kept.auto ? "Autosave" : "Copy kept"} ${savedWhen(kept.keptAt)}: ${copy.text} `);
       if (loading) line.append(command("Restore", `Put this copy back in slot ${letter}`, { restoreCopy: `${letter} ${index}` }, () => copies.restore(letter, index)), " ");
       line.append(command("Forget", `Let go of this copy of slot ${letter}`, { forgetCopy: `${letter} ${index}` }, () => copies.forget(letter, index)));
       item.append(line);

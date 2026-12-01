@@ -352,6 +352,7 @@ const server = createServer(async (req, res) => {
       page: typeof keyPage === "string" ? keyPage : undefined,
       codeWheel: req.headers["x-por-code-wheel"] === "enhanced",
       presentation: req.headers["x-por-presentation"] === "enhanced" ? "enhanced" : req.headers["x-por-presentation"] === "classic" ? "classic" : undefined,
+      autosave: req.headers["x-por-autosave"] === "on" ? true : req.headers["x-por-autosave"] === "off" ? false : undefined,
     })).end();
   } else {
     res.writeHead(404).end();

@@ -30,6 +30,7 @@
     "verify:quick-bandage": "node tools/verify-quick-bandage.mjs",
     "verify:ai-routing": "tsx tools/verify-ai-routing.ts",
     "verify:save-snapshot": "node tools/verify-save-snapshot.mjs",
+    "verify:autosave": "node tools/verify-autosave.mjs && node tools/web/check-autosave.mjs",
     "verify:move-preview": "node tools/verify-move-preview.mjs && node tools/web/check-move-preview.mjs",
     "verify:item-sort": "node --import tsx tools/verify-item-sort.ts && node tools/web/check-item-sort.mjs",
     "verify:auto-join": "node --import tsx tools/verify-auto-join.ts && node tools/web/check-auto-join.mjs",

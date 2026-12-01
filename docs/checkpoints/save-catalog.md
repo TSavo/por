@@ -73,4 +73,27 @@ Save/Load prompts in the game font; a row only presses that slot's letter at the
   the slot letter and the stack residue after each party file name in the save's last block (natively
   that residue is the Camp menu's text). A snapshot taken while exploring loads back to the same
   screen: square, facing, time and party.
-- Next: the autosave ring itself (opt-in, first exploring prompt after an area change).
+
+## Stage 3b done (2026-12-01): autosaves
+- Settings > Game > `Autosave: No/Yes` (localStorage `por.autosave.v1`), sent as `X-POR-Autosave` on each
+  key. The session tells the runner `:autosave on|off` when it changes, as it does for the presentation.
+  `POR_AUTOSAVE=on` turns it on for runner checks. Enhanced only.
+- live-input calls the boot's hook at each awaited exploring menu (city or overland), outside combat.
+  The boot keys places by the running script block (`data.eclBlock`): New Phlan and the Slums share
+  the 0x49f2 area value. The first prompt after a load or a save only notes the block. A new block makes
+  a snapshot for the home slot (the slot last loaded or saved) and `saves.autosave()` keeps it.
+- `autosave()` keeps it among the slot's copies with `auto: true`. There are at most 2 autosaves, and a
+  full slot (5) drops its oldest autosave, never the player's copy. With 5 player copies, nothing is kept.
+  Restore turns an autosave into the slot's save, and the save it replaces becomes an ordinary copy.
+- Lists: "Autosave <when>: ..." (`.slot-autosave`) instead of "Copy kept".
+- Checks: `npm run verify:save-copies` (the ring), `npm run verify:autosave`. The runner check passes on
+  game/ and 1.3: one autosave on walking into the Slums, the slot untouched, and Restore loads it at
+  the Slums square. The Chrome check covers the setting, the walk and the Save list line
+  (docs/screenshots/autosave).
+- Known: the lists name a place by the 0x49f2 area, so a save in the Slums reads "New Phlan" (manual
+  saves too).
+
+## Next steps
+- Name list places by the script block where the area value is shared (the Slums).
+- Autosave before a fight (the issue's other trigger) needs the last safe prompt's snapshot kept in
+  memory and committed when the fight starts.

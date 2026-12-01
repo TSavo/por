@@ -33,9 +33,11 @@ interface Slot {
   /** Copies the player kept of this slot's saves (#402), oldest first. They stay through new saves. */
   copies?: KeptCopy[];
 }
-type KeptCopy = Omit<Slot, "backup" | "copies"> & { keptAt: number };
+type KeptCopy = Omit<Slot, "backup" | "copies"> & { keptAt: number; auto?: true };
 /** How many copies a slot keeps; a further Copy is refused, never made by dropping an old one. */
 export const copiesPerSlot = 5;
+/** Autosaves a slot keeps among its copies (#402): a new one replaces the oldest autosave only. */
+export const autosavesPerSlot = 2;
 
 export interface RosterProvenance { savedAt: number; version: "1.0" | "1.3" }
 
@@ -65,7 +67,22 @@ export interface SlotSummary {
   /** The player's own words for the save. */
   description?: string;
   /** Copies of saves in this slot the player kept (#402), oldest first, with when each was kept. */
-  copies?: { keptAt: number; savedAt?: number; place?: { area: number; mapId?: number }; party: string[]; description?: string }[];
+  copies?: { keptAt: number; auto?: true; savedAt?: number; place?: { area: number; mapId?: number }; party: string[]; description?: string }[];
+}
+
+/** A slot's record for a save the game wrote: its files, journal and Enhanced state. */
+function record(name: string, letter: string, data: Uint8Array, leads: JournalLead[], tracked: string | undefined, party: DosFile[],
+  automap: AutomapData | undefined, enhancements: SaveEnhancements | undefined, place: { area: number; mapId?: number } | undefined, savedAt: number): Slot {
+  return {
+    version: 1, name, data: Buffer.from(data).toString("base64"), leads,
+    tracked: trackedJournalObjective(leads, tracked),
+    party: Object.fromEntries(party.filter((file) => isPartyFile(file.name, letter))
+      .map((file) => [file.name, Buffer.from(file.data).toString("base64")])),
+    ...(automap ? { automap } : {}),
+    ...(enhancements ? { enhancements: structuredClone(enhancements) } : {}),
+    savedAt,
+    ...(place ? { place } : {}),
+  };
 }
 
 function partyNames(party: Record<string, string> | undefined): string[] {
@@ -260,7 +277,7 @@ export function openSaveSlots(directory: string | ResidentResources) {
       const copy = slot?.copies?.[index];
       if (!slot || !copy) return false;
       const { backup, copies: kept = [], ...now } = slot;
-      const { keptAt: _keptAt, ...restored } = copy;
+      const { keptAt: _keptAt, auto: _auto, ...restored } = copy;
       const next: Slot = { ...restored, ...(backup ? { backup } : {}),
         copies: kept.map((entry, at) => at === index ? { ...now, keptAt: Date.now() } : entry) };
       writeRecord(store, letter, next);
@@ -302,24 +319,35 @@ export function openSaveSlots(directory: string | ResidentResources) {
           ...(record.description ? { description: record.description } : {}) });
         if (!slot) return { letter, party: [] };
         const backup = slot.backup;
-        const copies = slot.copies?.map((copy) => ({ keptAt: copy.keptAt, ...summary(copy) }));
+        const copies = slot.copies?.map((copy) => ({ keptAt: copy.keptAt, ...(copy.auto ? { auto: true as const } : {}), ...summary(copy) }));
         return { letter, ...summary(slot), ...(backup ? { backup: summary(backup) } : {}), ...(copies?.length ? { copies } : {}) };
       });
+    },
+    /**
+     * Keep an autosave (#402 stage 3) among `name`'s slot's copies, made by the game's own Save in a copy
+     * of memory. The slot keeps at most `autosavesPerSlot`, within its `copiesPerSlot`: when either is
+     * reached a new one replaces the oldest autosave, never a copy the player kept. False when the slot is empty or its copies are all the player's.
+     */
+    autosave(name: string, data: Uint8Array, leads: JournalLead[], tracked: string | undefined, party: DosFile[],
+      automap?: AutomapData, enhancements?: SaveEnhancements, place?: { area: number; mapId?: number }): boolean {
+      const letter = saveSlotLetter(name);
+      const slot = letter && slots.get(letter);
+      if (!letter || !slot) return false;
+      const kept = [...slot.copies ?? []];
+      const autos = kept.flatMap((copy, at) => copy.auto ? [at] : []);
+      if (autos.length >= autosavesPerSlot || (autos.length && kept.length >= copiesPerSlot)) kept.splice(autos[0]!, 1);
+      else if (kept.length >= copiesPerSlot) return false;
+      const made = record(name, letter, data, leads, tracked, party, automap, enhancements, place, Date.now());
+      const next: Slot = { ...slot, copies: [...kept, { ...made, keptAt: made.savedAt!, auto: true }] };
+      writeRecord(store, letter, next);
+      slots.set(letter, next);
+      return true;
     },
     save(name: string, data: Uint8Array, leads: JournalLead[], tracked: string | undefined, party: DosFile[],
       automap?: AutomapData, enhancements?: SaveEnhancements, place?: { area: number; mapId?: number }, savedAt = Date.now()) {
       const letter = saveSlotLetter(name);
       if (!letter) throw new Error(`Invalid Pool of Radiance save filename ${name}`);
-      const slot: Slot = {
-        version: 1, name, data: Buffer.from(data).toString("base64"), leads,
-        tracked: trackedJournalObjective(leads, tracked),
-        party: Object.fromEntries(party.filter((file) => isPartyFile(file.name, letter))
-          .map((file) => [file.name, Buffer.from(file.data).toString("base64")])),
-        ...(automap ? { automap } : {}),
-        ...(enhancements ? { enhancements: structuredClone(enhancements) } : {}),
-        savedAt,
-        ...(place ? { place } : {}),
-      };
+      const slot: Slot = record(name, letter, data, leads, tracked, party, automap, enhancements, place, savedAt);
       // The save it replaces is kept as the slot's backup until the next overwrite (#402).
       const previous = slots.get(letter);
       if (previous) {

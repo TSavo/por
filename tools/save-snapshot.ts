@@ -3,7 +3,7 @@ import { code, codeSegment, segment as unit } from "../src/runtime/bindings.js";
 import { withFarStatePreserved, type FarFn } from "../src/runtime/far.js";
 import { loadedSlices } from "../src/runtime/overlay.js";
 
-/** A file the game's Save wrote, by its DOS name (`SAVE\SAVGAMA.DAT`). */
+/** A file the game's Save wrote, as the slot store names it (`SAVE\SAVGAMA.DAT`). */
 export interface SnapshotFile { name: string; data: Uint8Array }
 
 /** The BIOS key word for a letter: scan code high, ASCII low. */
@@ -151,5 +151,6 @@ export function snapshotSave(cpu: Cpu, save: FarFn, letter: string, existing: (n
     }
   });
   if (keys.length > 1) throw new Error("The save finished without asking for its slot");
-  return [...written].filter(([name]) => !deleted.has(name)).map(([name, data]) => ({ name, data }));
+  // Named as the slot store names them: SAVE\ and the file's own name.
+  return [...written].filter(([name]) => !deleted.has(name)).map(([name, data]) => ({ name: `SAVE\\${name.replace(/^.*\\/, "")}`, data }));
 }

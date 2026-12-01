@@ -564,6 +564,11 @@
             <p><label for="audio-narration">Narration:</label> <input id="audio-narration" type="range" min="0" max="1" step="0.1" value="1"> <output for="audio-narration">10</output></p>
             <p><label for="audio-muted">Mute:</label> <input id="audio-muted" type="checkbox"></p>
           </fieldset>
+          <!-- Autosaves (#402): the game's own Save, kept beside the slot at each new area. Off until chosen. -->
+          <fieldset id="game-settings">
+            <legend>Game</legend>
+            <p><label for="autosave">Autosave:</label> <input id="autosave" type="checkbox"></p>
+          </fieldset>
           <fieldset id="save-import" hidden>
             <legend>Saved games</legend>
             <p class="settings-command-line"><span>Saves:</span> <button id="save-import-button" type="button">Import</button></p>

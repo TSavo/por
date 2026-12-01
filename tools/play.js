@@ -1441,6 +1441,12 @@ originalFiles.path.addEventListener("keydown", (event) => {
 });
 originalFiles.restore.addEventListener("click", () => requestOriginalFiles({ restore: true }));
 originalFiles.stop.addEventListener("click", () => requestOriginalFiles({ path: null }));
+// Autosaves (#402 stage 3): off until the player turns them on; the setting rides on each key.
+const autosaveControl = document.querySelector("#autosave");
+try { autosaveControl.checked = localStorage.getItem("por.autosave.v1") === "on"; } catch {}
+autosaveControl.addEventListener("input", () => {
+  try { localStorage.setItem("por.autosave.v1", autosaveControl.checked ? "on" : "off"); } catch {}
+});
 for (const key of ["hardware", "master", "effects", "narration", "muted"]) {
   audioControls[key].addEventListener("input", () => {
     audioPreferences = { ...audioPreferences, [key]: key === "muted"
@@ -3955,7 +3961,8 @@ async function send(key) {
     // game's own check and the wheel frame below the picture are never switched on. Their code
     // is kept so the two approaches can be compared.
     const startWheel = false;
-    const headers = { "X-POR-Frame": String(sequence), "X-POR-Page": pageId, "X-POR-Presentation": enhanced ? "enhanced" : "classic" };
+    const headers = { "X-POR-Frame": String(sequence), "X-POR-Page": pageId, "X-POR-Presentation": enhanced ? "enhanced" : "classic",
+      "X-POR-Autosave": autosaveControl.checked ? "on" : "off" };
     if (startWheel) headers["X-POR-Code-Wheel"] = "enhanced";
     const result = await gameFetch("/key", {
       method: "POST", headers, body: startWheel ? "backspace" : key,

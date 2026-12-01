@@ -144,7 +144,7 @@ export interface PlaySessionOptions {
   log?(line: string): void;
 }
 
-export interface KeyRequest { expected?: string; page?: string; codeWheel?: boolean; presentation?: "enhanced" | "classic" }
+export interface KeyRequest { expected?: string; page?: string; codeWheel?: boolean; presentation?: "enhanced" | "classic"; autosave?: boolean }
 
 export class PlaySession {
   frame: FrameState = {};
@@ -363,8 +363,10 @@ export class PlaySession {
   /** /key: one key or command from the page, as an HTTP status (204 given, 400 refused, 409 not now). */
   /** The presentation the runner was last told of (#380). */
   private toldPresentation: string | undefined;
+  /** The Autosave setting the runner was last told of (#402). */
+  private toldAutosave: boolean | undefined;
 
-  key(command: string, { expected, page, codeWheel, presentation }: KeyRequest = {}): 204 | 400 | 409 {
+  key(command: string, { expected, page, codeWheel, presentation, autosave }: KeyRequest = {}): 204 | 400 | 409 {
     const frame = this.frame;
     const sequence = this.sequence;
     if (this.activePage && page !== undefined && page !== this.activePage) return 409;
@@ -422,7 +424,10 @@ export class PlaySession {
     // The page's presentation rides on its keys: the runner offers Enhanced's added classes (#380).
     const tell = presentation && presentation !== this.toldPresentation ? `:presentation ${presentation}|` : "";
     if (presentation) this.toldPresentation = presentation;
-    this.options.write(tell + (enableCodeWheel ? ":enable-code-wheel" : track ? `track ${track[1]}` : command) + "\n");
+    // The page's Autosave setting rides on its keys the same way (#402 stage 3).
+    const tellAutosave = autosave !== undefined && autosave !== this.toldAutosave ? `:autosave ${autosave ? "on" : "off"}|` : "";
+    if (autosave !== undefined) this.toldAutosave = autosave;
+    this.options.write(tell + tellAutosave + (enableCodeWheel ? ":enable-code-wheel" : track ? `track ${track[1]}` : command) + "\n");
     return 204;
   }
 
