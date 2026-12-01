@@ -922,7 +922,23 @@ window.addEventListener("keydown", (event) => {
     event.preventDefault(); event.stopImmediatePropagation(); openRecord();
   }
 }, true);
+// Sort (#406): the viewed character's items, readied first and then by kind, for the game's Items list.
+const sortCommand = document.querySelector("#sort-command");
+const sortViewedItems = () => {
+  if (sortCommand.hidden) return;
+  sortCommand.hidden = true;
+  void sendToGameInTurn(":sort-items", () => Boolean(state.itemSort));
+};
+sortCommand.addEventListener("click", sortViewedItems);
+window.addEventListener("keydown", (event) => {
+  if (!enhanced || sortCommand.hidden || !recordPanel.hidden) return;
+  if (event.key.toLowerCase() === "s" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault(); event.stopImmediatePropagation(); sortViewedItems();
+  }
+}, true);
+
 function renderCharacterRecord(view) {
+  sortCommand.hidden = !(enhanced && !state.journal && !view.stopped && !view.journal && view.itemSort);
   const record = enhanced && !state.journal && !view.stopped && !view.journal ? view.characterRecord : undefined;
   recordCommand.hidden = !record;
   if (!record) { closeRecord(); return; }

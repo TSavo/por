@@ -192,6 +192,9 @@
     #character-record dd { margin: 0; text-align: right; }
     #character-record .record-commands { position: absolute; left: 1em; bottom: .6em; margin: 0; }
     #record-command { position: absolute; z-index: 2; top: 60%; left: 69%; }
+    /* Sort (#406): beside Record, put the character's items in order for the game's Items list. */
+    #sort-command { position: absolute; z-index: 2; top: 60%; left: 82%; }
+    #sort-command[hidden] { display: none; }
     #save-catalog h2 { margin: 0 0 .4em; font: inherit; font-size: 1.3em; color: #fff0cf; }
     #save-slots { list-style: none; margin: 0; padding: 0; display: grid; gap: .15em; }
     #save-slots button { width: 100%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -646,6 +649,7 @@
       </section>
       <!-- Saved games beside the game's Save and Load prompts (#402); the game still takes the letter. -->
       <button class="enhanced-controls" id="record-command" type="button" aria-keyshortcuts="R" hidden>Record</button>
+      <button class="enhanced-controls" id="sort-command" type="button" aria-keyshortcuts="S" title="Readied first, then weapons, ammunition, shields, armor and the rest" hidden>Sort</button>
       <section id="character-record" class="enhanced-controls" role="dialog" aria-labelledby="character-record-title" hidden>
         <h2 id="character-record-title">Record</h2>
         <dl id="character-record-lines"></dl>
