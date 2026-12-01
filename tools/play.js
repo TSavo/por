@@ -537,6 +537,28 @@ async function maximizeCharacter() {
 }
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
+const spellInformationPanel = document.querySelector("#spell-information");
+let spellInformationId;
+function renderSpellInformation(view) {
+  const info = enhanced && view.spellInformation;
+  spellInformationPanel.hidden = !info;
+  if (!info) { spellInformationId = undefined; return; }
+  const key = JSON.stringify(info);
+  if (spellInformationId === key) return;
+  spellInformationId = key;
+  const { spell, casterLevel, range } = info;
+  const summary = document.createElement("p");
+  summary.textContent = `${spell.name} · Level ${spell.level} · Range ${range} squares · ${["Camp", "Combat", "Camp or combat"][spell.when]}`;
+  const details = document.createElement("details");
+  const label = document.createElement("summary");
+  label.textContent = "Spell info";
+  const facts = document.createElement("p");
+  const duration = spell.durationFixed + spell.durationPerLevel * casterLevel;
+  facts.textContent = `Caster level ${casterLevel}. ${spell.id === 40 ? "Duration 1d6 × 10 minutes." : `Duration ${duration} minutes.`} Casting time ${spell.castingTime}. ${spell.savingThrow ? "Allows a saving throw." : "No saving throw."}`;
+  details.append(label, facts);
+  spellInformationPanel.replaceChildren(summary, details);
+}
+
 const paladinPanel = document.querySelector("#paladin-powers");
 const paladinHeal = document.querySelector("#paladin-heal");
 const paladinCure = document.querySelector("#paladin-cure");
@@ -2512,6 +2534,7 @@ async function showScreen(retryEnhanced = true) {
   renderMaxCharacter(view);
   renderFixParty(view);
   document.querySelector("#party-refusal").textContent = view.partyRefusal ?? "";
+  renderSpellInformation(view);
   renderPaladinPowers(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;

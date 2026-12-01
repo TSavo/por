@@ -24,6 +24,8 @@
     #screen { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #000; }
     .code-wheel-open #play { max-width: 32rem; margin-inline: auto; }
     #play { position: relative; border: 1px solid #546577; container-type: inline-size; }
+    #spell-information { padding: .6rem; background: #141414; }
+    #spell-information p { margin: .35rem 0; }
     #paladin-powers:not([hidden]) {
       position: absolute; z-index: 1; right: .5rem; bottom: 6%; display: flex; flex-wrap: wrap; gap: .3rem;
       max-width: 60%; justify-content: flex-end; font-size: clamp(.7rem, 2.2cqi, .9rem);
@@ -361,6 +363,7 @@
         <p id="original-files-message" role="status"></p>
       </fieldset>
     </section>
+    <section id="spell-information" aria-label="Spell information" hidden></section>
     <div id="play">
       <img id="screen" width="320" height="200" alt="" tabindex="-1">
       <p id="screen-loading">Loading…</p>

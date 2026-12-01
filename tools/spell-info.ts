@@ -57,3 +57,36 @@ export function spellRange(spell: SpellInfo, casterLevel: number): number {
   const range = (spell.rangeFixed + spell.rangePerLevel * casterLevel) & 255;
   return range === 255 || range === 0 && spell.area !== 0 ? 1 : range;
 }
+
+export interface SpellInformationView {
+  spell: SpellInfo;
+  casterLevel: number;
+  range: number;
+}
+
+/** A native white-highlighted spell row is authoritative about the current choice. */
+export function selectedSpellInformation(cpu: Cpu, glyphs: readonly (readonly number[])[], menu: string): SpellInformationView | undefined {
+  if (!/^(?:MEMORIZE|CAST|SCRIBE|SPELLS:)/.test(menu)) return;
+  const member = { offset: cpu.read16(segment.data, data.actor), segment: cpu.read16(segment.data, data.actor + 2) };
+  const rows = new Map<number, Map<number, number>>();
+  const highlighted = new Set<number>();
+  for (const [cell, char, color] of glyphs) {
+    if (cell! >= 920 || cell! < 80) continue;
+    const row = Math.floor(cell! / 40);
+    const columns = rows.get(row) ?? new Map<number, number>();
+    columns.set(cell! % 40, char!);
+    rows.set(row, columns);
+    if (color === 15 && char! > 32) highlighted.add(row);
+  }
+  const matches = [...highlighted].flatMap(row => {
+    const columns = rows.get(row)!;
+    const text = Array.from({ length: 40 }, (_, x) => String.fromCharCode(columns.get(x) ?? 32)).join("")
+      .trim().replace(/\s*\([xX]\d+\)$/, "").toUpperCase();
+    return spellCatalog(cpu).filter(spell => spell.name.toUpperCase() === text);
+  });
+  const available = knownSpells(cpu, member);
+  const selected = matches.find(spell => available.some(known => known.id === spell.id)) ?? matches[0];
+  if (!selected) return;
+  const casterLevel = spellCasterLevel(cpu, member, selected);
+  return { spell: selected, casterLevel, range: spellRange(selected, casterLevel) };
+}
