@@ -443,8 +443,8 @@ let slotClosed = rosterClosed;
 let finishBrowserSave: (() => void) | undefined;
 let loadingSlot = false;
 const mountedFiles = saves ? [...saves.mountRoster(files), ...saves.files] : files;
-// Add's party rule for paladins reads the character files the game would load (#380).
-useCharacterFiles(() => mountedFiles);
+// Add reads the current roster, including characters just created or modified during this session.
+useCharacterFiles(() => saves?.mountRoster(files) ?? files);
 // POR_TRACE_VISITS=<file>: the area the party is in and the commissions the journal knows, one line
 // each time either changes, for npm run qa:visits (#130). Observes only.
 const visitTrace = input && env.POR_TRACE_VISITS;
