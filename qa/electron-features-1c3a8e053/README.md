@@ -11,6 +11,8 @@ Passed:
 - the roster library beside the game's Add list: Export saves AELAR.por-character.json as a real
   download, holding the roster's native files exactly (roster-library.png). The roster is the guide
   party's files with CHARLIST.TXT listing them (the fixture's list is empty, the six being in A's party);
+- More Info: View's Next level line for AELAR, "Next level: Fighter 2 at 2,001, ready to train;
+  Magic-User 2 at 2,501, 276 to go" (view-next-level.png);
 - Auto Join: loading H, Items lists one stack of 20 Arrows (items-joined.png);
 - at Items the Long Sword's rules line, "Long Sword · Damage 1d8 man-sized, 1d12 large · One hand ·
   Weight 60" (items-long-sword.png), and View's Record page for AELAR (view-record.png);

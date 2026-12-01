@@ -5,7 +5,7 @@
 // at the New Phlan inn, the Grishnak inn party as H with AELAR's arrows split 12 and 8, and the spell-aim
 // fight as B. Requires:
 //   - Auto Join: loading H joins the arrows with the native Join, and Items lists 20 Arrows;
-//   - at Items the Long Sword has its rules line, and View offers the character's Record;
+//   - View shows AELAR's Next level line (More Info); at Items the Long Sword has its rules line, and View offers the character's Record;
 //   - Move in B's fight shows the reachable squares, and G, the step keys and Enter walk to one;
 //   - C, the same fight with everyone on Quick and one member dying: a party member bandages them
 //     with the game's own Bandage ("is bandaged");
@@ -141,6 +141,12 @@ try {
     await page.press("down");
     await page.press("v", /VIEW:/i);
   }
+  // More Info (#398): the View sheet's Next level line, from the game's experience tables.
+  await chrome.until("the Next level line", "!characterProgressLine.hidden", 10);
+  const nextLevel = await chrome.evaluate("characterProgressLine.textContent");
+  assert.equal(nextLevel, "Next level: Fighter 2 at 2,001, ready to train; Magic-User 2 at 2,501, 276 to go");
+  await chrome.screenshot(join(output, "view-next-level.png"));
+  pass(`View: "${nextLevel}"`);
   const items = await page.press("i", /Ready Use Trade Drop/i);
   assert.deepEqual(items.match(/\b\d+ Arrows\b/g), ["20 Arrows"], items);
   await chrome.screenshot(join(output, "items-joined.png"));
