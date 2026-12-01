@@ -207,6 +207,9 @@
     /* Sort (#406): beside Record, put the character's items in order for the game's Items list. */
     #sort-command { position: absolute; z-index: 2; top: 60%; left: 80%; }
     #sort-command[hidden] { display: none; }
+    /* The buyer at a shop's Buy list (#407), with the command that hands the purchase to the next character. */
+    #shop-buyer { position: absolute; z-index: 2; top: 10%; right: 3.5%; margin: 0; }
+    #shop-buyer[hidden] { display: none; }
     #save-catalog h2 { margin: 0 0 .4em; font: inherit; font-size: 1.3em; color: #fff0cf; }
     #save-slots { list-style: none; margin: 0; padding: 0; display: grid; gap: .15em; }
     #save-slots button { width: 100%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -661,6 +664,7 @@
       </section>
       <!-- Saved games beside the game's Save and Load prompts (#402); the game still takes the letter. -->
       <button class="enhanced-controls" id="record-command" type="button" aria-keyshortcuts="R" hidden>Record</button>
+      <p class="enhanced-controls" id="shop-buyer" hidden><span class="command-label">Buyer:</span> <span id="shop-buyer-name"></span> <button id="buyer-command" type="button" aria-keyshortcuts="U" title="The next character in the party buys, as choosing them at the shop menu does">next b<span class="command-key">U</span>yer</button></p>
       <button class="enhanced-controls" id="sort-command" type="button" aria-keyshortcuts="O" title="Readied first, then weapons, ammunition, shields, armor and the rest" hidden>s<span class="command-key">O</span>rt</button>
       <section id="character-record" class="enhanced-controls" role="dialog" aria-labelledby="character-record-title" hidden>
         <h2 id="character-record-title">Record</h2>

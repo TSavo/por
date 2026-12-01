@@ -45,6 +45,18 @@ export interface EquipmentInformation {
   readied?: EquipmentInformation;
 }
 
+/** At a shop's Buy list: who buys (the game's actor) and the highlighted row, counted from 0 (#407). */
+export function shopBuyState(cpu: Cpu): { buyer: string; index: number } | undefined {
+  const frame = nativeFrame(cpu, code.shopBuy);
+  if (frame === undefined) return;
+  const who = { offset: cpu.read16(segment.data, data.actor), segment: cpu.read16(segment.data, data.actor + 2) };
+  const index = cpu.read16(cpu.ss, frame - 0x15);
+  if (index > 64 || !who.segment) return;
+  const buyer = Array.from({ length: Math.min(15, cpu.read8(who.segment, who.offset)) },
+    (_, at) => String.fromCharCode(cpu.read8(who.segment, (who.offset + at + 1) & 0xffff))).join("").trim();
+  return { buyer, index };
+}
+
 /** The stock item a shop's Buy list highlights, and the buyer (the game's actor), #407. */
 export function selectedStockItem(cpu: Cpu): { who: Character; item: Character } | undefined {
   const frame = nativeFrame(cpu, code.shopBuy);
