@@ -1,0 +1,37 @@
+[
+  {
+    "file": "new-phlan-river-barren.png",
+    "width": 352,
+    "height": 352,
+    "sha256": "0d051f98354a635eb9940c71219e3068f79e8516337bb4d2611ea49ea8fc8b0e",
+    "visualReview": "passed"
+  },
+  {
+    "file": "new-phlan-river-clean.png",
+    "width": 352,
+    "height": 352,
+    "sha256": "50b0479040607307b4877139cfdb664a980e911e43d3e900597410046a9a3adb",
+    "visualReview": "passed"
+  },
+  {
+    "file": "phlan-city-slums-cleared-v1.png",
+    "width": 1536,
+    "height": 1024,
+    "sha256": "bb699b150ee0ecc0f3dd8999f99a11a6ecb9ad2f8b27bfaf4d79c82c2be6dcb5",
+    "visualReview": "passed"
+  },
+  {
+    "file": "new-phlan-liberated-v1.png",
+    "width": 1536,
+    "height": 1024,
+    "sha256": "89381552d9b73e396fb6f492c87eccf2d06c7a864bbfb216e7483210e8c0699f",
+    "visualReview": "passed"
+  },
+  {
+    "file": "temple-of-bane-ilmater-interior-v1.png",
+    "width": 1536,
+    "height": 1024,
+    "sha256": "b26ff0657d746321ad039ab8ea66ce225eacab14c8cdb201303cf0674d5d60c7",
+    "visualReview": "passed"
+  }
+]

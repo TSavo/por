@@ -1,0 +1,6 @@
+upgrades/new-phlan-river-barren.png
+upgrades/new-phlan-river-clean.png
+upgrades/maps/phlan-city-slums-cleared-v1.png
+upgrades/maps/new-phlan-liberated-v1.png
+upgrades/maps/temple-of-bane-ilmater-interior-v1.png
+PASS 5 PNG dimensions/hashes and 2 manifest mappings

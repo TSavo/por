@@ -3263,6 +3263,8 @@
     "tile:9:ff6a32fbbb4c5d2972bfd9d1a8d7dcefc5def433b2ed312ea71dae297a9665eb"
   ],
   "assets": {
+    "scene-illustration:area:0:ecl:a129:cue:river-clean": "new-phlan-river-clean.png",
+    "scene-illustration:area:0:ecl:a113:cue:river-barren": "new-phlan-river-barren.png",
     "panel:rail-x": "panel-rail-x.png",
     "panel:rail-y": "panel-rail-y.png",
     "panel:stud": "panel-stud.png",
