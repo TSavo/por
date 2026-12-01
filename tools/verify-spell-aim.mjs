@@ -3,7 +3,8 @@ import { rmSync } from "node:fs";
 import { makeSpellAimFixture } from "./acceptance/spell-info-fixture.mjs";
 import { loadParty } from "./acceptance/party.mjs";
 
-const folder = makeSpellAimFixture();
+for (const [spellId, spellName] of [[21, "Sleep"], [34, "Stinking Cloud"], [47, "Fireball"], [51, "Lightning Bolt"]]) {
+const folder = makeSpellAimFixture(spellId);
 const game = await loadParty({ seconds: 600 }, folder, "B");
 try {
   await game.send(":presentation enhanced");
@@ -14,19 +15,19 @@ try {
   for (let turn = 0; turn < 20; turn++) {
     if (/^Aim:/.test(game.menu())) {
       observed = true;
-      assert.equal(game.frame.spellPreview?.spell.id, 21);
+      assert.equal(game.frame.spellPreview?.spell.id, spellId);
       assert.ok(game.frame.spellPreview.cells.length);
       assert.ok(game.frame.spellPreview.targets.length);
       await game.press("m");
-      assert.equal(game.frame.spellPreview?.spell.id, 21);
+      assert.equal(game.frame.spellPreview?.spell.id, spellId);
       await game.press("right");
       assert.ok(game.frame.spellPreview.cells.length);
-      console.log("Actual Sleep targeting and manual cursor show native affected cells and creature counts.");
+      console.log(`${spellName}: actual targeting and manual cursor show native affected cells and creature counts.`);
       break;
     }
     if (/Cast/.test(game.menu()) && game.fighting()) await game.press("c");
     else if (/Choose Spell: Cast/.test(game.menu())) {
-      await game.selectLine(/^Sleep$/);
+      await game.selectLine(new RegExp(`^${spellName}$`));
       await game.press("enter");
     } else if (game.fighting()) {
       await game.press("d");
@@ -39,4 +40,5 @@ try {
 } finally {
   game.close();
   rmSync(folder, { recursive: true, force: true });
+}
 }

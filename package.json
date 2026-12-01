@@ -45,7 +45,7 @@
     "verify:fix-command": "node tools/verify-fix-command.mjs",
     "verify:weapon-sets": "node --import tsx tools/verify-weapon-sets.ts && node tools/verify-weapon-gameplay.mjs",
     "verify:weapon-page": "node tools/web/check-weapons.mjs",
-    "verify:spell-info": "node --import tsx tools/verify-spell-info.ts && node --import tsx tools/verify-spell-preview.ts && node tools/verify-spell-info-menu.mjs && node tools/verify-spell-aim.mjs && node tools/verify-item-spell-info.mjs",
+    "verify:spell-info": "node --import tsx tools/verify-spell-info.ts && node --import tsx tools/verify-spell-preview.ts && node tools/verify-spell-info-menu.mjs && node tools/verify-spell-aim.mjs && node tools/verify-item-spell-info.mjs && node tools/verify-javelin-preview.mjs",
     "verify:spell-info-page": "node tools/web/check-spell-info.mjs",
     "verify:ranger": "node --import tsx tools/verify-class-hit-dice.mjs && node --import tsx tools/verify-ranger-spells.ts && node --import tsx tools/verify-ranger-damage.ts && node tools/verify-ranger-party.mjs && node tools/verify-ranger.mjs",
     "verify:paladin": "node tools/verify-paladin.mjs && node --import tsx tools/verify-paladin-effects.ts",
