@@ -134,6 +134,14 @@ export function routeDecision(cpu: Cpu, actor: Combatant, target: Combatant): De
   return { direction: route.direction };
 }
 
+/** The cheapest route to a square next to `target` and what it costs in half-moves (#403's checks). */
+export function routePlan(cpu: Cpu, actor: Combatant, target: Combatant): { direction?: number; cost: number } | undefined {
+  const row = combatIndex(cpu, actor), goal = combatIndex(cpu, target);
+  if (!row || !goal) return;
+  const route = search(cpu, actor, row, (occupant) => occupant === goal);
+  return route && { direction: route.direction, cost: route.cost };
+}
+
 const team = 0x10e;
 /** Extra half-moves for a square an ally stands on, so the way past the fewest allies is chosen. */
 const allyCost = 4;

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { Cpu } from "../src/cpu/machine.js";
 import { code, data, loadTranslation, segment } from "../src/runtime/bindings.js";
 import { installImage } from "../src/runtime/overlay.js";
-import { installAiRouting, routeDecision, routeDirection, setAiRouting } from "./ai-routing.js";
+import { installAiRouting, routeDecision, routeDirection, routePlan, setAiRouting } from "./ai-routing.js";
 import { loadedSlices } from "../src/runtime/overlay.js";
 import { gameProgram, readGameFile, requireBrowserGameRoot } from "./gamedata.js";
 import { callOriginal } from "./original-call.js";
@@ -196,6 +196,41 @@ assert.equal(queued.length, 2, `it steps up behind the ally and stops: ${queued}
 assert.deepEqual(routeDecision(cpu, who(1), who(2)), { wait: true }, "right behind the ally: wait");
 console.log(`${version}: allies close the passage: up behind them in ${queued.length} steps, then it waits`);
 
+// Costly terrain: the game's table (data.terrainCost) gives every combat terrain 1 or 255 (impassable), so a
+// step costs 2 half-moves, 3 on a diagonal, wherever it is taken; the route weighs exactly that.
+const terrainCosts = new Set(Array.from({ length: 66 }, (_, terrain) => cpu.read8(segment.data, data.terrainCost + terrain * 4)));
+assert.deepEqual([...terrainCosts].sort((a, b) => a - b), [1, 255], "combat terrain costs 1 or is impassable");
+// A diagonal costs 3 half-moves: to stand next to T, three squares east and one south, one diagonal and
+// two straight steps (7), not three diagonals.
+scene([
+  "A.....",
+  "......",
+  "....T.",
+]);
+assert.equal(routePlan(cpu, who(1), who(2))?.cost, 7, "one diagonal (3) and two straight steps (2 each)");
+const diagonal = walk();
+assert.equal(diagonal.length, 3, `three steps: ${diagonal}`);
+console.log(`${version}: terrain costs 1 or is impassable; a route of one diagonal and two straight steps costs 7 half-moves`);
+// A corpse: in a real fight the game takes a downed or dead combatant off the map (combatOccupancy) at once
+// (seen on the spell-aim fight: statuses 4, 5 and 6 with no square), so its square is open floor here too.
+const corridor = [
+  "######.#####",
+  "######T#####",
+  "######.#####",
+  "######.#####",
+  "######.#####",
+  "######A#####",
+];
+scene(corridor);
+const corpse = { segment: 0x7600, offset: 0 };
+cpu.write16(segment.data, data.combatCreatures + 40 * 4, corpse.offset);
+cpu.write16(segment.data, data.combatCreatures + 40 * 4 + 2, corpse.segment);
+cpu.write8(corpse.segment, 0x10c, 6); cpu.write8(corpse.segment, 0x10e, 0);
+cpu.write8(segment.data, data.combatLocations + 40 * 4, 16); cpu.write8(segment.data, data.combatLocations + 40 * 4 + 1, 8);
+const overCorpse = walk();
+assert.ok(overCorpse.some(([x, y]) => x === 16 && y === 8), `the route crosses the corpse's square: ${overCorpse}`);
+console.log(`${version}: a corpse is off the map, as the game leaves it: the route crosses its square`);
+
 // The game's own step is wrapped: waiting sets the moves left to none before it runs, so it takes the
 // game's own way out of moves; otherwise the moves are untouched.
 const stepSlice = loadedSlices.find(({ index }) => index === (code.aiStep as { slice: number }).slice)!;
@@ -217,12 +252,34 @@ const step = (moves: number) => {
   assert.equal(cpu.sp, sp, "the step returns as the game's own does");
   return movesSeen;
 };
+scene(passage); walk(3);
 assert.equal(step(12), 0, "right behind the ally the step runs with no moves left");
 scene(passage);
 assert.equal(step(12), 12, "with a free square ahead the moves are untouched");
+// Hasted (more moves) or slowed (fewer): the route is the same each step, and the moves are the game's.
+scene(passage);
+assert.equal(step(24), 24, "a hasted combatant's moves are untouched");
+scene(passage); walk(3);
+assert.equal(step(1), 1, "with less than a step's moves the game's own step runs, even behind the ally");
 setAiRouting(false);
 scene(passage); walk(3);
 assert.equal(step(12), 12, "Classic: the game's own step");
 stepSlice.near.set(code.aiStep.at, realStep);
 console.log(`${version}: the game's own step waits with its moves set to none; Classic is unchanged`);
+// Fleeing, or no locked target (combat +0x14 set): the AI step does not ask the way, and the direction
+// question from anywhere but the AI step (as flight and the game's other callers ask it) is the game's own.
+setAiRouting(true);
+scene([
+  ".....T.....",
+  "...........",
+  "...#####...",
+  "...#.A.#...",
+]);
+const own = greedy();
+const facing = loadedSlices.find(({ index }) => index === (code.aiFacing as { slice: number }).slice)!.procs.get(code.aiFacing.at)!;
+assert.equal((facing as { routing?: boolean }).routing, true, "the direction question is wrapped");
+assert.equal(callOriginal(cpu, code.aiFacing, [who(1).segment, who(1).offset, who(2).segment, who(2).offset]) & 0xff, own,
+  "asked from elsewhere than the AI step, the answer is the game's own");
+setAiRouting(false);
+console.log(`${version}: hasted and slowed moves are the game's; a fleeing or unlocked combatant's direction is the game's own`);
 console.log("Verified routing for computer-run combatants against the game's own step probe.");
