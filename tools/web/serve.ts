@@ -71,7 +71,7 @@ const server = createServer((req, res) => {
   const send = (bytes: Uint8Array | string, type: string) => res.writeHead(200, { "content-type": type }).end(bytes);
   try {
     if (path === "/" || path === "/play.html") {
-      res.setHeader("content-security-policy", "default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'");
+      res.setHeader("content-security-policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'");
       send(playPage(resources), types[".html"]!);
       return;
     }

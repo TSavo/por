@@ -173,7 +173,7 @@ const server = createServer(async (req, res) => {
   if (req.headers.host !== `127.0.0.1:${port}`) {
     res.writeHead(403).end();
   } else if (req.method === "GET" && (req.url === "/" || req.url?.startsWith("/?"))) {
-    res.setHeader("content-security-policy", "default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'");
+    res.setHeader("content-security-policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'");
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page);
   } else if (req.method === "GET" && req.url === "/enhanced-controls.css") {
     res.writeHead(200, { "content-type": "text/css; charset=utf-8" }).end(enhancedControls);
@@ -182,7 +182,7 @@ const server = createServer(async (req, res) => {
   } else if (req.method === "GET" && req.url === "/held-portrait-loops.mjs") {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(heldPortraitLoops);
   } else if (req.method === "GET" && /^\/code-wheel(?:\?|$)/.test(req.url ?? "")) {
-    res.setHeader("content-security-policy", "default-src 'self'; style-src 'unsafe-inline'");
+    res.setHeader("content-security-policy", "default-src 'self'; style-src 'self' 'unsafe-inline'");
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(wheelPage);
   } else if (req.method === "GET" && req.url === "/code-wheel.js") {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(wheelScript);

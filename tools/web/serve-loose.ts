@@ -32,7 +32,7 @@ createServer((req, res) => {
   if (path === "/resource-index.json") { res.writeHead(200, { "content-type": "application/json; charset=utf-8" }).end(index); return; }
   const answer = looseResponse(loose, path);
   if ("status" in answer) { res.writeHead(answer.status).end(); return; }
-  if (path === "/" || path === "/play.html") res.setHeader("content-security-policy", "default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'");
+  if (path === "/" || path === "/play.html") res.setHeader("content-security-policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'");
   res.writeHead(200, { "content-type": answer.type });
   createReadStream(answer.file).pipe(res);
 }).listen(port, "127.0.0.1", () => console.log(`Pool of Radiance packaged files at http://127.0.0.1:${port}/`));
