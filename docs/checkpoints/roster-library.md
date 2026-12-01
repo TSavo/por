@@ -82,6 +82,9 @@ command line (I and X; the party menu has neither letter). check-roster-library 
   DS:45BE, ...) from the player's START.EXE; the values are not in its repository. A preview with the exact
   converted numbers needs that file.
 
-## Next steps
-- With Sir's Curse copy in por-assets (he has one): check in DOSBox or the original that Curse's Add lists
-  and takes the exported files; then, optionally, the exact preview by porting CotabPorImport (MIT, credit).
+## Checked in Curse itself (2026-12-01)
+- DOSBox with Sir's Curse v1.3 (por-assets curse/gog-1.3): its Add > Pool lists the exported THRENDER and
+  BAKSHI, takes both into the party, and View shows 300 platinum, no items, level/XP/HP kept. Evidence:
+  qa/evidence/curse-transfer. #404 closed.
+- Optional later: the exact converted numbers in the preview, by porting CotabPorImport (MIT, credit) and
+  reading the player's START.EXE tables.
