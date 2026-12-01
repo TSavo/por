@@ -34,6 +34,6 @@ export function makeRangerCheckpoint(filename, slot, members) {
 export function makeRangerTrainingFixture() {
   return makeRangerCheckpoint("guide-party-slums-first-training/H.json", "H", [
     { level: 7, xp: 150001 }, { level: 8, xp: 999999 },
-    { level: 1, cleric: 1, race: 4, xp: 4501 },
+    { level: 1, cleric: 1, race: 4, xp: 2251 },
   ]);
 }
