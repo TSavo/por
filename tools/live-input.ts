@@ -332,6 +332,12 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   /** The fight's reports by round (#512): Enhanced, while a fight is on. */
   const combatLog = new CombatLog();
   let combatLogView: CombatLogEntry[] | undefined;
+  /** Quick save and load (#513): set by the boot when saves are kept. */
+  let quickSave: (() => string) | undefined;
+  let armQuickLoad: (() => string | undefined) | undefined;
+  let quickSummary: (() => SlotSummary | undefined) | undefined;
+  let quickSaveOffered = false;
+  let quickLoadLetter: string | undefined;
   let powers: PaladinPowers | undefined;
   let sheetProgress: CharacterProgress | undefined;
   let sheetRecord: ReturnType<typeof viewedRecord>;
@@ -1149,6 +1155,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         equipmentInformation,
         shopBuy,
         combatLog: combatLogView,
+        quickSaveOffered: quickSaveOffered || undefined,
+        quickSave: toldPresentation === "enhanced" ? quickSummary?.() : undefined,
+        quickLoadLetter,
         spellPreview,
         movePreview,
         spellInspectionAvailable: spellInspectionAvailable || undefined,
@@ -1534,6 +1543,13 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     equipmentInformation = spellInformation ? undefined : selectedEquipmentInformation(cpu, menuText(visibleGameText()));
     // The buyer at a shop's Buy list, for the Enhanced buyer command (#407).
     shopBuy = awaitsKey && toldPresentation === "enhanced" && /^ITEMS:BUY/.test(menuText(visibleGameText())) ? shopBuyState(cpu) : undefined;
+    // Quick save (#513): where the game's own Encamp > Save is, at the exploring prompt outside a fight.
+    {
+      const menu = awaitsKey ? menuText(visibleGameText()) : "";
+      quickSaveOffered = Boolean(quickSave) && toldPresentation === "enhanced" &&
+        (menu === "AREACASTVIEWENCAMPSEARCHLOOK" || menu === "CASTVIEWENCAMPSEARCHLOOK") &&
+        cpu.read8(unit.data, data.gameState) !== 5;
+    }
     // The combat log (#512): what the report panel shows at a prompt, and the fight's history so far.
     const fightingHere = cpu.read8(unit.data, data.gameState) === 5;
     const logging = toldPresentation === "enhanced" && env.POR_COMBAT_LOG !== "off";
@@ -1606,6 +1622,20 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       if (weaponAction && weaponResult !== "aim") {
         weaponState = weaponControls(cpu,menuText(visibleGameText()));
         showFrame(undefined,undefined,false,automaticCombat);
+        continue;
+      }
+      if (command === ":quick-save") {
+        // Only where the game's own Save is: otherwise the message line says why, and nothing is saved.
+        print(`POR_NOTICE ${quickSaveOffered ? quickSave!() : "Quick save: only where the party could encamp and save, outside a fight."}`);
+        showFrame(undefined, undefined, false, automaticCombat);
+        continue;
+      }
+      if (command === ":quick-load") {
+        // The game's own Load, at its Load Which Game prompt, then reads the quick save under its letter.
+        quickLoadLetter = toldPresentation === "enhanced" ? armQuickLoad?.() : undefined;
+        if (!quickLoadLetter) print("POR_NOTICE There is no quick save yet.");
+        showFrame(undefined, undefined, false, automaticCombat);
+        quickLoadLetter = undefined;
         continue;
       }
       if (command === ":sort-items") {
@@ -2223,6 +2253,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     setJournalStamp: (read: () => number) => { journalStamp = read; },
     /** The areas the council has reclaimed (#401), sent with the map. */
     setReclaimed: (read: () => number[]) => { reclaimed = read; },
+    setQuickSave: (save: () => string, arm: () => string | undefined, summary: () => SlotSummary | undefined) => {
+      quickSave = save; armQuickLoad = arm; quickSummary = summary;
+    },
     setSaveCatalog: (read: () => SlotSummary[], restore: (letter: string) => boolean,
       describe?: (letter: string, text: string) => boolean) => {
       saveCatalog = read;

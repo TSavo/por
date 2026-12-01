@@ -679,6 +679,23 @@ if (input && saves) {
     lastSafeBlock = undefined;
     autosave(lastSafe, block, " before a fight");
   });
+  // Quick save and quick load (#513): the game's own Save in a copy of memory, kept beside the slots, and
+  // the game's own Load of its letter, handed the quick save's files. A failed write keeps the earlier one.
+  if (nativeSave) input.setQuickSave(() => {
+    const letter = homeSlot ?? "A";
+    try {
+      const files = snapshotSave(cpu, nativeSave, letter);
+      const game = files.find((file) => saveSlotLetter(file.name) === letter);
+      if (!game) throw new Error("no game file");
+      saves.quickSave(game.name, game.data, journal(), input.tracked(), files.filter((file) => file !== game),
+        automap?.snapshot(), enhancementsNow(cpu), savedPlace());
+      console.error(`POR_QUICK_SAVE ${letter}`);
+      return "Quick saved.";
+    } catch (error) {
+      console.error(`POR_QUICK_SAVE failed ${error instanceof Error ? error.message : error}`);
+      return "The quick save could not be written, so the earlier one is kept.";
+    }
+  }, () => saves.armQuickLoad(mountedFiles), () => saves.quickSummary());
   // Load, save, and save-and-exit entry points in the original disk overlay.
   for (const entry of [code.loadGame, code.saveGame, code.saveAndLeave]) {
     const offset = entry.at;
@@ -714,6 +731,7 @@ if (input && saves) {
           openBestiary(m).restore(saved?.enhancements?.bestiary);
           weaponSets(m).restore(saved?.enhancements?.weapons);
           characterStatistics(m).restore(saved?.enhancements?.statistics);
+          saves.quickLoaded();
         } else {
           committed = true;
           // A save the store cannot write (a full or read-only disk) leaves the slot's earlier save as it

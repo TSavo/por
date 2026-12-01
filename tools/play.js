@@ -1119,6 +1119,7 @@ function renderSaveCatalog(view) {
   const catalog = enhanced && saveCatalogView && !view.stopped && !view.journal ? view.saveCatalog : undefined;
   saveCatalogPanel.hidden = !catalog;
   if (!catalog) return;
+  renderQuickSaveLine(view);
   const loading = /Load Which Game:/i.test(gameMenuText(view));
   document.querySelector("#save-catalog-title").textContent = loading ? "Load a saved game" : "Save the game";
   saveCatalogView.renderCatalog(document.querySelector("#save-slots"), catalog, {
@@ -1258,6 +1259,72 @@ window.addEventListener("keydown", (event) => {
   }
   if (event.key === "F7" && combatLogOffered()) { event.preventDefault(); event.stopImmediatePropagation(); openCombatLog(); }
 }, true);
+// Quick save and quick load (#513), Enhanced: F5 runs the game's own Save into the quick save beside the
+// slots, where the game itself could save; F8 restarts the game and loads it with the game's own Load,
+// asking first in a native line when play has gone on since a save. Neither key reaches the game.
+const quickLoadAsk = document.querySelector("#quick-load-ask");
+let playSinceSave = false;
+let quickLoadRequested = sessionStorage.getItem("por-quick-load") === "1";
+sessionStorage.removeItem("por-quick-load");
+function quickLoadNow() {
+  quickLoadAsk.hidden = true;
+  sessionStorage.setItem("por-quick-load", "1");
+  location.reload();
+}
+function closeQuickLoadAsk() {
+  quickLoadAsk.hidden = true;
+  screen.focus({ preventScroll: true });
+}
+document.querySelector("#quick-load-yes").addEventListener("click", quickLoadNow);
+document.querySelector("#quick-load-no").addEventListener("click", closeQuickLoadAsk);
+async function quickSaveNow() {
+  if (await sendToGameInTurn(":quick-save") && state.notice === "Quick saved.") playSinceSave = false;
+}
+function quickLoad() {
+  if (!state.quickSave) { status.textContent = "There is no quick save yet."; return; }
+  if (!playSinceSave) { quickLoadNow(); return; }
+  quickLoadAsk.hidden = false;
+  document.querySelector("#quick-load-no").focus({ preventScroll: true });
+}
+/** After the restart: at Load Saved Game, arm the quick save, then the game's own Load and its letter. */
+async function advanceQuickLoad() {
+  if (!quickLoadRequested || !state.ready || posting || renderingSequence !== undefined || animationFrame) return;
+  if (/Load Saved Game/i.test(gameMenuText())) {
+    if (!enhanced) { quickLoadRequested = false; return; }
+    quickLoadRequested = false;
+    await sendToGameInTurn(":quick-load");
+    const letter = state.quickLoadLetter;
+    if (!letter) return;
+    await sendToGameInTurn("l");
+    await sendToGameInTurn(letter.toLowerCase());
+    playSinceSave = false;
+  } else if (state.scene === "scene:title" && !publisherSplashUp()) {
+    await send("enter");
+  }
+}
+window.addEventListener("keydown", (event) => {
+  if (!quickLoadAsk.hidden) {
+    if (event.key === "F10") { closeQuickLoadAsk(); return; }
+    event.stopImmediatePropagation();
+    if (event.key.toLowerCase() === "y") { event.preventDefault(); quickLoadNow(); }
+    else if (event.key.toLowerCase() === "n" || event.key === "Escape") { event.preventDefault(); closeQuickLoadAsk(); }
+    return;
+  }
+  if (event.key !== "F5" && event.key !== "F8") return;
+  // Neither key reaches the game, nor reloads the page; in Classic they do nothing.
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (!enhanced || !state.ready || state.journal || state.stopped) return;
+  if (event.key === "F5") void quickSaveNow(); else quickLoad();
+}, true);
+function renderQuickSaveLine(view) {
+  const line = document.querySelector("#quick-save-line");
+  const quick = view.quickSave;
+  line.hidden = !quick || !saveCatalogView;
+  if (line.hidden) return;
+  const row = saveCatalogView.slotText(quick, (area) => geographyModel.areas?.find((entry) => entry.id === area)?.label ?? areaNames[area] ?? `Area ${area}`);
+  line.textContent = `Quick save (F8): ${row.text}`;
+}
 // Sort (#406): the viewed character's items, readied first and then by kind, for the game's Items list.
 const sortCommand = document.querySelector("#sort-command");
 const sortViewedItems = () => {
@@ -4158,6 +4225,7 @@ async function send(key) {
   keyEndsVoice = undefined;
   if (codeWheel.ended) return;
   if (!state.ready || posting || state.stopped) return;
+  if (!key.startsWith(":")) playSinceSave = true;
   // Movement can be sent while the last step is still being painted, so the
   // next camera tween can start before the previous paint finishes.
   const journalInput = state.journal && (key === "j" || key.startsWith("track "));
@@ -4312,6 +4380,7 @@ async function poll() {
     if (state.restPolling && state.ready && !state.journal) void send(":travel-poll");
 
     void advanceLoadRequest();
+    void advanceQuickLoad();
     followTravel();
     if (renderingSequence === undefined) renderTravelMap();
     playPendingSounds();
