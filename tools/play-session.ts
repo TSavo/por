@@ -395,6 +395,12 @@ export class PlaySession {
     const describe = /^:describe-save ([A-J]) ?([\x20-\x7e]{0,40})$/.exec(command);
     const validDescribe = Boolean(describe && expected === String(sequence) &&
       frame.saveCatalog?.some((slot) => slot.letter === describe[1] && (slot.party.length || slot.savedAt)));
+    // Copies of a slot's saves (#402): Copy for a saved slot with room; Restore and Forget for a copy it has.
+    const copying = /^:(copy-save|restore-copy|forget-copy) ([A-J])(?: ([0-4]))?$/.exec(command);
+    const copied = copying && frame.saveCatalog?.find((slot) => slot.letter === copying[2]);
+    const validCopy = Boolean(copying && copied && expected === String(sequence) && (
+      copying[1] === "copy-save" ? copying[3] === undefined && (copied.party.length || copied.savedAt) && (copied.copies?.length ?? 0) < 5
+        : copying[3] !== undefined && Boolean(copied.copies?.[+copying[3]])));
     const validSort = command === ":sort-items" && expected === String(sequence) && Boolean(frame.itemSort);
     const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
     const validPower = Boolean(power && expected === String(sequence) && frame.paladinPowers &&
@@ -404,9 +410,9 @@ export class PlaySession {
       frame.bestiary.entries.some(entry => entry.id === lore[1] && !entry.lore));
     const validLabel = (/^:map-label(?: [\x20-\x7e]{0,40})?$/.test(command) ||
       mapNote && expected === String(sequence) && Boolean(parseMapNoteCommand(command))) && Boolean(frame.exploration);
-    if (command.length > 16 && !validLabel && !validPlan && !validLore && !validDescribe) return 400;
+    if (command.length > 16 && !validLabel && !validPlan && !validLore && !validDescribe && !validCopy) return 400;
     const gameKey = command.startsWith("key ") ? command.slice(4) : command;
-    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validRestore && !validDescribe && !validWeapon && !validPlan && !validPower && !validSort && !validLabel && !validLore && getKey(gameKey) === undefined) ||
+    if ((!validTrack && !validPoll && !unlockCombat && !validDeveloperVictory && !refreshPicker && !validFix && !validRestore && !validCopy && !validDescribe && !validWeapon && !validPlan && !validPower && !validSort && !validLabel && !validLore && getKey(gameKey) === undefined) ||
         (frame.journal && command.toLowerCase() !== "j" && !validTrack && !validLore)) return 400;
     const enableCodeWheel = codeWheel && this.options.codeWheelAvailable &&
       command === "backspace" && expected === String(sequence) &&

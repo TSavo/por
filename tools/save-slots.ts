@@ -30,7 +30,12 @@ interface Slot {
   backup?: Omit<Slot, "backup">;
   /** The player's own words for this save (#402), up to 40 characters. */
   description?: string;
+  /** Copies the player kept of this slot's saves (#402), oldest first. They stay through new saves. */
+  copies?: KeptCopy[];
 }
+type KeptCopy = Omit<Slot, "backup" | "copies"> & { keptAt: number };
+/** How many copies a slot keeps; a further Copy is refused, never made by dropping an old one. */
+export const copiesPerSlot = 5;
 
 export interface RosterProvenance { savedAt: number; version: "1.0" | "1.3" }
 
@@ -59,6 +64,8 @@ export interface SlotSummary {
   backup?: { savedAt?: number; place?: { area: number; mapId?: number }; party: string[]; description?: string };
   /** The player's own words for the save. */
   description?: string;
+  /** Copies of saves in this slot the player kept (#402), oldest first, with when each was kept. */
+  copies?: { keptAt: number; savedAt?: number; place?: { area: number; mapId?: number }; party: string[]; description?: string }[];
 }
 
 function partyNames(party: Record<string, string> | undefined): string[] {
@@ -111,6 +118,11 @@ export function openSaveSlots(directory: string | ResidentResources) {
     const backup = slot.backup;
     if (backup && (backup.version !== 1 || saveSlotLetter(backup.name) !== letter || typeof backup.data !== "string")) {
       delete slot.backup; // An unreadable backup is not offered; the slot itself still loads.
+    }
+    if (slot.copies !== undefined) {
+      const good = Array.isArray(slot.copies) ? slot.copies.filter((copy) => copy?.version === 1 &&
+        saveSlotLetter(copy.name) === letter && typeof copy.data === "string" && Number.isSafeInteger(copy.keptAt)) : [];
+      if (good.length) slot.copies = good.slice(0, copiesPerSlot); else delete slot.copies;
     }
     slots.set(letter, slot);
     files.push({ name: savePath(slot.name), data: Buffer.from(slot.data, "base64") });
@@ -223,10 +235,47 @@ export function openSaveSlots(directory: string | ResidentResources) {
     restore(letter: string): boolean {
       const current = slots.get(letter);
       if (!current?.backup) return false;
-      const { backup: earlier, ...now } = current;
-      const restored: Slot = { ...earlier, backup: now };
+      const { backup: earlier, copies: kept, ...now } = current;
+      const restored: Slot = { ...earlier, backup: now, ...(kept ? { copies: kept } : {}) };
       writeRecord(store, letter, restored);
       slots.set(letter, restored);
+      return true;
+    },
+    /** Keep a copy of the save in `letter` (#402). False for an empty slot, or one with all its copies. */
+    copy(letter: string): boolean {
+      const slot = slots.get(letter);
+      if (!slot || (slot.copies?.length ?? 0) >= copiesPerSlot) return false;
+      const { backup: _backup, copies: kept = [], ...now } = slot;
+      const next: Slot = { ...slot, copies: [...kept, { ...now, keptAt: Date.now() }] };
+      writeRecord(store, letter, next);
+      slots.set(letter, next);
+      return true;
+    },
+    /**
+     * Put copy `index` back in its slot (#402). The save the slot holds now takes the copy's place, so
+     * nothing is lost and Restore on it swaps them back. One write of the slot's record does both.
+     */
+    restoreCopy(letter: string, index: number): boolean {
+      const slot = slots.get(letter);
+      const copy = slot?.copies?.[index];
+      if (!slot || !copy) return false;
+      const { backup, copies: kept = [], ...now } = slot;
+      const { keptAt: _keptAt, ...restored } = copy;
+      const next: Slot = { ...restored, ...(backup ? { backup } : {}),
+        copies: kept.map((entry, at) => at === index ? { ...now, keptAt: Date.now() } : entry) };
+      writeRecord(store, letter, next);
+      slots.set(letter, next);
+      return true;
+    },
+    /** Let go of copy `index` of `letter`'s saves, at the player's word (#402). */
+    forgetCopy(letter: string, index: number): boolean {
+      const slot = slots.get(letter);
+      if (!slot?.copies?.[index]) return false;
+      const copies = slot.copies.filter((_, at) => at !== index);
+      const next: Slot = { ...slot };
+      if (copies.length) next.copies = copies; else delete next.copies;
+      writeRecord(store, letter, next);
+      slots.set(letter, next);
       return true;
     },
     /**
@@ -253,7 +302,8 @@ export function openSaveSlots(directory: string | ResidentResources) {
           ...(record.description ? { description: record.description } : {}) });
         if (!slot) return { letter, party: [] };
         const backup = slot.backup;
-        return { letter, ...summary(slot), ...(backup ? { backup: summary(backup) } : {}) };
+        const copies = slot.copies?.map((copy) => ({ keptAt: copy.keptAt, ...summary(copy) }));
+        return { letter, ...summary(slot), ...(backup ? { backup: summary(backup) } : {}), ...(copies?.length ? { copies } : {}) };
       });
     },
     save(name: string, data: Uint8Array, leads: JournalLead[], tracked: string | undefined, party: DosFile[],
@@ -273,8 +323,9 @@ export function openSaveSlots(directory: string | ResidentResources) {
       // The save it replaces is kept as the slot's backup until the next overwrite (#402).
       const previous = slots.get(letter);
       if (previous) {
-        const { backup: _older, ...kept } = previous;
-        slot.backup = kept;
+        const { backup: _older, copies: kept, ...replaced } = previous;
+        slot.backup = replaced;
+        if (kept) slot.copies = kept;
       }
       writeRecord(store, letter, slot);
       slots.set(letter, slot);

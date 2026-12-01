@@ -144,5 +144,28 @@ await session("the next Load lists E with its place and time", async (chrome, pa
   log("ok   Restore puts E's earlier save back, and the later one becomes its backup");
 });
 
+await session("Copy keeps a save beside its slot, and Restore swaps it back in", async (chrome, page) => {
+  // E holds the first save now. Copy it, then bring the later save back with the backup's Restore.
+  await chrome.evaluate(`document.querySelector('#save-slots button[data-copy="E"]').click()`);
+  await chrome.until("the copy", `state.saveCatalog?.find((slot) => slot.letter === "E")?.copies?.length === 1`, 20);
+  const copyLine = await chrome.evaluate(`document.querySelector('#save-slots .slot-copy')?.textContent ?? ""`);
+  assert.match(copyLine, /^Copy kept .*: "Before the inn"  ·  AELAR, BRENNAN \+5.*Restore Forget$/, copyLine);
+  log(`ok   ${copyLine}`);
+  await chrome.evaluate(`document.querySelector('#save-slots button[data-restore="E"]').click()`);
+  await chrome.until("the later save back in E", `state.saveCatalog?.find((slot) => slot.letter === "E")?.savedAt > state.saveCatalog?.find((slot) => slot.letter === "E")?.backup?.savedAt`, 20);
+  if (shots) await chrome.screenshot(join(shots, "load-catalog-copy.png"));
+  // The copy's Restore swaps the first save back in; the later save is kept as the copy.
+  await chrome.evaluate(`document.querySelector('#save-slots button[data-restore-copy="E 0"]').click()`);
+  await chrome.until("the copy restored", `state.saveCatalog?.find((slot) => slot.letter === "E")?.description === "Before the inn"`, 20);
+  const record = JSON.parse(readFileSync(join(saves, "E.json"), "utf8"));
+  assert.equal(record.copies.length, 1, "the save it replaced is kept as the copy");
+  assert.ok(record.copies[0].savedAt > record.savedAt, "and it is the later save");
+  assert.match(await page.text(), /Load Which Game:/, "copies leave the game at its own prompt");
+  await chrome.evaluate(`document.querySelector('#save-slots button[data-slot="E"]').click()`);
+  await chrome.until("exploring after the load", "saveCatalogPanel.hidden && Boolean(state.exploration)", 60);
+  assert.equal(await where(chrome), firstPosition, "Loading E after the copy's Restore returns to the first save");
+  log("ok   the copy's Restore swaps it with E's save, and loading E returns to it");
+});
+
 rmSync(work, { recursive: true, force: true });
 console.log("Verified the save catalog beside the game's Load and Save prompts.");

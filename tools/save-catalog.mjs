@@ -26,7 +26,7 @@ export function slotText(slot, placeName) {
  * was saved over shows the save it replaced on a second line with Restore, `restore(letter)`. Each
  * saved slot has Name, which edits its description in place: `describe(letter, text)`.
  */
-export function renderCatalog(list, catalog, { loading, placeName, choose, restore, describe }) {
+export function renderCatalog(list, catalog, { loading, placeName, choose, restore, describe, copies }) {
   const key = JSON.stringify([catalog, loading]);
   if (list.dataset.key === key) return;
   list.dataset.key = key;
@@ -55,6 +55,8 @@ export function renderCatalog(list, catalog, { loading, placeName, choose, resto
       name.addEventListener("click", () => editDescription(item, slot, describe));
       item.append(name);
     }
+    // Copy (#402): keep a copy of this save beside the slot, up to five.
+    if (!empty && copies && (slot.copies?.length ?? 0) < 5) item.append(command("Copy", `Keep a copy of slot ${letter}'s save`, { copy: letter }, () => copies.copy(letter)));
     if (loading && slot.backup) {
       const earlier = slotText({ letter, ...slot.backup }, placeName);
       const line = document.createElement("p");
@@ -68,8 +70,29 @@ export function renderCatalog(list, catalog, { loading, placeName, choose, resto
       line.append(`Earlier: ${earlier.text} `, restoreButton);
       item.append(line);
     }
+    // The copies kept of this slot's saves: Restore (at Load) swaps one with the save in the slot.
+    for (const [index, kept] of (slot.copies ?? []).entries()) {
+      const copy = slotText({ letter, ...kept }, placeName);
+      const line = document.createElement("p");
+      line.className = "slot-backup slot-copy";
+      line.append(`Copy kept ${savedWhen(kept.keptAt)}: ${copy.text} `);
+      if (loading) line.append(command("Restore", `Put this copy back in slot ${letter}`, { restoreCopy: `${letter} ${index}` }, () => copies.restore(letter, index)), " ");
+      line.append(command("Forget", `Let go of this copy of slot ${letter}`, { forgetCopy: `${letter} ${index}` }, () => copies.forget(letter, index)));
+      item.append(line);
+    }
     return item;
   }));
+}
+
+function command(text, label, data, act) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "slot-name";
+  button.textContent = text;
+  button.setAttribute("aria-label", label);
+  Object.assign(button.dataset, data);
+  button.addEventListener("click", act);
+  return button;
 }
 
 /** The row's description as a line of game text to type on; Enter keeps it, Escape leaves it as it was. */
