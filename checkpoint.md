@@ -117,3 +117,7 @@ and a `Settings: Exit` line. Plan, status and next steps: `docs/checkpoints/nati
 ## Journal and map links (#397)
 
 Branch `claude/project-thread-f4pkmm`. Plan, status and next steps: `docs/checkpoints/journal-map-links.md`.
+
+## Character More Info (#398)
+
+Branch `claude/project-thread-f4pkmm-more-info`. Research and plan: `docs/checkpoints/character-more-info.md`.
