@@ -11,6 +11,7 @@ import type { BestiaryView } from "./bestiary.js";
  */
 import type { SpellPreviewView } from "./spell-preview.js";
 import type { SpellInformationView } from "./spell-info.js";
+import type { EquipmentInformation } from "./equipment-info.js";
 import { createHash } from "node:crypto";
 import { isOpenObjective, type JournalLead, type JournalObjective } from "../src/runtime/adventure-log.js";
 import { exactTextNarrations as exactTextUnits, NarrationCatalog, normalizeSpeech, type RuntimeNarrationManifest } from "../src/runtime/narration.js";
@@ -105,6 +106,7 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   spellInspectionAvailable?: boolean;
   spellPreview?: SpellPreviewView;
   spellInformation?: SpellInformationView;
+  equipmentInformation?: EquipmentInformation;
   paladinMessage?: string;
   spellPreparation?: SpellPreparationView;
   partyRefusal?: string;

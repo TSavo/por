@@ -733,10 +733,25 @@ window.addEventListener("keydown", event => {
 }, true);
 let spellInformationId;
 const spellPreviewCanvas = document.querySelector("#spell-preview-cells");
+const diceText = ([count, size, bonus]) => `${count}d${size}${bonus > 0 ? `+${bonus}` : bonus < 0 ? bonus : ""}`;
+/** One line in the game's words: what any item of this kind does, then a bonus only once identified. */
+function equipmentSummary(item) {
+  const parts = [item.name];
+  if (item.damage) parts.push(`Damage ${diceText(item.damage.small)} man-sized, ${diceText(item.damage.large)} large`);
+  if (item.range) parts.push(`Range ${item.range}, ${item.rate} per round`);
+  if (item.armorClass !== undefined) parts.push(`Armor class ${item.armorClass}`);
+  if (item.shield) parts.push(`Improves armor class by ${item.shield}`);
+  if (item.kind === "weapon" || item.kind === "shield") parts.push(item.hands === 2 ? "Two hands" : item.hands === 1 ? "One hand" : "No hands");
+  if (item.weight !== undefined) parts.push(`Weight ${item.weight}`);
+  if (item.identifiedBonus) parts.push(`Identified ${item.identifiedBonus > 0 ? "+" : ""}${item.identifiedBonus}`);
+  if (item.usable === false) parts.push("Not usable by this class");
+  return parts.join(" · ");
+}
 function renderSpellInformation(view) {
   const preview = enhanced && !state.journal && !view.journal && view.spellPreview;
   const info = enhanced && !state.journal && !view.journal && view.spellInformation;
   spellInformationPanel.classList.toggle("combat-spell-info", Boolean(preview || info?.combat));
+  spellInformationPanel.classList.toggle("equipment-info", Boolean(!preview && !info && view.equipmentInformation));
   spellPreviewCanvas.hidden = !preview;
   if (preview) {
     const context = spellPreviewCanvas.getContext("2d");
@@ -761,6 +776,16 @@ function renderSpellInformation(view) {
     spellInfoPage.hidden = true;
     spellInfoToggle.hidden = true;
     spellSummary.textContent = [summary.textContent,targets.textContent].join(" · ");
+    return;
+  }
+  const equipment = enhanced && !state.journal && !view.journal && !info && view.equipmentInformation;
+  if (equipment) {
+    // Ordinary weapons, shields and armor at Items (#406): the base rules from the game's kind table.
+    spellInformationPanel.hidden = false;
+    spellInformationId = undefined;
+    spellInfoPage.hidden = true;
+    spellInfoToggle.hidden = true;
+    spellSummary.textContent = equipmentSummary(equipment);
     return;
   }
   spellInformationPanel.hidden = !info;
