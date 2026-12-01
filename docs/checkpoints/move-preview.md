@@ -38,6 +38,11 @@
   F10 stops the walk. Free attacks happen exactly as they would for the same keys pressed by hand.
 - The Chrome check selects a square three steps away and sees one native key per step.
 
+## Routes that draw fewer free attacks (2026-12-01)
+- The step's free attacks (slice 13 08b2) compare the game's list of adjacent enemies (1.3 START.EXE
+  2fd3 = 00ba:2433, filling ds:0x6de4; 1.0 slice 25 246d via 010a:00c0, ds:0x6cd7) before and after
+  the step. The search asks that list in its memory copy for each square and, between routes leaving
+  the same moves, keeps the one that leaves fewer enemies' reach. Reachability is unchanged.
+
 ## Next steps
-- Prefer routes that leave no enemy's reach when one of equal cost exists (free attacks).
 - Keyboard selection of a destination.
