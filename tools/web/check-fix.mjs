@@ -75,6 +75,38 @@ const shown = (chrome) => chrome.evaluate(`!document.querySelector("#fix-party")
 const hp = async (page, name) => +new RegExp(`${name}\\s+-?\\d+\\s+(\\d+)`).exec(await page.text())?.[1];
 
 
+if (process.env.POR_SPELL_PLAN_HIDE_PAGE) {
+  await session("an expanded spell plan stays invisible outside Magic, in Journal and in Classic", async (chrome, page) => {
+    await page.press("e", /Camp: Save View Magic Rest Alter Exit/);
+    for (let views = 0; views < 8; views++) {
+      await page.press("v", /View:/);
+      if (/ELSPETH/.test((await page.text()).slice(0, 100))) break;
+      await page.press("e");
+      await page.press("end");
+    }
+    await page.press("e");
+    await page.press("m", /Cast Memorize Scribe Display Rest Exit/);
+    await chrome.until("native styled plan", '!spellPreparationPanel.hidden && getComputedStyle(spellPreparationPanel).fontFamily.includes("Game Web Font")');
+    await chrome.evaluate("spellPreparationPanel.open=true; screen.focus()");
+    await page.press("e", /Camp: Save View Magic Rest Alter Exit/);
+    assert.deepEqual(await chrome.evaluate("({open:spellPreparationPanel.open,hidden:spellPreparationPanel.hidden,display:getComputedStyle(spellPreparationPanel).display})"),
+      {open:true,hidden:true,display:"none"}, "leaving Magic hides an open disclosure");
+    await page.press("m", /Cast Memorize Scribe Display Rest Exit/);
+    await chrome.until("expanded plan returns", "spellPreparationPanel.open && !spellPreparationPanel.hidden && getComputedStyle(spellPreparationPanel).display !== 'none'");
+    await chrome.evaluate("journalToggle.click()");
+    await chrome.until("Journal replaces plan", "!!state.journal && spellPreparationPanel.hidden");
+    assert.equal(await chrome.evaluate("getComputedStyle(spellPreparationPanel).display"), "none");
+    assert.equal(await chrome.evaluate("spellPreparationPanel.open"), true);
+    await chrome.evaluate("document.querySelector('#close-journal').click()");
+    await chrome.until("plan returns from Journal", "!state.journal && !spellPreparationPanel.hidden");
+    await chrome.key("f10");
+    await chrome.until("Classic hides expanded plan", "!enhanced && spellPreparationPanel.hidden");
+    assert.equal(await chrome.evaluate("getComputedStyle(spellPreparationPanel).display"), "none");
+    assert.equal(await chrome.evaluate("spellPreparationPanel.open"), true);
+  });
+  process.exit(0);
+}
+
 if (process.env.POR_SPELL_PLAN_PAGE) {
   await session("usual spell controls preserve preparation and follow F10", async (chrome, page) => {
     await page.press("e", /Camp: Save View Magic Rest Alter Exit/);
