@@ -277,6 +277,7 @@
   background: var(--control-dark);
   border-radius: 0;
   padding: .25em .4em;
+}
 
 /* The page's own controls (Settings, Journal, Map, Code wheel, display) and its status line read as
    one more of the game's command rows: the game font, a dark strip ruled in gold, green commands
