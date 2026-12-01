@@ -64,7 +64,7 @@
       font-size: clamp(.7rem, 2.2cqi, .9rem);
     }
     #party-guide { position: absolute; top: 4%; left: 6%; right: 6%; margin: 0; text-align: center; text-wrap: balance;
-      font: 500 clamp(12px, 2.6cqi, 22px)/1.35 Georgia, serif; color: #f2e4ca; pointer-events: none; }
+      font: 700 clamp(11px, 2.2cqi, 20px)/1.4 "Game Web Font", ui-monospace, monospace; color: #f2e4ca; pointer-events: none; }
     #tile-art { position: absolute; inset: 0; pointer-events: none; }
     #tile-art .panel-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
     #tile-art .perspective-backdrop {
@@ -112,7 +112,7 @@
     /* Until the game's first screen arrives: no broken picture, just a word. */
     #screen:not([src]) { visibility: hidden; }
     #screen-loading { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; background: #0b0d16;
-      color: #f1dfae; font: 1.4rem Georgia, serif; letter-spacing: .08em; pointer-events: none; z-index: 4; }
+      color: #f1dfae; font: 700 2.55cqw "Game Web Font", ui-monospace, monospace; letter-spacing: .08em; pointer-events: none; z-index: 4; }
     #screen-loading[hidden] { display: none; }
     #travel-map {
       position: fixed; inset: 0; z-index: 5; display: grid; align-items: center;
@@ -398,7 +398,8 @@
         <span id="spell-plan-more" aria-hidden="true" hidden>More ↓</span>
       </details>
       <div class="enhanced-controls" id="weapon-controls" role="group" aria-label="Weapon selection" hidden></div>
-      <div id="paladin-powers" role="group" aria-label="Paladin" tabindex="-1" hidden>
+      <div class="enhanced-controls" id="paladin-powers" role="group" aria-label="Paladin" tabindex="-1" hidden>
+        <span class="command-label" aria-hidden="true">Paladin:</span>
         <button id="paladin-heal" type="button">Heal</button>
         <button id="paladin-cure" type="button">Cure</button>
         <span id="paladin-targets" hidden></span>

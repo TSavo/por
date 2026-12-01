@@ -250,3 +250,28 @@
 [data-presentation="enhanced"] #journal::-webkit-scrollbar { width: .45em; }
 [data-presentation="enhanced"] #journal::-webkit-scrollbar-thumb { background: var(--control-gold); }
 [data-presentation="enhanced"] #journal::-webkit-scrollbar-track { background: var(--control-dark); }
+
+/* Character helpers (#380 paladin powers, MaX's progress, party refusals): a native command line and
+   messages in the game font over the text window, never web buttons or rounded boxes. */
+[data-presentation="enhanced"] #paladin-powers:not([hidden]) {
+  right: 2.5%;
+  bottom: 13%;
+  max-width: 55%;
+  gap: .1em .25em;
+  align-items: baseline;
+  padding: .2em .3em;
+  font-size: clamp(10px, 1.65cqw, 24px);
+  background: var(--control-dark);
+}
+[data-presentation="enhanced"] #paladin-powers .command-label { color: var(--control-paper); }
+[data-presentation="enhanced"] #paladin-powers button { padding: 0 .2em; min-height: 0; }
+[data-presentation="enhanced"] #paladin-powers button::first-letter { color: var(--control-paper); }
+[data-presentation="enhanced"] #paladin-powers p { color: var(--control-paper); }
+[data-presentation="enhanced"] #paladin-powers p:empty { display: none; }
+[data-presentation="enhanced"] :is(#max-character-status, #party-refusal):not(:empty) {
+  color: var(--control-paper);
+  font: 700 clamp(10px, 1.65cqw, 24px) / 1.45 "Game Web Font", ui-monospace, monospace;
+  background: var(--control-dark);
+  border-radius: 0;
+  padding: .25em .4em;
+}
