@@ -9,6 +9,9 @@ try {
   writeFileSync(join(dir,"H.json"),JSON.stringify(slot));
   let saves=openSaveSlots(dir);
   assert.equal(saves.get(slot.name).enhancements,undefined);
+  saves.saveRosterEnhancements({spellPlans:{ELSPETH:[3,3]}});
+  saves.saveRoster("SAVE\\ELSPETH.CHA",new Uint8Array([1,2,3]));
+  assert.deepEqual(openSaveSlots(dir).rosterEnhancements().spellPlans.ELSPETH,[3,3]);
   const plans={spellPlans:{ELSPETH:[3,3]},bestiary:{version:1,entries:[]},weapons:{}};
   saves.save(slot.name,Buffer.from(slot.data,"base64"),slot.leads,slot.tracked,saves.partyFiles(slot.name),undefined,plans);
   plans.spellPlans.ELSPETH.push(1);

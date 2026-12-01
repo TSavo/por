@@ -62,10 +62,12 @@ export function openSaveSlots(directory: string | ResidentResources) {
     files.push({ name: savePath(slot.name), data: Buffer.from(slot.data, "base64") });
   }
   const roster = new Map<string, string | null>();
+  let rosterEnhancements: SaveEnhancements | undefined;
   const savedRoster = readRecord(store, "roster");
   if (savedRoster !== undefined) {
     const data = JSON.parse(savedRoster);
     if (data.version !== 1 || !data.files || typeof data.files !== "object") throw new Error("Invalid saved character roster");
+    rosterEnhancements = data.enhancements;
     for (const [name, bytes] of Object.entries(data.files)) {
       if (!rosterName.test(name) || (bytes !== null && typeof bytes !== "string")) throw new Error("Invalid saved roster file");
       roster.set(name, bytes);
@@ -73,6 +75,11 @@ export function openSaveSlots(directory: string | ResidentResources) {
   }
   return {
     files,
+    rosterEnhancements: () => rosterEnhancements,
+    saveRosterEnhancements(enhancements: SaveEnhancements) {
+      rosterEnhancements = structuredClone(enhancements);
+      writeRecord(store, "roster", {version:1, files:Object.fromEntries(roster), enhancements:rosterEnhancements});
+    },
     mountRoster(base: DosFile[]): DosFile[] {
       const mounted = new Map(base.map((file) => [canonicalName(file.name), file]));
       for (const [name, data] of roster) {
@@ -86,7 +93,7 @@ export function openSaveSlots(directory: string | ResidentResources) {
       const data = bytes === undefined ? null : Buffer.from(bytes).toString("base64");
       if (roster.get(name) === data) return;
       const next = new Map(roster).set(name, data);
-      writeRecord(store, "roster", { version: 1, files: Object.fromEntries(next) });
+      writeRecord(store, "roster", { version: 1, files: Object.fromEntries(next), ...(rosterEnhancements ? {enhancements:rosterEnhancements} : {}) });
       roster.set(name, data);
     },
     get(name: string) {

@@ -5,8 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeCamp, restForSpells } from "./acceptance/party-care.mjs";
 const saved=mkdtempSync(join(tmpdir(),"por-plans-play-"));
-const fixture = JSON.parse(readFileSync(new URL("../qa/fixtures/guide-party-slums-first-training/H.json",import.meta.url)));
-const recordName = "SAVE\\CHRDATH4.SAV";
+const fixture = JSON.parse(readFileSync(new URL("../qa/fixtures/"+(process.env.POR_PLAN_FIXTURE ?? "guide-party-slums-first-training")+"/H.json",import.meta.url)));
+const recordName = Object.keys(fixture.party).find(name => name.endsWith(".SAV") &&
+  Buffer.from(fixture.party[name],"base64").subarray(1,8).toString() === "ELSPETH");
+assert.ok(recordName,"the recorded party has ELSPETH");
 const caster = Buffer.from(fixture.party[recordName],"base64");
 // Isolate replenishment from the prepared spells in the recorded campaign checkpoint.
 caster.fill(0,0x17,0x2c);

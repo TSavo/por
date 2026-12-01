@@ -75,10 +75,12 @@ export function openSpellPlans(cpu: Cpu) {
   const existing = stores.get(cpu);
   if (existing) return existing;
   let plans: SpellPlans = Object.create(null);
+  let persist: (() => void) | undefined;
   const values = (member: Character) => Array.from({length:21},(_,i)=>cpu.read8(member.segment,(member.offset+0x17+i)&0xffff));
   const legal = (member: Character) => knownSpells(cpu,member).filter(spell => spellSlots(cpu,member,spell)>0)
     .map(spell=>({...spell,pool:spell.castingClass+":"+spell.level}));
   const book = {
+    onChange: (changed: () => void) => { persist = changed; },
     snapshot: (): SpellPlans => readSpellPlans(plans),
     restore: (saved: unknown) => { plans = readSpellPlans(saved); },
     view(member: Character): SpellPreparationView {
@@ -97,6 +99,7 @@ export function openSpellPlans(cpu: Cpu) {
     remember(member: Character): void {
       const allowed = new Set(legal(member).map(spell=>spell.id));
       plans[identity(cpu,member)]=values(member).map(value=>value&0x7f).filter(id=>allowed.has(id));
+      persist?.();
     },
     change(member: Character, id: number, increment: boolean): boolean {
       const spell=legal(member).find(spell=>spell.id===id);
@@ -112,6 +115,7 @@ export function openSpellPlans(cpu: Cpu) {
         plan.splice(index,1);
       }
       plans[identity(cpu,member)]=plan;
+      persist?.();
       return true;
     },
     replenish(): number {
@@ -131,6 +135,7 @@ export function openSpellPlans(cpu: Cpu) {
   return book;
 }
 type SpellPlanStore = {
+  onChange(changed: () => void): void;
   snapshot(): SpellPlans; restore(value: unknown): void; view(member: Character): SpellPreparationView;
   remember(member: Character): void; change(member: Character,id:number,increment:boolean): boolean; replenish():number;
 };

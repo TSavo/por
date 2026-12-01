@@ -479,6 +479,11 @@ const cpu = fresh(requestKey && ((machine, keys, blocking) => {
 }), (name, data, written) => slotClosed(name, data, written), mountedFiles,
   (name) => { if (slotClosed === rosterClosed) saves?.saveRoster(name); },
   (name) => loadingSlot && saveSlotLetter(name) ? saves?.partyFiles(name) ?? [] : undefined);
+const spellPlans = openSpellPlans(cpu);
+spellPlans.restore(saves?.rosterEnhancements()?.spellPlans);
+spellPlans.onChange(() => saves?.saveRosterEnhancements({
+  ...saves.rosterEnhancements(), spellPlans: spellPlans.snapshot(),
+}));
 const soundTracePath = env.POR_SOUND_TRACE;
 let narrationObserver: EclNarrationObserver | undefined;
 const eclTextStarts: ({ step: number; sourceId?: string } | undefined)[] = [];
