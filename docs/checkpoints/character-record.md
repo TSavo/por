@@ -36,7 +36,17 @@ with its own definition.
 - The unit check covers healing capped at the maximum and Rest healing. Older records read the new
   fields as 0.
 
+## Spells cast (2026-12-01)
+- The casting routine (`code.castingSpell`, slice 22 0c20 in 1.3, 0c14 in 1.0) calls entry 0 of the
+  spell effect table (`data.spellEffects`, ds:0x6b84 / 0x6a78) to aim; when a target was chosen it
+  stores the spell in `data.castSpell` (ds:0x681b / 0x6779) and calls the spell's own entry
+  (1.3 0ebd). The wrapper on the routine watches far calls while it runs (chained onto the
+  adventure log's observer, put back after) and counts that call for the actor, unless the
+  routine's item flag (`data.usingSpellItem`) says a wand or scroll is the source.
+- Not counted: a cast given up at the aim, a refused cast, an enemy's spell. The unit check runs the
+  native routine with stand-ins for the aim and the effect, on both versions.
+
 ## Next steps
 - Roster import/export (spell plans' roster handling) so a character's record follows it between parties.
-- Spells actually cast, loot. Each needs its native hook and a definition.
+- Loot. Needs its native hook and a definition.
 - A replay with a real kill in Chrome (this route's other fights are developer wins).

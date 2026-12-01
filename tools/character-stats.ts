@@ -1,6 +1,6 @@
 import type { Cpu } from "../src/cpu/machine.js";
 import { code, data, segment, type Where } from "../src/runtime/bindings.js";
-import { exeByImage } from "../src/runtime/far.js";
+import { exeByImage, farCallObservers } from "../src/runtime/far.js";
 import { loadedSlices } from "../src/runtime/overlay.js";
 import type { Character } from "./original-call.js";
 import { weaponCharacterKey } from "./weapon-sets.js";
@@ -23,8 +23,13 @@ import { weaponCharacterKey } from "./weapon-sets.js";
  * - healing given ("healed"): hit points this character restored with a spell or item, to anyone,
  *   itself included (the actor when the routine runs). Natural healing at Rest (called from slice 20)
  *   is no one's gift.
+ *
+ * Spells cast are counted where the game's casting routine (slice 22 0c20 in 1.3, 0c14 in the first
+ * release) calls the spell's own effect, after its target was chosen: a spell from the caster's
+ * memory, not a wand's or scroll's (the routine's item flag), once per cast however many it affects.
+ * A cast given up at the aim, or refused, calls no effect and is not counted.
  */
-export interface CharacterRecord { kills: number; dealt: number; taken: number; healed: number; mended: number }
+export interface CharacterRecord { kills: number; dealt: number; taken: number; healed: number; mended: number; cast: number }
 export type StatisticsData = { [character: string]: CharacterRecord };
 
 /** The Rest's natural healing calls the heal routine from slice 20 (1.3 08ab). */
@@ -41,9 +46,9 @@ export class CharacterStatistics {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
     for (const [key, value] of Object.entries(raw)) {
       if (!isCharacterKey(key) || !value || typeof value !== "object") continue;
-      const { kills, dealt, taken, healed, mended } = value as { [field: string]: unknown };
+      const { kills, dealt, taken, healed, mended, cast } = value as { [field: string]: unknown };
       const count = (n: unknown) => Number.isSafeInteger(n) && (n as number) >= 0 ? n as number : 0;
-      this.counts[key] = { kills: count(kills), dealt: count(dealt), taken: count(taken), healed: count(healed), mended: count(mended) };
+      this.counts[key] = { kills: count(kills), dealt: count(dealt), taken: count(taken), healed: count(healed), mended: count(mended), cast: count(cast) };
     }
   }
   of(m: Cpu, who: Character): CharacterRecord {
@@ -76,6 +81,12 @@ export class CharacterStatistics {
       console.error(`POR_STATISTICS ${JSON.stringify({ healer: healer && nameOf(m, healer), target: nameOf(m, target), gained, natural })}`);
     }
   }
+  /** The casting routine called a remembered spell's effect for this caster. */
+  castBy(m: Cpu, caster: Character, spell: number): void {
+    if (m.read8(caster.segment, (caster.offset + team) & 0xffff) !== 0) return;
+    this.add(m, caster, "cast", 1);
+    if (process.env.POR_TRACE_STATISTICS === "1") console.error(`POR_STATISTICS ${JSON.stringify({ caster: nameOf(m, caster), spell })}`);
+  }
   private add(m: Cpu, who: Character, field: keyof CharacterRecord, amount: number) {
     const key = weaponCharacterKey(m, who);
     const record = (this.counts[key] ??= blank());
@@ -83,7 +94,7 @@ export class CharacterStatistics {
   }
 }
 
-const blank = (): CharacterRecord => ({ kills: 0, dealt: 0, taken: 0, healed: 0, mended: 0 });
+const blank = (): CharacterRecord => ({ kills: 0, dealt: 0, taken: 0, healed: 0, mended: 0, cast: 0 });
 
 function nameOf(m: Cpu, who: Character): string {
   return Array.from({ length: Math.min(15, m.read8(who.segment, who.offset)) },
@@ -141,5 +152,22 @@ export function installCharacterStatistics(cpu: Cpu): void {
     if (m !== cpu || paused) return;
     const natural = caller === loadedSlices.find(({ index }) => index === restSlice)?.loadPara;
     characterStatistics(m).healedBy(m, actor.segment ? actor : undefined, target, before, natural);
+  });
+  replace(code.castingSpell as Where, (original) => (m) => {
+    if (m !== cpu) return original(m);
+    // Pascal far call: return address (4 bytes), then the spell byte at bp+0xe is sp+0xc on entry.
+    const spell = m.read8(m.ss, (m.sp + 0xc) & 0xffff);
+    const caster = { offset: m.read16(segment.data, data.actor), segment: m.read16(segment.data, data.actor + 2) };
+    const effect = { offset: m.read16(segment.data, data.spellEffects + spell * 4), segment: m.read16(segment.data, data.spellEffects + spell * 4 + 2) };
+    const before = farCallObservers.get(m);
+    farCallObservers.set(m, (seg, off) => {
+      before?.(seg, off);
+      if (seg !== effect.segment || off !== effect.offset || m.read8(segment.data, data.castSpell) !== spell) return;
+      if (paused || !caster.segment || m.read8(segment.data, data.usingSpellItem)) return;
+      characterStatistics(m).castBy(m, caster, spell);
+    });
+    try { original(m); } finally {
+      if (before) farCallObservers.set(m, before); else farCallObservers.delete(m);
+    }
   });
 }

@@ -62,12 +62,13 @@ try {
   const healing = (who, given) => events.filter((event) => event.gained !== undefined &&
     (given ? event.healer === who && !event.natural : event.target === who)).reduce((total, event) => total + event.gained, 0);
   assert.deepEqual(record, { name: record.name, kills: sum("kill", record.name), dealt: sum("dealt", record.name), taken: sum("taken", record.name),
-    healed: healing(record.name, true), mended: healing(record.name, false) });
+    healed: healing(record.name, true), mended: healing(record.name, false),
+    cast: events.filter((event) => event.spell !== undefined && event.caster === record.name).length });
   assert.equal(await leg.evaluate("document.querySelector('#record-command').hidden"), false, "View offers Record");
   if (shots) writeFileSync(join(shots, "view-record-command.png"), await leg.screenshot());
   await leg.evaluate("document.querySelector('#record-command').click()");
   const shown = await leg.evaluate("document.querySelector('#character-record').hidden ? '' : document.querySelector('#character-record').innerText");
-  assert.match(shown, new RegExp(`${record.name}'s Record[\\s\\S]*Kills\\s+${record.kills}[\\s\\S]*Damage dealt\\s+${record.dealt}[\\s\\S]*Damage taken\\s+${record.taken}[\\s\\S]*Healing given\\s+${record.healed}[\\s\\S]*Healing received\\s+${record.mended}`), shown);
+  assert.match(shown, new RegExp(`${record.name}'s Record[\\s\\S]*Kills\\s+${record.kills}[\\s\\S]*Damage dealt\\s+${record.dealt}[\\s\\S]*Damage taken\\s+${record.taken}[\\s\\S]*Healing given\\s+${record.healed}[\\s\\S]*Healing received\\s+${record.mended}[\\s\\S]*Spells cast\\s+${record.cast}`), shown);
   console.log(`ok   ${shown.replace(/\s+/g, " ").trim()}`);
   if (shots) writeFileSync(join(shots, "view-record.png"), await leg.screenshot());
   passed = true;
