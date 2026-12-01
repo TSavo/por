@@ -577,6 +577,10 @@ function renderSpellPreparation(view) {
       const remove = action("−", ":plan remove " + spell.id), add = action("+", ":plan add " + spell.id);
       remove.setAttribute("aria-label", "Prepare fewer " + spell.name);
       add.setAttribute("aria-label", "Prepare more " + spell.name);
+      remove.disabled = spell.usual === 0;
+      const plannedInPool = preparation.spells.filter(other => other.pool === pool).reduce((count, other) => count + other.usual, 0);
+      const plannedTotal = preparation.spells.reduce((count, other) => count + other.usual, 0);
+      add.disabled = plannedInPool >= slots.capacity || plannedTotal >= 21;
       controls.append(remove,add);
     }
   }

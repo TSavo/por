@@ -68,7 +68,7 @@ export interface SpellPreparationView {
 function identity(cpu: Cpu, member: Character): string {
   const read = (at: number) => cpu.read8(member.segment, (member.offset + at) & 0xffff);
   const name = Array.from({length: Math.min(15,read(0))}, (_,i) => String.fromCharCode(read(i+1))).join("");
-  return [name,read(0x2e),read(0x9e)].join("|");
+  return JSON.stringify([name,read(0x2e),read(0x9e)]);
 }
 
 export function openSpellPlans(cpu: Cpu) {
@@ -94,7 +94,7 @@ export function openSpellPlans(cpu: Cpu) {
         return {id:spell.id,name:spell.name,pool:spell.pool,ready:matching.filter(value=>!(value&0x80)).length,
           queued:matching.filter(value=>value&0x80).length,usual:plan.filter(id=>id===spell.id).length};
       });
-      return {character:identity(cpu,member).split("|")[0]!,spells,slots};
+      return {character:JSON.parse(identity(cpu,member))[0],spells,slots};
     },
     remember(member: Character): void {
       const allowed = new Set(legal(member).map(spell=>spell.id));
