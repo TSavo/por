@@ -465,6 +465,8 @@ export const code = resolve({
   calculateSpellRange: { "1.0": { slice: 22, at: 0x71d }, "1.3": { slice: 22, at: 0x729 } },
   spellSelector: { "1.0": { slice: 22, at: 0x8a, end: 0x28d }, "1.3": { slice: 22, at: 0x8a, end: 0x28d } },
   spellMenu: { "1.0": { slice: 19, at: 0x297b, end: 0x2af5 }, "1.3": { slice: 19, at: 0x299c, end: 0x2b0d } },
+  /** A shop's Buy list: the stock at frame -0x13 (far), the highlighted row's index at frame -0x15 (#407). */
+  shopBuy: { "1.0": { slice: 6, at: 0x34f, end: 0x460 }, "1.3": { slice: 6, at: 0x361, end: 0x474 } },
   inventorySelector: { "1.0": { slice: 19, at: 0xefb, end: 0x14ca }, "1.3": { slice: 19, at: 0xef8, end: 0x14d0 } },
   castingSpell: { "1.0": { slice: 22, at: 0xc14, end: 0xf06 }, "1.3": { slice: 22, at: 0xc20, end: 0xf20 } },
   aimingSpell: { "1.0": { slice: 13, at: 0x352c, end: 0x37b8 }, "1.3": { slice: 13, at: 0x3558, end: 0x37e4 } },

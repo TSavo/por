@@ -736,7 +736,7 @@ const spellPreviewCanvas = document.querySelector("#spell-preview-cells");
 const diceText = ([count, size, bonus]) => `${count}d${size}${bonus > 0 ? `+${bonus}` : bonus < 0 ? bonus : ""}`;
 /** One line in the game's words: what any item of this kind does, then a bonus only once identified. */
 function equipmentSummary(item) {
-  const parts = [item.name];
+  const parts = [item.buyer ? `${item.buyer} looks at ${item.name}` : item.name];
   if (item.damage) parts.push(`Damage ${diceText(item.damage.small)} man-sized, ${diceText(item.damage.large)} large`);
   if (item.range) parts.push(`Range ${item.range}, ${item.rate} per round`);
   if (item.armorClass !== undefined) parts.push(`Armor class ${item.armorClass}`);
@@ -744,7 +744,14 @@ function equipmentSummary(item) {
   if (item.kind === "weapon" || item.kind === "shield") parts.push(item.hands === 2 ? "Two hands" : item.hands === 1 ? "One hand" : "No hands");
   if (item.weight !== undefined) parts.push(`Weight ${item.weight}`);
   if (item.identifiedBonus) parts.push(`Identified ${item.identifiedBonus > 0 ? "+" : ""}${item.identifiedBonus}`);
-  if (item.usable === false) parts.push("Not usable by this class");
+  if (item.usable === false) parts.push(item.buyer ? `Not usable by ${item.buyer}'s class` : "Not usable by this class");
+  // At a shop (#407): what the buyer has readied of the same kind, by the same known rules.
+  if (item.readied) {
+    const readied = item.readied;
+    const known = readied.damage ? `${diceText(readied.damage.small)} man-sized, ${diceText(readied.damage.large)} large`
+      : readied.armorClass !== undefined ? `armor class ${readied.armorClass}` : readied.shield ? `improves armor class by ${readied.shield}` : "";
+    parts.push(`Readied: ${readied.name}${known ? `, ${known}` : ""}`);
+  } else if (item.buyer) parts.push("Nothing of this kind readied");
   return parts.join(" · ");
 }
 function renderSpellInformation(view) {
