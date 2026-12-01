@@ -2,6 +2,8 @@ import { openSpellPlans, type SpellPreparationView } from "./spell-plans.js";
 import { openBestiary, type Bestiary } from "./bestiary.js";
 import { weaponCommand, weaponControls } from "./weapon-sets.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
+import { currentSpellPreview, type SpellPreviewView } from "./spell-preview.js";
+import { selectedSpellInformation, type SpellInformationView } from "./spell-info.js";
 import { observeNativeEncounterArt } from "./native-encounter-art.js";
 import { captureNativeExploration, type NativeExploration } from "./native-exploration.js";
 import { observeNativeCombatArt } from "./native-combat-art.js";
@@ -266,6 +268,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let lastRulesTrace: string | undefined;
   /** A paladin's Heal and Cure on the View menu (#380), and what the last one did. */
   let weaponState: ReturnType<typeof weaponControls>;
+  let spellPreview: SpellPreviewView | undefined;
+  let spellInformation: SpellInformationView | undefined;
   let powers: PaladinPowers | undefined;
   let spellPreparation: SpellPreparationView | undefined;
   let partyRefusal: string | undefined;
@@ -1048,6 +1052,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         // Every other poll is one look at the keyboard from code that carries on without a key.
         awaitsKey: awaitsKey || undefined,
         // With POR_WATCH_ECL: the watched script variables, by address in hexadecimal.
+        spellInformation,
+        spellPreview,
         scriptVariables,
         // With POR_WATCH_DS: the watched bytes of the data segment, by offset in hexadecimal.
         dataBytes,
@@ -1380,6 +1386,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       lastRestTime = restTime;
     }
     battleEntryPolling = browser && nonblockingPoll && !awaitsKey && isBattleEntryPoll(cpu);
+    spellPreview = env.POR_SPELL_PREVIEW === "off" ? undefined : currentSpellPreview(cpu);
+    spellInformation = selectedSpellInformation(cpu, visibleGameText(), menuText(visibleGameText()));
     showFrame(undefined, undefined, false, automaticCombat);
     while (true) {
       if (!browser) engineHost().write("Game [J journal, :quit, key]> ");

@@ -1,10 +1,13 @@
+import { spellDescriptions } from "./spell-descriptions.js";
+import { nativeFrame } from "./native-stack.js";
 import type { Cpu } from "../src/cpu/machine.js";
-import { data, segment } from "../src/runtime/bindings.js";
+import { code, data, segment } from "../src/runtime/bindings.js";
 import type { Character } from "./original-call.js";
 
 export interface SpellInfo {
   id: number;
   name: string;
+  description: string;
   castingClass: number;
   level: number;
   rangeFixed: number;
@@ -26,9 +29,10 @@ export function spellInfo(cpu: Cpu, id: number): SpellInfo | undefined {
   const at = data.spellTable + id * 16;
   const field = (index: number) => cpu.read8(segment.data, at + index);
   const nameAt = data.spellNames + id * 41;
+  const itemNames = ["Potion of Speed", "Keoghtom’s Ointment", "Giant Strength", "Javelin of Lightning", "Wand of Paralyzation", "Potion of Healing", "Dust of Disappearance", "Fireball", "Wand of Magic Missiles", "No spell effect", "Manual of Bodily Health"];
   const name = id <= 56 ? Array.from({ length: Math.min(40, cpu.read8(segment.data, nameAt)) },
-    (_, index) => String.fromCharCode(cpu.read8(segment.data, nameAt + index + 1))).join("") : `Item spell ${id}`;
-  return { id, name, castingClass: field(0), level: field(1), rangeFixed: field(2), rangePerLevel: field(3),
+    (_, index) => String.fromCharCode(cpu.read8(segment.data, nameAt + index + 1))).join("") : itemNames[id-57]!;
+  return { id, name, description: spellDescriptions[id-1]!, castingClass: field(0), level: field(1), rangeFixed: field(2), rangePerLevel: field(3),
     durationFixed: field(4), durationPerLevel: field(5), area: field(6), target: field(7),
     savingThrow: field(8) !== 0, saveColumn: field(9), effect: field(10), when: field(11), castingTime: field(12) };
 }
@@ -56,4 +60,73 @@ export function spellCasterLevel(cpu: Cpu, member: Character, spell: SpellInfo, 
 export function spellRange(spell: SpellInfo, casterLevel: number): number {
   const range = (spell.rangeFixed + spell.rangePerLevel * casterLevel) & 255;
   return range === 255 || range === 0 && spell.area !== 0 ? 1 : range;
+}
+
+export interface SpellInformationView {
+  spell: SpellInfo;
+  casterLevel: number;
+  range: number;
+  combat: boolean;
+  itemName?: string;
+  itemSpells?: SpellInfo[];
+}
+
+/** A native white-highlighted spell row is authoritative about the current choice. */
+export function selectedSpellInformation(cpu: Cpu, glyphs: readonly (readonly number[])[], menu: string): SpellInformationView | undefined {
+  if (/^READYUSETRADE/.test(menu)) return selectedItemSpellInformation(cpu);
+  if (!/^(?:(?:CHOOSESPELL:)?(?:MEMORIZE|CAST|SCRIBE)|SPELLS:)/.test(menu)) return;
+  const member = { offset: cpu.read16(segment.data, data.actor), segment: cpu.read16(segment.data, data.actor + 2) };
+  const rows = new Map<number, Map<number, number>>();
+  const highlighted = new Set<number>();
+  for (const [cell, char, color] of glyphs) {
+    if (cell! >= 920 || cell! < 80) continue;
+    const row = Math.floor(cell! / 40);
+    const columns = rows.get(row) ?? new Map<number, number>();
+    columns.set(cell! % 40, char!);
+    rows.set(row, columns);
+    if (color === 15 && char! > 32) highlighted.add(row);
+  }
+  const matches = [...highlighted].flatMap(row => {
+    const columns = rows.get(row)!;
+    const text = Array.from({ length: 40 }, (_, x) => String.fromCharCode(columns.get(x) ?? 32)).join("")
+      .trim().replace(/^\*\s*/, "").replace(/\s*\([xX]\d+\)$/, "").toUpperCase();
+    return spellCatalog(cpu).filter(spell => spell.name.toUpperCase() === text);
+  });
+  const available = knownSpells(cpu, member);
+  const selected = matches.find(spell => available.some(known => known.id === spell.id)) ?? matches[0];
+  if (!selected) return;
+  const casterLevel = spellCasterLevel(cpu, member, selected);
+  return { spell: selected, casterLevel, range: spellRange(selected, casterLevel), combat: cpu.read8(segment.data,data.gameState) === 5 };
+}
+
+/** Only describe properties whose identification mask has been cleared by the game. */
+export function selectedItemSpellInformation(cpu: Cpu): SpellInformationView | undefined {
+  const frame = nativeFrame(cpu, code.inventorySelector);
+  if (frame === undefined) return;
+  const actorOffset = cpu.read16(cpu.ss,frame-0x3f), actorSegment = cpu.read16(cpu.ss,frame-0x3d);
+  let offset = cpu.read16(actorSegment,actorOffset+0xc8), itemSegment = cpu.read16(actorSegment,actorOffset+0xca);
+  const selectedIndex = cpu.read16(cpu.ss,frame-0x37);
+  if (selectedIndex > 64) return;
+  for (let index=0; index<selectedIndex && (offset || itemSegment); index++) {
+    const next = cpu.read16(itemSegment,offset+0x2a);
+    itemSegment = cpu.read16(itemSegment,offset+0x2c);
+    offset = next;
+  }
+  if (!offset && !itemSegment || cpu.read8(itemSegment,offset+0x35) !== 0) return;
+  const kind = cpu.read8(itemSegment,offset+0x2e);
+  const slot = cpu.read8(segment.data,data.itemSlotKinds+kind*16);
+  const scroll = slot > 10 && slot < 14;
+  let ids: number[];
+  if (scroll) ids = [0,1,2].map(index=>cpu.read8(itemSegment,offset+0x3c+index)&127);
+  else {
+    const effect = cpu.read8(itemSegment,offset+0x3d);
+    if (!effect || cpu.read8(itemSegment,offset+0x3e) >= 128) return;
+    ids=[effect>56?effect-23:effect];
+  }
+  const spells = ids.map(id=>spellInfo(cpu,id)).filter((spell):spell is SpellInfo => spell !== undefined);
+  if (!spells.length) return;
+  const itemName = Array.from({length:Math.min(40,cpu.read8(itemSegment,offset))},
+    (_,index)=>String.fromCharCode(cpu.read8(itemSegment,offset+index+1))).join("").replace(/^\s*(?:Yes|No)\s+/, "").trim();
+  const spell = spells[0]!;
+  return { spell, casterLevel:spell.castingClass===2?12:6, range:spellRange(spell,6), itemName, itemSpells:spells, combat: cpu.read8(segment.data,data.gameState) === 5 };
 }

@@ -538,7 +538,10 @@ async function maximizeCharacter() {
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
 const spellPreparationPanel = document.querySelector("#spell-preparation");
-spellPreparationPanel.addEventListener("keydown", event => { if (event.key !== "F10") event.stopPropagation(); });
+spellPreparationPanel.addEventListener("keydown", event => {
+  if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+  if (event.key !== "F10") event.stopPropagation();
+});
 spellPreparationPanel.addEventListener("keyup", event => { if (event.key !== "F10") event.stopPropagation(); });
 let lastPreparation;
 function renderSpellPreparation(view) {
@@ -550,6 +553,7 @@ function renderSpellPreparation(view) {
   const focusedCommand = content.contains(document.activeElement) ? document.activeElement.dataset.command : undefined;
   content.replaceChildren();
   if (!preparation) return;
+  spellPreparationPanel.querySelector("summary").textContent = preparation.character + "'s spell plan";
   const action = (label, command) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -622,6 +626,95 @@ function renderWeaponControls(view) {
   }
 }
 weaponPanel.addEventListener("keydown",event=>event.stopPropagation());
+const spellInformationPanel = document.querySelector("#spell-information");
+const spellSummary = document.querySelector("#spell-summary");
+const spellInfoToggle = document.querySelector("#spell-info-toggle");
+const spellInfoPage = document.querySelector("#spell-info-page");
+const spellInfoContent = document.querySelector("#spell-info-content");
+const spellInfoClose = document.querySelector("#spell-info-close");
+function closeSpellInfo() {
+  spellInfoPage.hidden = true;
+  screen.focus({ preventScroll: true });
+}
+function openSpellInfo() {
+  if (spellInformationPanel.hidden || spellInfoToggle.hidden) return;
+  spellInfoPage.hidden = false;
+  spellInfoClose.focus({ preventScroll: true });
+}
+spellInfoToggle.addEventListener("click", openSpellInfo);
+spellInfoClose.addEventListener("click", closeSpellInfo);
+spellInformationPanel.addEventListener("keydown", event => {
+  event.stopPropagation();
+  if (event.key === "Escape") { event.preventDefault(); closeSpellInfo(); }
+});
+window.addEventListener("keydown", event => {
+  if (!enhanced || spellInformationPanel.hidden) return;
+  if (!spellInfoPage.hidden) {
+    event.stopImmediatePropagation();
+    if (event.key === "Escape") { event.preventDefault(); closeSpellInfo(); }
+    else if (event.key !== "Tab" && event.target !== spellInfoClose) event.preventDefault();
+    return;
+  }
+  if (event.key.toLowerCase() === "i" && !spellInfoToggle.hidden) {
+    event.preventDefault(); event.stopImmediatePropagation(); openSpellInfo();
+  }
+}, true);
+let spellInformationId;
+const spellPreviewCanvas = document.querySelector("#spell-preview-cells");
+function renderSpellInformation(view) {
+  const preview = enhanced && view.spellPreview;
+  const info = enhanced && view.spellInformation;
+  spellInformationPanel.classList.toggle("combat-spell-info", Boolean(preview || info?.combat));
+  spellPreviewCanvas.hidden = !preview;
+  if (preview) {
+    const context = spellPreviewCanvas.getContext("2d");
+    context.clearRect(0,0,176,176);
+    const [ox,oy] = preview.viewportOrigin;
+    for (const [x,y] of preview.cells) {
+      const left=(x-ox)*24, top=(y-oy)*24;
+      context.fillStyle="rgba(255,190,45,.20)";
+      context.strokeStyle="rgba(255,215,90,.90)";
+      context.fillRect(left,top,24,24);
+      context.strokeRect(left+.5,top+.5,23,23);
+    }
+  }
+  if (preview) {
+    spellInformationPanel.hidden = false;
+    spellInformationId = undefined;
+    const summary = document.createElement("p");
+    const allies = preview.targets.filter(target => target.ally).length;
+    summary.textContent = `${preview.spell.name} · ${allies} allies and ${preview.targets.length-allies} enemies in area`;
+    const targets = document.createElement("p");
+    targets.textContent = `Before saves and immunities: ${preview.targets.map(target => target.name).join(", ") || "No creatures"}`;
+    spellInfoPage.hidden = true;
+    spellInfoToggle.hidden = true;
+    spellSummary.textContent = [summary.textContent,targets.textContent].join(" · ");
+    return;
+  }
+  spellInformationPanel.hidden = !info;
+  if (!info) { spellInformationId = undefined; spellInfoPage.hidden = true; return; }
+  const key = JSON.stringify(info);
+  if (spellInformationId === key) return;
+  spellInformationId = key;
+  const { spell, casterLevel, range } = info;
+  const summary = document.createElement("p");
+  summary.textContent = `${info.itemName ? `${info.itemName} · ` : ""}${spell.name} · Level ${spell.level} · Range ${range} squares · ${["Camp", "Combat", "Camp or combat"][spell.when]}`;
+  const content = document.createDocumentFragment();
+  for (const entry of info.itemSpells ?? [spell]) {
+    const duration = entry.durationFixed + entry.durationPerLevel * casterLevel;
+    const exceptions = { 40: "1d6 × 10 minutes", 57: "5d4 minutes", 61: "5d4 minutes", 59: "1d4 × 10 + 40 minutes", 63: "2d10 × 10 minutes in combat; (1d10 + 10) × 10 minutes in camp", 67: "24 hours" };
+    const durationText = exceptions[entry.id] ?? (duration ? `${duration} minutes` : "instantaneous");
+    const mode = entry.area & 15;
+    const area = entry.id === 34 ? "2 × 2 squares" : entry.id === 47 || entry.id === 64 ? "radius 2 squares" : entry.id === 51 ? "lightning path, 8 squares beyond the aim" : entry.id === 60 ? "lightning path, 3 squares beyond the aim" : mode >= 8 && mode <= 14 ? `radius ${entry.area & 7} squares` : mode === 0 ? "caster" : mode === 15 ? "chosen creature or square" : `up to ${(entry.area & 3) + 1} chosen creatures`;
+    const facts = document.createElement("p");
+    const saves = ["paralysis", "petrification", "wands", "breath", "spells"];
+    facts.textContent = `${entry.name}. ${entry.description} Caster level ${casterLevel}. Area ${area}. Duration ${durationText}. Casting time ${entry.castingTime}. ${entry.savingThrow ? `Saving throw against ${saves[entry.saveColumn] ?? "spells"}.` : "No saving throw."}`;
+    content.append(facts);
+  }
+  spellInfoToggle.hidden = false;
+  spellSummary.textContent = summary.textContent;
+  spellInfoContent.replaceChildren(content);
+}
 
 const paladinPanel = document.querySelector("#paladin-powers");
 const paladinHeal = document.querySelector("#paladin-heal");
@@ -2601,6 +2694,7 @@ async function showScreen(retryEnhanced = true) {
   document.querySelector("#party-refusal").textContent = view.partyRefusal ?? "";
   renderSpellPreparation(view);
   renderWeaponControls(view);
+  renderSpellInformation(view);
   renderPaladinPowers(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;

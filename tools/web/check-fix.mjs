@@ -126,6 +126,15 @@ if (process.env.POR_SPELL_PLAN_PAGE) {
     assert.equal(await usual(subject.id), 0);
     assert.equal(await chrome.evaluate("document.activeElement.dataset.command"), ":plan add " + subject.id,
       "removing the final copy keeps focus on the enabled control in the same row");
+    const heldSequence = await chrome.evaluate("state.sequence");
+    for (const [key, code, text, keyCode] of [["Enter", "Enter", "\r", 13], [" ", "Space", " ", 32]]) {
+      await chrome.command("Input.dispatchKeyEvent", { type: "keyDown", key, code, text, windowsVirtualKeyCode: keyCode, autoRepeat: true });
+      await chrome.command("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: keyCode });
+      await page.settle();
+      assert.equal(await usual(subject.id), 0, "held activation cannot add back the removed copy");
+      assert.equal(await chrome.evaluate("state.sequence"), heldSequence, "repeated activation sends no command");
+    }
+
     const capacity = plan.slots[subject.pool].capacity;
     while (await usual(subject.id) < capacity - 1) await adjust("add", subject.id);
     await chrome.evaluate(`document.querySelector('#spell-plan-content button[data-command=":plan add ${subject.id}"]').focus()`);
