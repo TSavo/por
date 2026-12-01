@@ -32,10 +32,9 @@ async function run(counts) {
     await game.press("m");
     await game.press("c", /Choose Spell/);
     const before = listOf(game.text());
-    // The highlight starts on the first spell row: Detect Magic.
-    await game.press("c");
-    for (let presses = 0; presses < 6 && !/Choose Spell/.test(game.menu()); presses++) await game.press(/Cast Memorize/.test(game.menu()) ? "c" : "enter");
-    if (!/Choose Spell/.test(game.menu())) await game.press("c", /Choose Spell/);
+    // Cast Detect Magic: the game shows the list again at once.
+    await game.selectLine(/^Detect Magic/);
+    await game.press("c", /Choose Spell/);
     const after = listOf(game.text());
     for (let presses = 0; presses < 4 && !/Camp:/.test(game.menu()); presses++) await game.press("e");
     for (let presses = 0; presses < 2 && /Camp:/.test(game.menu()); presses++) await game.press("e");
