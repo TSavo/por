@@ -64,3 +64,25 @@ export const commissions: readonly Commission[] = [
   },
   { id: "bottle-vampire", title: "Use the bottle against the vampire", offer: "WHEN YOU MEET THE VAMPIRE USE THE BOTTLE", next: "Take the bottle to Valhingen Graveyard and use it when you confront the vampire." },
 ];
+
+/**
+ * What the council clerk says when a commission is reported (City Hall, ECL3 block 8, the report
+ * routines its table at 9d63 calls), in the clerk's own words. A turned-in lead quotes it, so the
+ * journal records what the city made of the deed (#401, R2).
+ */
+export const clerkWords: Readonly<Record<string, string>> = {
+  slums: "Your clearing of the slum areas permits us to expand.",
+  sokal: "With Sokal Keep in our hands, we can use boats to bypass the Barren River.",
+  rescue: "Bivant was delighted with the child's rescue.",
+  auction: "Your success at Podal Plaza is noted.",
+  graveyard: "The council has voted a special prize for ending the graveyard menace.",
+  kovel: "The council was pleased by the elimination of the thieves in Kovel Mansion.",
+  river: "With the clearing of the Stojonow River, we can open up the hinterlands for trade.",
+  zhentil: "We were pleasantly surprised that you completed your mission so swiftly.",
+  lizardmen: "Your elimination of the lizardmen menace has greatly improved our strategic position.",
+  kobolds: "This loss of the kobold forces will be a major blow to the enemy.",
+  nomads: "We were much relieved by the news you bring from the Nomad Camp.",
+  gate: "Your taking the gate will enable our forces to assault the enemy stronghold.",
+  castle: "Tyranthraxus is defeated! Phlan is free!",
+  cadorna: "The council has noted the passing of the traitor Cadorna.",
+};

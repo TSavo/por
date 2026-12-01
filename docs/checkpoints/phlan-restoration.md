@@ -9,5 +9,8 @@
   `POR_AUTOMAP`. The Region map marks those places "Reclaimed" (gold outline), and an Atlas plate says
   "Reclaimed for the council: ...". Checks: `npm run verify:reclaimed-places` (unit on both releases,
   mapping checked against the audit; Chrome from campaign slot F, Sokal Keep reported).
-- Next: R2 (the clerk's own report line on a reported lead). R3 to R6 wait for art; R6 (restored
+- R2 done 2026-12-01: a turned-in commission's journal lead quotes the clerk's own report line
+  (`clerkWords` in src/runtime/commission-journal.ts, from the report routines of ECL3 block 8) instead
+  of "The council acknowledged the result." Screenshots of R1 in docs/screenshots/reclaimed-places.
+- Next: R3 to R6 wait for art; R6 (restored
   temple) needs an owner decision.
