@@ -509,6 +509,8 @@ export const code = resolve({
    * step (slice 9 07f2 in 1.3, 07e8 in the first release) asks it which way its locked target lies.
    */
   aiFacing: { "1.0": { slice: 13, at: 0x261b }, "1.3": { slice: 13, at: 0x263d } },
+  /** The AI step, `(combatant far)`, one step toward the locked target (a near call in slice 9; #403). */
+  aiStep: { "1.0": { slice: 9, at: 0x7e8 }, "1.3": { slice: 9, at: 0x7f2 } },
   /** Where `aiFacing` returns to inside the AI step: only that call is routed (#403). */
   aiStepFacingReturn: { "1.0": { slice: 9, at: 0x8c0 }, "1.3": { slice: 9, at: 0x8c2 } },
   /** Whether a combatant has an effect: (combatant far, effect, record far out) gives AL nonzero if so. */

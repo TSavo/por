@@ -31,4 +31,18 @@
   an ally, a Stinking Cloud gone around, or crossed with protection); asking never changes memory.
 
 ## Next steps
-- Ally bottleneck: when allies close every route, wait at the opening (now the game's own direction).
+- A Chrome fight in a narrow passage (the unit check covers the decision and the step's wrapper).
+
+## Ally bottleneck (done, 2026-12-01)
+- Native step (slice 9 07f2 / 07e8): before asking the way it checks the moves left (combat +6); none
+  left goes to the native end of movement (0f56: the turn's end, as when the moves run out). Asked a
+  way that allies block, it tries five directions and then wanders or drops its target.
+- Plan: when no route reaches any enemy but one would with allies passable (each ally square costing
+  extra), take that route's first step when it is free; when an ally stands on it, wait: wrap the step
+  itself (a near call in slice 9, so the module's own table) and set the moves left to 0 before it
+  runs, so the step takes the game's own no-moves path. Unit check with a stand-in step.
+- Done: `routeDecision` searches again with allies passable (4 half-moves extra a square) when no
+  route reaches an enemy; a free first square is the way, an ally's square means wait.
+  `code.aiStep` is wrapped in `LoadedSlice.near` (the module's own table; `procs` may be a wrapper's
+  copy). `verify:ai-routing` covers the passage (step up two squares, then wait) and the wrapper with a
+  stand-in step on both releases. `POR_TRACE_ROUTE` prints `POR_AI_WAIT`.
