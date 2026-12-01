@@ -13,8 +13,10 @@ export function partyText(party) {
   return party.length <= 2 ? party.join(", ") : `${party.slice(0, 2).join(", ")} +${party.length - 2}`;
 }
 
-/** One row's words: letter, the player's own description, party, place, time; or Empty. */
+/** One row's words: letter, the player's own description, party, place, time; or Empty, or Unreadable. */
 export function slotText(slot, placeName) {
+  // A slot file that could not be read (#402): nothing loads from it, and a save over it keeps its text.
+  if (slot.unreadable) return { letter: slot.letter, text: `Unreadable: ${slot.unreadable}`, empty: true, unreadable: true };
   if (!slot.party.length && !slot.savedAt) return { letter: slot.letter, text: "Empty", empty: true };
   const parts = [slot.description ? `"${slot.description}"` : "", partyText(slot.party),
     slot.place ? placeName(slot.place.area) : "", savedWhen(slot.savedAt)].filter(Boolean);
@@ -30,11 +32,12 @@ export function renderCatalog(list, catalog, { loading, placeName, choose, resto
   const key = JSON.stringify([catalog, loading]);
   if (list.dataset.key === key) return;
   list.dataset.key = key;
-  // Load lists only the slots the game offers; Save lists every slot, Empty ones included.
-  const shown = loading ? catalog.filter((slot) => !slotText(slot, placeName).empty) : catalog;
+  // Load lists the slots the game offers, and an unreadable one (not chosen); Save lists every slot.
+  const shown = loading ? catalog.filter((slot) => { const row = slotText(slot, placeName); return !row.empty || row.unreadable; }) : catalog;
   list.replaceChildren(...shown.map((slot) => {
-    const { letter, text, empty } = slotText(slot, placeName);
+    const { letter, text, empty, unreadable } = slotText(slot, placeName);
     const item = document.createElement("li");
+    if (unreadable) item.className = "slot-unreadable";
     const button = document.createElement("button");
     button.type = "button";
     button.disabled = loading && empty;

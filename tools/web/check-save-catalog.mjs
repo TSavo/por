@@ -2,7 +2,8 @@
 //
 // The save catalog (#402) beside the game's Load and Save prompts, in headless Chrome with the runner,
 // from qa/fixtures/walk-grishnak-inn/after (slot H, saved before the catalog existed). Requires:
-//   - at "Load Which Game" the panel lists the slots the game offers: H, with its party's names;
+//   - at "Load Which Game" the panel lists the slots the game offers: H, with its party's names, and a
+//     damaged slot file J as "Unreadable", which cannot be chosen (the game still starts);
 //   - choosing H's row loads slot H through the game's own prompt (the party is exploring after);
 //   - at "Save Which Game" every row is enabled; saving to E writes the real time and the party's area
 //     into slot E, and the next Load lists E with its place and time;
@@ -11,7 +12,7 @@
 //   - the panel is gone once the prompt is.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -25,6 +26,8 @@ const work = mkdtempSync(join(tmpdir(), "por-check-saves-"));
 const saves = join(work, "saves");
 mkdirSync(saves);
 cpSync(new URL("../../qa/fixtures/walk-grishnak-inn/after/H.json", import.meta.url), join(saves, "H.json"));
+// A damaged slot file: the game still starts, and the list says J cannot be read.
+writeFileSync(join(saves, "J.json"), '{"version":1,"name":"SAVGAMJ.D');
 const log = (line) => console.log(line);
 
 async function freePort() {
@@ -69,8 +72,8 @@ let area, firstPosition, secondPosition;
 const where = (chrome) => chrome.evaluate("JSON.stringify([state.exploration.area, state.exploration.mapId, state.exploration.x, state.exploration.y, state.exploration.facing])");
 await session("Load lists the slots, loads by its row, and Save stamps place and time", async (chrome, page) => {
   let list = await rows(chrome);
-  // Load offers only H, as the game's own prompt does; H predates place and time.
-  assert.deepEqual(list, [["H", "H AELAR, BRENNAN +5", false]]);
+  // Load offers only H, as the game's own prompt does; H predates place and time. J's file is damaged.
+  assert.deepEqual(list, [["H", "H AELAR, BRENNAN +5", false], ["J", "J Unreadable: the file is damaged", true]]);
   if (shots) await chrome.screenshot(join(shots, "load-catalog.png"));
   // H's row presses H at the game's own prompt.
   await chrome.evaluate(`document.querySelector('#save-slots button[data-slot="H"]').click()`);

@@ -117,3 +117,13 @@ Save/Load prompts in the game font; a row only presses that slot's letter at the
   and after a snapshot: `POR_SNAPSHOT_STATE unchanged` with `:snapshot-save`, and
   `POR_AUTOSAVE_STATE unchanged` for each autosave when `POR_TRACE_AUTOSAVE` is set.
   `verify-save-snapshot` and `verify-autosave` (area and fight) assert it.
+
+## Unreadable slots (2026-12-01)
+- Before: one damaged slot file (cut short, empty, or not a save record) made `openSaveSlots` throw, and
+  the game would not start. Now it is set aside: the runner logs `POR_SAVE_UNREADABLE <letter> <why>`,
+  the catalog lists the row as "Unreadable: the file is damaged" (in the warning red, not chosen at
+  Load), and the file is left as it was. A save over that letter keeps the old text, exactly, in the new
+  record's `unreadable` field, through later saves too, so nothing is lost.
+- Checks: `verify-save-copies.ts` (damaged, empty, not a save; the others open; the text kept) and
+  `check-save-catalog.mjs` (a damaged J listed as Unreadable beside H). Screenshot
+  docs/screenshots/save-catalog/load-catalog-unreadable.png.

@@ -32,6 +32,8 @@ interface Slot {
   description?: string;
   /** Copies the player kept of this slot's saves (#402), oldest first. They stay through new saves. */
   copies?: KeptCopy[];
+  /** The slot's earlier file, exactly as it was, when it could not be read and the game saved over it. */
+  unreadable?: { text: string; reason: string; replacedAt: number };
 }
 type KeptCopy = Omit<Slot, "backup" | "copies"> & { keptAt: number; auto?: true; fight?: true };
 /** How many copies a slot keeps; a further Copy is refused, never made by dropping an old one. */
@@ -66,6 +68,8 @@ export interface SlotSummary {
   backup?: { savedAt?: number; place?: { area: number; mapId?: number }; party: string[]; description?: string };
   /** The player's own words for the save. */
   description?: string;
+  /** Why the slot's file could not be read (#402): the slot shows as unreadable, and nothing loads from it. */
+  unreadable?: string;
   /** Copies of saves in this slot the player kept (#402), oldest first, with when each was kept. */
   copies?: { keptAt: number; auto?: true; fight?: true; savedAt?: number; place?: { area: number; mapId?: number }; party: string[]; description?: string }[];
 }
@@ -122,15 +126,26 @@ export function openSaveSlots(directory: string | ResidentResources) {
   const store = typeof directory === "string" ? new NodeDiskResources({ saves: directory }) : directory;
   const slots = new Map<string, Slot>();
   const files: DosFile[] = [];
+  // A slot file that cannot be read is listed as unreadable and left as it is (#402): the other slots and
+  // the game still start, and a save over it keeps its text in the new record.
+  const unreadable = new Map<string, { text: string; reason: string }>();
   for (const letter of "ABCDEFGHIJ") {
     const raw = readRecord(store, letter);
     if (raw === undefined) continue;
-    const slot = JSON.parse(raw) as Slot;
+    let slot: Slot;
+    try {
+      slot = JSON.parse(raw) as Slot;
+      if (!slot || typeof slot !== "object") throw new Error("not a save record");
+    } catch {
+      unreadable.set(letter, { text: raw, reason: raw.trim() ? "the file is damaged" : "the file is empty" });
+      continue;
+    }
     if (slot.version !== 1 || saveSlotLetter(slot.name) !== letter ||
         typeof slot.data !== "string" || !Array.isArray(slot.leads) ||
         (slot.party !== undefined && (!slot.party || typeof slot.party !== "object" ||
           Object.entries(slot.party).some(([name, bytes]) => !isPartyFile(name, letter) || typeof bytes !== "string")))) {
-      throw new Error(`Invalid Pool of Radiance save slot ${letter}`);
+      unreadable.set(letter, { text: raw, reason: "it is not a Pool of Radiance save" });
+      continue;
     }
     const backup = slot.backup;
     if (backup && (backup.version !== 1 || saveSlotLetter(backup.name) !== letter || typeof backup.data !== "string")) {
@@ -311,13 +326,16 @@ export function openSaveSlots(directory: string | ResidentResources) {
       return true;
     },
     /** Every slot A-J, occupied or not, for the save and load prompts (#402). */
+    /** Slots whose files could not be read, with why (#402). */
+    unreadable: () => [...unreadable].map(([letter, { reason }]) => ({ letter, reason })),
     catalog(): SlotSummary[] {
       return [..."ABCDEFGHIJ"].map((letter) => {
         const slot = slots.get(letter);
         const summary = (record: Omit<Slot, "backup">) => ({ party: partyNames(record.party),
           ...(record.savedAt ? { savedAt: record.savedAt } : {}), ...(record.place ? { place: record.place } : {}),
           ...(record.description ? { description: record.description } : {}) });
-        if (!slot) return { letter, party: [] };
+        const bad = unreadable.get(letter);
+        if (!slot) return { letter, party: [], ...(bad ? { unreadable: bad.reason } : {}) };
         const backup = slot.backup;
         const copies = slot.copies?.map((copy) => ({ keptAt: copy.keptAt, ...(copy.auto ? { auto: true as const } : {}),
           ...(copy.fight ? { fight: true as const } : {}), ...summary(copy) }));
@@ -352,12 +370,16 @@ export function openSaveSlots(directory: string | ResidentResources) {
       // The save it replaces is kept as the slot's backup until the next overwrite (#402).
       const previous = slots.get(letter);
       if (previous) {
-        const { backup: _older, copies: kept, ...replaced } = previous;
+        const { backup: _older, copies: kept, unreadable: kept0, ...replaced } = previous;
         slot.backup = replaced;
         if (kept) slot.copies = kept;
+        if (kept0) slot.unreadable = kept0;
       }
+      const bad = unreadable.get(letter);
+      if (bad) slot.unreadable = { text: bad.text, reason: bad.reason, replacedAt: savedAt };
       writeRecord(store, letter, slot);
       slots.set(letter, slot);
+      unreadable.delete(letter);
     },
   };
 }
