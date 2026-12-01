@@ -538,8 +538,8 @@ async function maximizeCharacter() {
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
 const spellPreparationPanel = document.querySelector("#spell-preparation");
-spellPreparationPanel.addEventListener("keydown", event => event.stopPropagation());
-spellPreparationPanel.addEventListener("keyup", event => event.stopPropagation());
+spellPreparationPanel.addEventListener("keydown", event => { if (event.key !== "F10") event.stopPropagation(); });
+spellPreparationPanel.addEventListener("keyup", event => { if (event.key !== "F10") event.stopPropagation(); });
 let lastPreparation;
 function renderSpellPreparation(view) {
   const preparation = enhanced && !view.journal ? view.spellPreparation : undefined;
@@ -555,7 +555,8 @@ function renderSpellPreparation(view) {
     button.type = "button";
     button.textContent = label;
     button.dataset.command = command;
-    button.addEventListener("click", () => void sendToGameInTurn(command));
+    button.addEventListener("click", () => void sendToGameInTurn(command, () =>
+      enhanced && !state.journal && state.spellPreparation?.character === preparation.character));
     return button;
   };
   content.append(action("Remember current spells", ":plan remember"), action("Restore usual spells", ":plan restore"));
