@@ -17,13 +17,16 @@
   a diagonal) to a square next to the target, from the game's own probe in a copy of memory
   (`tools/combat-step-query.ts`, shared with the Move preview). The edge, walls (cost 255), terrain
   0x1e and other combatants block. Row 1 is set so the chosen way is tried first.
-- No route: the game's own direction. Classic, or `POR_AI_ROUTING=off`: the game's own.
+- No route to the locked target (#403, third part): the first step toward the nearest enemy a route
+  does reach, enemies as the game's adjacency list counts them (START.EXE 2f57: the other team by
+  +0x10e). The lock is left as it is; next to an enemy, the game's own attack choice runs.
+- No route at all: the game's own direction. Classic, or `POR_AI_ROUTING=off`: the game's own.
 - `POR_TRACE_ROUTE=1` prints `POR_AI_ROUTE`; `=2` also a map around the route.
 
 ## Checks
 - `npm run verify:ai-routing`: hand-built arenas on both releases (U-shaped wall, closed room, crowd,
-  a one-square gap a 2 by 2 creature cannot take); asking never changes memory.
+  a one-square gap a 2 by 2 creature cannot take, a sealed-off target with another enemy reachable past
+  an ally); asking never changes memory.
 
 ## Next steps
-- Unreachable locked target: pick another reachable enemy (the issue's "alternative").
 - Clouds: route around Stinking Cloud squares.

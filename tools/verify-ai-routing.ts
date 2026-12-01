@@ -51,7 +51,8 @@ function scene(map: string[], sizes: Record<string, number> = {}) {
     cpu.write8(segment.data, data.combatLocations + row * 4, x + 10);
     cpu.write8(segment.data, data.combatLocations + row * 4 + 1, y + 5);
     cpu.write8(segment.data, data.combatLocations + row * 4 + 3, sizes[cell] ?? 1);
-    cpu.write8(record, 0x10e, cell === "T" ? 0 : 1);
+    // T and other capitals but A are the actor's enemies (team 0); lower case are its allies.
+    cpu.write8(record, 0x10e, cell !== "A" && cell === cell.toUpperCase() ? 0 : 1);
     cpu.write8(segment.data, data.combatOccupancy + (y + 5) * 50 + x + 10, row);
   }));
   return rows;
@@ -137,4 +138,18 @@ scene(narrow, { A: 4 });
 const large = routeDirection(cpu, who(1), who(2));
 assert.equal(large, undefined, "a large creature finds no route through a one-square gap");
 console.log(`${version}: one-square gap: a small combatant takes it, a large one finds no route`);
+// The locked target is sealed off: the route heads for the nearest enemy that can be reached, past an ally.
+const sealed = scene([
+  "#####.......",
+  "#.T.#.......",
+  "#####.......",
+  ".......b....",
+  "..A.........",
+  "............",
+  "...........E",
+]);
+const retarget = walk();
+const [ex, ey] = at(sealed.E!), [ax, ay] = at(1);
+assert.equal(Math.max(Math.abs(ax! - ex!), Math.abs(ay! - ey!)), 1, `the route reaches the enemy E instead: ${retarget}`);
+console.log(`${version}: locked target sealed off: the route goes to the reachable enemy in ${retarget.length} steps, not to the nearer ally`);
 console.log("Verified routing for computer-run combatants against the game's own step probe.");

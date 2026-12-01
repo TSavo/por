@@ -51,11 +51,36 @@ function fromAiStep(m: Cpu): boolean {
   return m.read16(m.ss, m.sp) === site.at && m.read16(m.ss, (m.sp + 2) & 0xffff) === codeSegment(site);
 }
 
-/** The first step of the cheapest legal route from `actor` to a square next to `target`, if any. */
+/**
+ * The first step of the cheapest legal route from `actor` to a square next to `target`. When no route
+ * reaches the locked target, the first step toward the nearest enemy one does reach, as the game's
+ * own adjacency list counts enemies (START.EXE 2f57: the other team, by +0x10e). None: undefined.
+ */
 export function routeDirection(cpu: Cpu, actor: Combatant, target: Combatant): number | undefined {
   if (cpu.read8(segment.data, data.gameState) !== 5) return;
   const row = combatIndex(cpu, actor), goal = combatIndex(cpu, target);
   if (!row || !goal) return;
+  const enemyTeam = cpu.read8(actor.segment, (actor.offset + team) & 0xffff) === 0 ? 1 : 0;
+  const enemy = (other: number) => {
+    const offset = cpu.read16(segment.data, data.combatCreatures + other * 4), segment_ = cpu.read16(segment.data, data.combatCreatures + other * 4 + 2);
+    return (offset || segment_) && cpu.read8(segment_, (offset + team) & 0xffff) === enemyTeam;
+  };
+  const route = search(cpu, actor, row, (occupant) => occupant === goal) ?? search(cpu, actor, row, enemy);
+  if (route?.direction === undefined) return;
+  if (process.env.POR_TRACE_ROUTE === "1" || process.env.POR_TRACE_ROUTE === "2") {
+    console.error(`POR_AI_ROUTE ${JSON.stringify({ from: route.from, to: combatSquare(cpu, route.reaches), locked: route.reaches === goal, direction: route.direction, cost: route.cost })}`);
+  }
+  if (process.env.POR_TRACE_ROUTE === "2") traceMap(cpu, actor, row, route.from, combatSquare(cpu, route.reaches));
+  return route.direction;
+}
+
+const team = 0x10e;
+
+/**
+ * Cheapest first (2 half-moves, 3 on a diagonal) until a step would meet a combatant `wanted` accepts.
+ * Undefined when none is reached; a route with no direction when the combatant is already next to one.
+ */
+function search(cpu: Cpu, actor: Combatant, row: number, wanted: (occupant: number) => unknown) {
   const start = combatSquare(cpu, row);
   const { probe, cost } = stepQuery(cpu, actor, row);
   const key = (x: number, y: number) => y * arenaWidth + x;
@@ -72,7 +97,7 @@ export function routeDirection(cpu: Cpu, actor: Combatant, target: Combatant): n
       const steps: [number, number, number][] = [];
       for (let direction = 0; direction < 8; direction++) {
         const { occupant, terrain, to: [nx, ny] } = probe(x, y, direction);
-        if (occupant === goal) return key(x, y);
+        if (occupant && wanted(occupant)) return { at: key(x, y), reaches: occupant };
         if (occupant || !terrain || terrain === deepTerrain || cost(terrain) >= impassable) continue;
         if (nx < 0 || ny < 0 || nx >= arenaWidth || ny >= arenaHeight) continue;
         steps.push([nx, ny, direction]);
@@ -87,11 +112,9 @@ export function routeDirection(cpu: Cpu, actor: Combatant, target: Combatant): n
       }
     }
   });
-  if (found === undefined || found === key(...start)) return;
-  const direction = first.get(found);
-  if (process.env.POR_TRACE_ROUTE === "1") console.error(`POR_AI_ROUTE ${JSON.stringify({ from: start, to: combatSquare(cpu, goal), direction, cost: spent.get(found) })}`);
-  if (process.env.POR_TRACE_ROUTE === "2") traceMap(cpu, actor, row, start, combatSquare(cpu, goal));
-  return direction;
+  if (!found) return;
+  // Already next to it: no step to suggest (the game attacks rather than steps).
+  return { from: start, reaches: found.reaches, direction: first.get(found.at), cost: spent.get(found.at)! };
 }
 
 function traceMap(cpu: Cpu, actor: Combatant, row: number, start: [number, number], goal: [number, number]): void {
