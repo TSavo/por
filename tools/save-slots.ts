@@ -28,6 +28,8 @@ interface Slot {
   place?: { area: number; mapId?: number };
   /** The save this slot held before it was last saved over (#402), kept until the next overwrite. */
   backup?: Omit<Slot, "backup">;
+  /** The player's own words for this save (#402), up to 40 characters. */
+  description?: string;
 }
 
 /** What the save and load prompts list for a slot (#402): nothing from inside the game's own data. */
@@ -38,7 +40,9 @@ export interface SlotSummary {
   /** The party's names, from its saved character files, in party order. */
   party: string[];
   /** The save this slot held before it was last saved over, kept until the next overwrite. */
-  backup?: { savedAt?: number; place?: { area: number; mapId?: number }; party: string[] };
+  backup?: { savedAt?: number; place?: { area: number; mapId?: number }; party: string[]; description?: string };
+  /** The player's own words for the save. */
+  description?: string;
 }
 
 function partyNames(party: Record<string, string> | undefined): string[] {
@@ -156,12 +160,28 @@ export function openSaveSlots(directory: string | ResidentResources) {
       slots.set(letter, restored);
       return true;
     },
+    /**
+     * Give a saved slot the player's own words (#402), or clear them with empty text. Only the
+     * slot's record changes: the game's own save data is untouched. Returns false for an empty slot.
+     */
+    describe(letter: string, text: string): boolean {
+      const slot = slots.get(letter);
+      const words = text.replace(/[^\x20-\x7e]/g, "").trim().slice(0, 40);
+      if (!slot) return false;
+      const described: Slot = { ...slot };
+      if (words) described.description = words;
+      else delete described.description;
+      writeRecord(store, letter, described);
+      slots.set(letter, described);
+      return true;
+    },
     /** Every slot A-J, occupied or not, for the save and load prompts (#402). */
     catalog(): SlotSummary[] {
       return [..."ABCDEFGHIJ"].map((letter) => {
         const slot = slots.get(letter);
         const summary = (record: Omit<Slot, "backup">) => ({ party: partyNames(record.party),
-          ...(record.savedAt ? { savedAt: record.savedAt } : {}), ...(record.place ? { place: record.place } : {}) });
+          ...(record.savedAt ? { savedAt: record.savedAt } : {}), ...(record.place ? { place: record.place } : {}),
+          ...(record.description ? { description: record.description } : {}) });
         if (!slot) return { letter, party: [] };
         const backup = slot.backup;
         return { letter, ...summary(slot), ...(backup ? { backup: summary(backup) } : {}) };

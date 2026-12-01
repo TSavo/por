@@ -848,6 +848,8 @@ function renderSaveCatalog(view) {
     choose: (letter) => void sendToGameInTurn(letter.toLowerCase(), () => Boolean(state.saveCatalog)),
     // The runner swaps the slot and its backup; the game's prompt is unchanged and still takes the letter.
     restore: (letter) => void sendToGameInTurn(`:restore-save ${letter}`, () => Boolean(state.saveCatalog)),
+    // The slot's own words: kept in its record beside the save; the game's prompt is unchanged.
+    describe: (letter, text) => void sendToGameInTurn(`:describe-save ${letter} ${text}`.trimEnd(), () => Boolean(state.saveCatalog)),
   });
 }
 
