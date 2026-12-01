@@ -36,6 +36,17 @@ Save/Load prompts in the game font; a row only presses that slot's letter at the
 - `npm run verify:save-catalog` names E at Load, and checks the row and E.json. After Restore, the
   name is on E's backup.
 
+## Copies of saves (stage 4, managed saves, 2026-12-01)
+- A slot record keeps up to 5 `copies` (whole saves without backup, each with `keptAt`), so every
+  resource provider stores them with no new ids. A new save over the slot and the backup Restore keep
+  them. A sixth Copy is refused; nothing is ever dropped silently. Unreadable copies are skipped.
+- Restore on a copy swaps it with the slot's save in one write of the record: the copy goes in the
+  slot, the save that was there becomes that copy. The game then loads the slot by its own letter,
+  so no new letters or file names are needed. Forget lets a copy go, at the player's word.
+- Commands `:copy-save X`, `:restore-copy X N`, `:forget-copy X N`, validated in play-session against
+  the catalog. Page: Copy on each saved row; "Copy kept <when>: ..." lines with Restore (Load) and Forget.
+- `npm run verify:save-copies` (records) and `npm run verify:save-catalog` (Chrome, a third session).
+
 ## Next steps (issue stages 3-4)
 
 - Autosaves at proven safe boundaries;

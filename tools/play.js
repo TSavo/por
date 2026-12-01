@@ -988,6 +988,12 @@ function renderSaveCatalog(view) {
     restore: (letter) => void sendToGameInTurn(`:restore-save ${letter}`, () => Boolean(state.saveCatalog)),
     // The slot's own words: kept in its record beside the save; the game's prompt is unchanged.
     describe: (letter, text) => void sendToGameInTurn(`:describe-save ${letter} ${text}`.trimEnd(), () => Boolean(state.saveCatalog)),
+    // Copies of a slot's saves, kept in the slot's own record; Restore swaps one with the slot's save.
+    copies: {
+      copy: (letter) => void sendToGameInTurn(`:copy-save ${letter}`, () => Boolean(state.saveCatalog)),
+      restore: (letter, index) => void sendToGameInTurn(`:restore-copy ${letter} ${index}`, () => Boolean(state.saveCatalog)),
+      forget: (letter, index) => void sendToGameInTurn(`:forget-copy ${letter} ${index}`, () => Boolean(state.saveCatalog)),
+    },
   });
 }
 

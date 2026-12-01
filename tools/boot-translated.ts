@@ -461,6 +461,7 @@ const input = liveAt === undefined ? undefined : liveInput(liveStep, () => {
 const saves = input && openSaveSlots(gameResources);
 input?.setJournalStamp(() => adventureMessages);
 if (saves) input.setRosterLibrary(() => saves.rosterLibrary(files));
+if (saves) input.setSaveCopies(saves);
 if (saves) input.setSaveCatalog(() => saves.catalog(), (letter) => saves.restore(letter), (letter, text) => saves.describe(letter, text));
 const rosterClosed: DosFileClosed = (name, data, written) => {
   if (written) {
