@@ -53,6 +53,10 @@ export const segment = resolve({
 /** Offsets in the data segment. A pointer is an offset word followed by a segment word. */
 export const data = resolve({
   usingSpellItem: { "1.0": 0x6cb3, "1.3": 0x6dbf },
+  /** The spell being cast (#399): set by castingSpell right before it calls the spell's effect, cleared after. */
+  castSpell: { "1.0": 0x6779, "1.3": 0x681b },
+  /** The spells' effect procedures, a far pointer each by spell id; castingSpell calls entry 0 to aim. */
+  spellEffects: { "1.0": 0x6a78, "1.3": 0x6b84 },
   activeSpellList: { "1.0": 0x46c8, "1.3": 0x4766 },
   activeSpellIds: { "1.0": 0x46cc, "1.3": 0x476a },
   spellAimX: { "1.0": 0x6cad, "1.3": 0x6db9 },

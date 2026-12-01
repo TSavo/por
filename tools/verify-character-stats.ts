@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { Cpu } from "../src/cpu/machine.js";
 import { code, data, far, isAt, isFar, loadTranslation, segment } from "../src/runtime/bindings.js";
 import { attachDos } from "../src/runtime/dos.js";
-import { farCall, farCallObservers } from "../src/runtime/far.js";
+import { farCall, farCallObservers, registerFar } from "../src/runtime/far.js";
 import { installImage, loadedSlices } from "../src/runtime/overlay.js";
 import { characterStatistics, installCharacterStatistics, withoutStatistics } from "./character-stats.js";
 import { gameFiles, gameProgram, readGameFile, requireBrowserGameRoot, usePortPaths } from "./gamedata.js";
@@ -46,8 +46,8 @@ const name = (who: Character) => Buffer.from(cpu.mem.subarray(cpu.linear(who.seg
 fight(20);
 turn(aelar); hit(boar, 5);
 turn(brennan); hit(boar, 30);
-const record = (fields: Partial<Record<"kills" | "dealt" | "taken" | "healed" | "mended", number>>) =>
-  ({ kills: 0, dealt: 0, taken: 0, healed: 0, mended: 0, ...fields });
+const record = (fields: Partial<Record<"kills" | "dealt" | "taken" | "healed" | "mended" | "cast", number>>) =>
+  ({ kills: 0, dealt: 0, taken: 0, healed: 0, mended: 0, cast: 0, ...fields });
 assert.deepEqual(stats.of(cpu, aelar), record({ dealt: 5 }));
 assert.deepEqual(stats.of(cpu, brennan), record({ kills: 1, dealt: 30 }), "the blow counts as the game reports it, and the blow that downs it is the kill");
 assert.notEqual(cpu.read8(boar.segment, 0x10c), 0, "the native routine still put the target down");
@@ -83,6 +83,34 @@ try { callOriginal(cpu, code.healCharacter, [aelar.segment, aelar.offset, 1, 0])
 assert.equal(stats.of(cpu, aelar).mended, 5);
 assert.equal(stats.of(cpu, brennan).healed, 4);
 
+// Spells cast: the native casting routine (a spell its table byte 7 lets one cast out of battle), with stand-ins for the aim (entry 0 of the effect table)
+// and the spell's effect, so the routine's own path from aim to effect is what is counted.
+const spell = [...Array(60).keys()].slice(1).find((id) => cpu.read8(segment.data, data.spellTable + id * 16 + 7) !== 0)!;
+const fake = 0xf800, effects: number[] = [];
+let aimed = true;
+registerFar(fake, 0x10, (m) => {
+  const flag = { offset: m.read16(m.ss, m.sp + 4), segment: m.read16(m.ss, m.sp + 6) };
+  m.write8(flag.segment, flag.offset, aimed ? 1 : 0);
+  m.retf(8);
+});
+registerFar(fake, 0x20, (m) => { effects.push(m.read8(segment.data, data.castSpell)); m.retf(0); });
+const table = (id: number, off: number) => { cpu.write16(segment.data, data.spellEffects + id * 4, off); cpu.write16(segment.data, data.spellEffects + id * 4 + 2, fake); };
+const savedTable = [0, spell].map((id) => [cpu.read16(segment.data, data.spellEffects + id * 4), cpu.read16(segment.data, data.spellEffects + id * 4 + 2)]);
+table(0, 0x10); table(spell, 0x20);
+const cast = (who: Character) => {
+  turn(who);
+  cpu.write8(segment.data, data.gameState, 0);
+  callOriginal(cpu, code.castingSpell, [spell, 0, 0, cpu.ss, 0xff00]);
+};
+cast(brennan);
+assert.deepEqual(effects, [spell], "the routine reached the spell's effect once");
+assert.equal(stats.of(cpu, brennan).cast, 1, "a cast that reached its effect is counted");
+aimed = false; cast(brennan);
+assert.equal(effects.length, 1); assert.equal(stats.of(cpu, brennan).cast, 1, "a cast given up at the aim is not");
+aimed = true; cpu.write8(segment.data, data.usingSpellItem, 1); cast(aelar); cpu.write8(segment.data, data.usingSpellItem, 0);
+assert.equal(effects.length, 2); assert.equal(stats.of(cpu, aelar).cast, 0, "a wand's or scroll's spell is not the caster's");
+[0, spell].forEach((id, index) => { cpu.write16(segment.data, data.spellEffects + id * 4, savedTable[index]![0]!); cpu.write16(segment.data, data.spellEffects + id * 4 + 2, savedTable[index]![1]!); });
+
 // A developer's win is not counted.
 const before = stats.snapshot();
 withoutStatistics(() => { cpu.write8(segment.data, data.gameState, 5); fight(20); turn(aelar); hit(boar, 255); });
@@ -93,7 +121,7 @@ const saved = stats.snapshot();
 stats.restore(undefined);
 assert.deepEqual(stats.of(cpu, aelar), record({}));
 stats.restore(JSON.parse(JSON.stringify(saved)));
-assert.deepEqual(stats.of(cpu, brennan), record({ kills: 1, dealt: 33, taken: 1, healed: 4 }));
+assert.deepEqual(stats.of(cpu, brennan), record({ kills: 1, dealt: 33, taken: 1, healed: 4, cast: 1 }));
 stats.restore({ bogus: { kills: 5 }, [JSON.stringify([name(aelar), 0, 0])]: { kills: -1, dealt: "x", taken: 2 } });
 assert.equal(Object.keys(stats.snapshot()).length, 1, "only character keys are kept");
-console.log(`Character statistics in ${version}: kills, damage and healing counted once per native damage and heal call.`);
+console.log(`Character statistics in ${version}: kills, damage, healing and spells cast counted once per native call.`);
