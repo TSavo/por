@@ -136,6 +136,21 @@ export class WeaponSets {
         delete saved[mode];
     return { ...saved };
   }
+  /**
+   * After identical stacks join (#405), a designation of a later copy (`…:1`) points at the copy that
+   * remains (`…:0`): identical copies are interchangeable.
+   */
+  compact(m: Cpu, who: Character): void {
+    const saved = this.sets[weaponCharacterKey(m, who)];
+    if (!saved) return;
+    const choices = this.choices(m, who);
+    for (const mode of ["melee", "missile"] as const) {
+      const id = saved[mode];
+      if (!id || choices.some((item) => item.id === id && item.mode === mode)) continue;
+      const first = id.replace(/:\d+$/, ":0");
+      if (choices.some((item) => item.id === first && item.mode === mode)) saved[mode] = first;
+    }
+  }
   designate(m: Cpu, who: Character, id: string, mode?: WeaponMode): boolean {
     const choice = this.choices(m, who).find(
       (item) => item.id === id && (!mode || item.mode === mode),

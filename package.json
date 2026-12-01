@@ -23,6 +23,7 @@
     "verify:map-notes": "node tools/web/check-map-notes.mjs",
     "verify:journal-map": "node tools/web/check-journal-map.mjs",
     "verify:character-progress": "node tools/web/check-character-progress.mjs",
+    "verify:auto-join": "node --import tsx tools/verify-auto-join.ts && node tools/web/check-auto-join.mjs",
     "verify:save-catalog": "node tools/web/check-save-catalog.mjs",
     "verify:travel-map": "node tools/web/check-travel-map.mjs",
     "verify:records-journal": "node tools/verify-records-journal.mjs",
