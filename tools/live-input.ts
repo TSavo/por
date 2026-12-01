@@ -322,6 +322,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let describeSave: ((letter: string, text: string) => boolean) | undefined;
   /** Copies of a slot's saves (#402): `:copy-save X`, `:restore-copy X N`, `:forget-copy X N`. */
   let copySaves: ((command: string) => boolean) | undefined;
+  /** The game's Save run in a copy of memory (#402 stage 3): `:snapshot-save X`, for checks. */
+  let snapshotSave: ((letter: string) => void) | undefined;
   let spellPreparation: SpellPreparationView | undefined;
   let partyRefusal: string | undefined;
   let powersMessage: string | undefined;
@@ -1600,6 +1602,11 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         showFrame(undefined, undefined, false, automaticCombat);
         continue;
       }
+      if (/^:snapshot-save [A-J]$/.test(command)) {
+        snapshotSave?.(command.slice(-1));
+        showFrame(undefined, undefined, false, automaticCombat);
+        continue;
+      }
       if (/^:restore-save [A-J]$/.test(command)) {
         if (restoreSave?.(command.slice(-1))) console.error(`POR_SAVE_SLOT restore ${command.slice(-1)}`);
         showFrame(undefined, undefined, false, automaticCombat);
@@ -2159,6 +2166,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         return restored;
       };
     },
+    setSaveSnapshot: (take: (letter: string) => void) => { snapshotSave = take; },
     setSaveCopies: (copies: { copy(letter: string): boolean; restoreCopy(letter: string, index: number): boolean; forgetCopy(letter: string, index: number): boolean }) => {
       copySaves = (command) => {
         const [verb, letter, index] = command.slice(1).split(" ");

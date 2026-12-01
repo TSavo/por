@@ -35,6 +35,7 @@ import { narrationLedger } from "./narration-ledger.js";
 import { nodeGame } from "./resources/node-play.js";
 import { readJsonNow } from "../src/resources/provider.js";
 import { reclaimedAreas } from "./reclaimed-places.js";
+import { snapshotSave } from "./save-snapshot.js";
 
 // Where the engine runs (#225): this Node process, or a Web Worker in the page with its resources.
 const host = engineHost();
@@ -591,6 +592,18 @@ if (input && saves) {
   const disk = loadedSlices.find(({ index }) => index === diskSlice);
   if (!disk) throw new Error("Missing translated save overlay");
   disk.procs = new Map(disk.procs);
+  const nativeSave = disk.procs.get(code.saveGame.at);
+  const snapshotOut = env.POR_SNAPSHOT_OUT;
+  if (nativeSave && snapshotOut) input.setSaveSnapshot((letter) => {
+    let files;
+    try { files = snapshotSave(cpu, nativeSave, letter); } catch (error) {
+      console.error(`POR_SNAPSHOT_FAILED ${letter} ${error instanceof Error ? error.message : error}`);
+      return;
+    }
+    diagnosticFiles().mkdir(snapshotOut);
+    for (const file of files) diagnosticFiles().write(diagnosticFiles().join(snapshotOut, file.name.replace(/^.*\\/, "")), file.data);
+    console.error(`POR_SNAPSHOT ${letter} ${files.map((file) => `${file.name}:${file.data.length}`).join(" ")}`);
+  });
   // Load, save, and save-and-exit entry points in the original disk overlay.
   for (const entry of [code.loadGame, code.saveGame, code.saveAndLeave]) {
     const offset = entry.at;
