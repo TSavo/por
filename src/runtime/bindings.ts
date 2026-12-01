@@ -61,6 +61,8 @@ export const data = resolve({
   spellEffects: { "1.0": 0x6a78, "1.3": 0x6b84 },
   activeSpellList: { "1.0": 0x46c8, "1.3": 0x4766 },
   activeSpellIds: { "1.0": 0x46cc, "1.3": 0x476a },
+  /** A scroll list's item for each spell row, a far pointer each (#523). */
+  activeSpellItems: { "1.0": 0x46e1, "1.3": 0x477f },
   spellAimX: { "1.0": 0x6cad, "1.3": 0x6db9 },
   spellAimY: { "1.0": 0x6cae, "1.3": 0x6dba },
   /** A battlefield terrain's cost to enter, every 4 bytes by terrain (1.0 ovl08 0c4a and slice 32 0dde). */
