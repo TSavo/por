@@ -586,7 +586,15 @@ function renderSpellPreparation(view) {
     }
   }
   content.append(table);
-  if (focusedCommand) [...content.querySelectorAll("button")].find(button => button.dataset.command === focusedCommand)?.focus({preventScroll:true});
+  if (focusedCommand) {
+    const enabled = [...content.querySelectorAll("button:not(:disabled)")];
+    const opposite = /^:plan (add|remove) (\d+)$/.exec(focusedCommand);
+    const otherCommand = opposite && ":plan " + (opposite[1] === "add" ? "remove" : "add") + " " + opposite[2];
+    const target = enabled.find(button => button.dataset.command === focusedCommand)
+      ?? enabled.find(button => button.dataset.command === otherCommand)
+      ?? enabled[0];
+    target?.focus({ preventScroll: true });
+  }
 }
 const weaponPanel = document.querySelector("#weapon-controls");
 function renderWeaponControls(view) {

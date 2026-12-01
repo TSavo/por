@@ -103,6 +103,38 @@ if (process.env.POR_SPELL_PLAN_PAGE) {
     await chrome.evaluate('[...document.querySelectorAll("#spell-plan-content button")].find(b=>b.textContent==="Restore usual spells").click()');
     await page.settle();
     assert.deepEqual(await chrome.evaluate("state.spellPreparation"), plan, "restoring prepared copies is idempotent");
+    const subject = plan.spells.find(spell => spell.usual > 0);
+    assert.ok(subject, "the fixture has a planned spell");
+    const usual = async id => chrome.evaluate(`state.spellPreparation.spells.find(spell => spell.id === ${id}).usual`);
+    const adjust = async (operation, id) => {
+      await chrome.evaluate(`document.querySelector('#spell-plan-content button[data-command=":plan ${operation} ${id}"]').click()`);
+      await page.settle();
+    };
+    // Empty the target pool so the final decrement and increment each disable
+    // the button activated by keyboard, forcing a deliberate focus handoff.
+    for (const spell of plan.spells.filter(spell => spell.pool === subject.pool)) {
+      while (await usual(spell.id) > 0) await adjust("remove", spell.id);
+    }
+    await adjust("add", subject.id);
+    const activate = async () => {
+      await chrome.command("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+      await chrome.command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+      await page.settle();
+    };
+    await chrome.evaluate(`document.querySelector('#spell-plan-content button[data-command=":plan remove ${subject.id}"]').focus()`);
+    await activate();
+    assert.equal(await usual(subject.id), 0);
+    assert.equal(await chrome.evaluate("document.activeElement.dataset.command"), ":plan add " + subject.id,
+      "removing the final copy keeps focus on the enabled control in the same row");
+    const capacity = plan.slots[subject.pool].capacity;
+    while (await usual(subject.id) < capacity - 1) await adjust("add", subject.id);
+    await chrome.evaluate(`document.querySelector('#spell-plan-content button[data-command=":plan add ${subject.id}"]').focus()`);
+    await activate();
+    assert.equal(await usual(subject.id), capacity);
+    assert.equal(await chrome.evaluate("document.activeElement.dataset.command"), ":plan remove " + subject.id,
+      "filling the pool moves focus to the enabled row control");
+    assert.equal(await page.text(), before, "editing usual counts never sends a native game key");
+
   });
   process.exit(0);
 }
