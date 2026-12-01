@@ -538,7 +538,26 @@ async function maximizeCharacter() {
 maxCharacterButton.addEventListener("click", () => void maximizeCharacter());
 
 const spellPreparationPanel = document.querySelector("#spell-preparation");
+function collapseSpellPlan() {
+  spellPreparationPanel.open = false;
+  spellPreparationPanel.querySelector("summary").focus({ preventScroll: true });
+}
+function updateSpellPlanOverflow() {
+  const content = document.querySelector("#spell-plan-content");
+  document.querySelector("#spell-plan-more").hidden = !spellPreparationPanel.open ||
+    content.scrollTop + content.clientHeight >= content.scrollHeight - 1;
+}
+document.querySelector("#spell-plan-close").addEventListener("click", collapseSpellPlan);
+spellPreparationPanel.addEventListener("toggle", updateSpellPlanOverflow);
+document.querySelector("#spell-plan-content").addEventListener("scroll", updateSpellPlanOverflow);
+new ResizeObserver(updateSpellPlanOverflow).observe(document.querySelector("#spell-plan-content"));
 spellPreparationPanel.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    collapseSpellPlan();
+    return;
+  }
   if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
   if (event.key !== "F10") event.stopPropagation();
 });

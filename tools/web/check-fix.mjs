@@ -106,6 +106,16 @@ if (process.env.POR_SPELL_PLAN_PAGE) {
       writeFileSync(join(shots, "spell-plan-state.json"), JSON.stringify({preparation,rendered,geometry},null,2));
       await chrome.screenshot(join(shots, "spell-plan-expanded.png"));
     }
+    const inspectionFrame = await chrome.evaluate("state.sequence");
+    await chrome.evaluate("document.querySelector('#spell-plan-close').click()");
+    assert.equal(await chrome.evaluate("spellPreparationPanel.open"), false);
+    assert.equal(await chrome.evaluate("document.activeElement === spellPreparationPanel.querySelector('summary')"), true);
+    await chrome.evaluate("spellPreparationPanel.querySelector('summary').click(); document.querySelector('#spell-plan-close').focus()");
+    await chrome.key("escape");
+    assert.equal(await chrome.evaluate("spellPreparationPanel.open"), false);
+    assert.equal(await chrome.evaluate("document.activeElement === spellPreparationPanel.querySelector('summary')"), true);
+    assert.equal(await chrome.evaluate("state.sequence"), inspectionFrame, "Return and Escape collapse only the host plan view");
+    await chrome.evaluate("spellPreparationPanel.querySelector('summary').click()");
     const before = await page.text();
     await chrome.evaluate('[...document.querySelectorAll("#spell-plan-content button")].find(b=>b.textContent==="Remember current spells").click()');
     await page.settle();

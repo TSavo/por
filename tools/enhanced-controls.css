@@ -5,13 +5,13 @@
   --control-gold: #ad8545;
   --control-dark: #100e12;
 }
-[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary) {
+[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary, #journal) {
   color: var(--control-paper);
   font: 700 clamp(10px, 1.65cqw, 24px) / 1.45 "Game Web Font", ui-monospace, monospace;
   border-radius: 0;
   box-shadow: none;
 }
-[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary) :is(button, select) {
+[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary, #journal) :is(button, select) {
   color: var(--control-green);
   font: inherit;
   border: 1px solid transparent;
@@ -21,16 +21,16 @@
   padding: .12em .28em;
   min-height: 1.6em;
 }
-[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary) button:hover {
+[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary, #journal) button:hover {
   color: var(--control-paper);
   border-color: var(--control-gold);
 }
-[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary) :is(button, select, summary):focus-visible {
+[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary, #journal) :is(button, select, summary):focus-visible {
   outline: 1px solid var(--control-paper);
   outline-offset: 1px;
   color: var(--control-paper);
 }
-[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary) :disabled {
+[data-presentation="enhanced"] :is(.enhanced-controls, #spell-preparation, #bestiary, #journal) :disabled {
   color: #898476;
   opacity: .65;
 }
@@ -212,4 +212,20 @@
 @container (max-width: 650px) {
   [data-presentation="enhanced"] #spell-preparation[open] { left: 2.5%; padding: 1.2%; }
   [data-presentation="enhanced"] #spell-information { left: 2.5%; }
+}
+
+[data-presentation="enhanced"] #journal { background: var(--control-dark); border-color: var(--control-gold); }
+[data-presentation="enhanced"] #journal h2 { font: inherit; font-size: 1.3em; color: var(--control-paper); }
+[data-presentation="enhanced"] #journal p { color: var(--control-green); }
+[data-presentation="enhanced"] #spell-preparation[open] summary { padding-right: 5em; }
+[data-presentation="enhanced"] #spell-plan-close { display: none; }
+[data-presentation="enhanced"] #spell-preparation[open] #spell-plan-close {
+  display: block; position: absolute; top: 1.4%; right: 1.5%; padding: 0 .3em;
+}
+[data-presentation="enhanced"] #spell-plan-content { margin-bottom: 1.4em; scrollbar-width: thin; }
+[data-presentation="enhanced"] #spell-plan-content::-webkit-scrollbar { width: .45em; height: .45em; }
+[data-presentation="enhanced"] #spell-plan-content::-webkit-scrollbar-thumb { background: var(--control-gold); }
+[data-presentation="enhanced"] #spell-plan-content::-webkit-scrollbar-track { background: var(--control-dark); }
+[data-presentation="enhanced"] #spell-plan-more:not([hidden]) {
+  position: absolute; bottom: .3em; right: 1em; color: var(--control-green); pointer-events: none;
 }
