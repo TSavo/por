@@ -60,7 +60,8 @@ try {
   await chrome.key("y");
   await chrome.until("the repair", "!repairing && templeRepairLine.textContent.includes('Bought')", 600);
   const done = await line();
-  assert.match(done, /Bought 14 for 12,200 gp\. Not enough money for Raise Dead for THEURGIST/, done);
+  // The jewels fetch what the game appraises and the cures roll their own dice: the money runs out at the Theurgist.
+  assert.match(done, /Bought \d+ for [\d,]+ gp\. Not enough money for Raise Dead for THEURGIST\./, done);
   console.log(`ok   ${done.replace(/\s+/g, " ")}`);
   if (shots) await chrome.screenshot(join(shots, "temple-repaired.png"));
 } catch (error) {
