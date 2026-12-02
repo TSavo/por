@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.1 (2026-12-02)
+
+Release candidate 1: every Enhanced feature below, none of which changes the original rules.
 
 ### Enhanced improvements
 

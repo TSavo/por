@@ -9,7 +9,7 @@ Branch `claude/project-thread-ro9kgf` (docs PR, then the version PR from the sam
    docs/FEATURE-CREDITS.md in full.
 2. README "Less busywork": credits with links for the older features that have none.
 3. docs/RELEASE-NOTES.md: framed as RC1, every author's project linked, missing older features added.
-Done in the docs PR: steps 1-3.
+Done in the docs PR (#568, merged): steps 1-3. Step 4 in the version PR; then tag v0.1.0-rc.1.
 
 4. Version 0.1.0-rc.1 (package.json + lockfile), the title shows "v0.1 RC 1", CHANGELOG
    "Unreleased" becomes "0.1.0-rc.1". Merge, then tag v0.1.0-rc.1; release.yml publishes the

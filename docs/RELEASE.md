@@ -62,6 +62,8 @@ For example, `0.1.0` becomes `0.1.0-beta.1`, then `0.1.0-beta.2`. This updates t
 manifest and lockfile together. Commit the change. When ready to publish, tag that commit with
 the full version (for example, `v0.1.0-beta.2`) and push the tag. GitHub publishes it as a prerelease.
 The title screen shows `v0.1 Beta 2` followed by the build commit.
+A release candidate (`0.1.0-rc.1`) is set by hand with `npm version 0.1.0-rc.1 --no-git-tag-version`;
+the title shows `v0.1 RC 1`.
 
 ## Releases from GitHub Actions
 
