@@ -1838,6 +1838,13 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       // keeps it instead, the choice that loses nothing; Sell is still S. Idea: Talonius's Brazen Crows.
       const keepAppraised = inputKey === "escape" && toldPresentation === "enhanced" && env.POR_SLIP_FIXES !== "off" &&
         /SELLKEEP$/.test(menuText(visibleGameText()));
+      // The original's slip (#535): Escape in a scene's list of choices (script VERTICAL MENU) picks the
+      // highlighted one. Enhanced leaves the list up instead; Enter still chooses. Idea: Brazen Crows, OpenGoldBox.
+      if (inputKey === "escape" && toldPresentation === "enhanced" && env.POR_SLIP_FIXES !== "off" &&
+          cpu.read8(unit.data, data.eclOpcode) === 0x15 && !menuText(visibleGameText())) {
+        showFrame(undefined, undefined, false, automaticCombat);
+        continue;
+      }
       const gameCommand = weaponResult === "aim" ? "a" : enableCodeWheel ? "backspace" : developerVictory ? "alt-q" : fix ? "m"
         : keepAppraised ? "k" : inputKey;
       amountKey = gameCommand;
