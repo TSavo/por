@@ -81,7 +81,14 @@
 ## Next steps
 - (Done 2026-12-01, at the runner) `tools/verify-move-cloud-fight.mjs`: in the spell-aim fight a party
   member casts Stinking Cloud with the game's Aim and Target; the next member's Move marks the cloud's
-  reachable squares, all of them squares the cast covered. Passes on game/ and 1.3. Not yet in Chrome.
+  reachable squares, all of them squares the cast covered. Passes on game/ and 1.3.
+- 2026-12-02: that check had started failing on main: the fight now puts the first kobold's cloud wholly
+  on combatants' squares (kobolds and a party member), which no one can enter, so nothing is marked (the
+  preview is right). It now uses the game's Next to an enemy in range whose cloud covers a free floor
+  square (frame.battlefield). In Chrome, `tools/web/check-move-cloud.mjs` (`verify:move-cloud-page`,
+  also last in `verify:move-preview`) does the same, falling back to the game's Manual aim and the step
+  keys when no enemy fits; at Move the line counts the cloud squares and the canvas draws each in yellow.
+  Screenshot docs/screenshots/move-preview/combat-move-cloud.png.
 - Packaged: `tools/web/check-packaged-features.mjs` shows the reachable squares in the staged Linux app
   (qa/electron-features-*), and G, the step keys and Enter walk to a square two steps away there.
 
