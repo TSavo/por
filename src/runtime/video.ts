@@ -256,6 +256,26 @@ export function attachPlanarVideo(cpu: Cpu): void {
   };
 }
 
+/**
+ * Blank one text cell of the shown page to the background (colour 0), as the game's own space
+ * would: its pixels in every plane and its captured letter. For Enhanced's interface fixes only
+ * (#535: the digit a Backspace took out of an amount); the game's memory is not touched.
+ */
+export function blankTextCell(cell: number): void {
+  if (mode !== 0x0d || cell < 0 || cell >= 1000) return;
+  const column = cell % 40;
+  const row = Math.floor(cell / 40);
+  for (let line = 0; line < 8; line++) {
+    const shown = (row * 8 + line) * 40 + column;
+    const offset = shown + displayPage * planarPageBytes;
+    for (let p = 0; p < 4; p++) planes[p]![offset] = 0;
+    showPlanarByte(shown, offset);
+  }
+  cellWrites[cell]!++;
+  gameText.delete(cell);
+  gameRunes.delete(cell);
+}
+
 const FONT: Record<string, string[]> = {
   " ": ["...", "...", "...", "...", "..."],
   "!": [".#.", ".#.", ".#.", "...", ".#."],

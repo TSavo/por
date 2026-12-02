@@ -1,3 +1,4 @@
+import { amountEntry } from "./amount-entry.js";
 import { latestSave, type ContinueSave } from "./continue-save.js";
 import { noteWeapons, thrownReturns, type NotedWeapon, type ThrownReturns } from "./thrown-return.js";
 import type { RosterCharacter, SlotSummary } from "./save-slots.js";
@@ -41,7 +42,7 @@ import type { RuntimeNarrationUnit } from "../src/runtime/narration.js";
 import { currentObjective, isOpenObjective, kovelJournalTransition, sokalReturnJournalArrival, trackedJournalObjective, type JournalLead } from "../src/runtime/adventure-log.js";
 import type { BiosKey } from "../src/runtime/dos.js";
 import { gameProgress } from "../src/runtime/far.js";
-import { cellWriteMark, displayPalette, journalFrame, paletteObservers, paletteState, screen, visibleGameRunes, visibleGameText, visiblePanelFrame, type PanelFrameStamp } from "../src/runtime/video.js";
+import { blankTextCell, cellWriteMark, displayPalette, journalFrame, paletteObservers, paletteState, screen, visibleGameRunes, visibleGameText, visiblePanelFrame, type PanelFrameStamp } from "../src/runtime/video.js";
 import { encodePng } from "./png.js";
 import { combatEffectFlightFamily, loadCombatEffects, combatHighlightPixel, loadCombatArtMatcher, monsterCombatKey, partyCombatKey, partyRecolorKey, randomCombatKey, type CombatArtPlacement } from "./combat-art.js";
 import { loadCharacterSheetArt, loadPortraitArt, matchScriptIllustration } from "./portrait-art.js";
@@ -400,6 +401,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let continueOffer: ContinueSave | undefined;
   let notedWeapons: NotedWeapon[] = [];
   let foughtSinceNote = false;
+  // Amount prompts (#535): the key the game was last given, for amountEntry at the next prompt.
+  const amounts = amountEntry();
+  let amountKey: string | undefined;
   let thrownBack: ThrownReturns | undefined;
   let restoreSave: ((letter: string) => boolean) | undefined;
   let describeSave: ((letter: string, text: string) => boolean) | undefined;
@@ -1545,6 +1549,12 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         const joins = who.reduce((sum, member) => sum + autoJoin(cpu, member), 0);
         if (joins) console.error(`POR_AUTO_JOIN ${joins}`);
       }
+      // The digits a Backspace took out of an amount stay on the original's screen (#535); Enhanced blanks them.
+      if (awaitsKey) {
+        const stale = amounts.settle(amountKey, visibleGameText());
+        amountKey = undefined;
+        if (toldPresentation === "enhanced" && env.POR_SLIP_FIXES !== "off") for (const cell of stale) blankTextCell(cell);
+      }
       // Enhanced autosaves at the exploring prompt, the one place the player could Encamp and Save,
       // outside combat (#402 stage 3). The hook decides whether the place is new.
       if (awaitsKey && autosaveOn && toldPresentation === "enhanced" &&
@@ -1830,6 +1840,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         /SELLKEEP$/.test(menuText(visibleGameText()));
       const gameCommand = weaponResult === "aim" ? "a" : enableCodeWheel ? "backspace" : developerVictory ? "alt-q" : fix ? "m"
         : keepAppraised ? "k" : inputKey;
+      amountKey = gameCommand;
       const key = getKey(gameCommand);
       if (key === undefined) {
         print("Enter a letter, digit, arrow name, home, pageup, end, pagedown, enter, space, escape, tab, or backspace.");
