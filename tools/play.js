@@ -1788,8 +1788,27 @@ function campFixOffered(view = state) {
     /Camp: Save View Magic Rest Alter Exit$/.test(gameMenuText(view).trimEnd());
 }
 
+// Fix explains itself (#527): on the Camp menu the word stays when Fix would do nothing, and F says why,
+// from the runner's own tests; after a Fix the line says who cast and whom it healed.
+// Idea: Talonius / Brazen Crows (Fix explains itself); amberfolio's Amber Folio (Encamp Fix report).
+const fixReportLine = document.querySelector("#fix-report");
+let fixWhyAsked = false;
+function campFixExplained(view = state) {
+  return enhanced && !view.stopped && !view.journal && Boolean(view.fixReason) &&
+    /Camp: Save View Magic Rest Alter Exit$/.test(gameMenuText(view).trimEnd());
+}
+function explainFix() {
+  fixWhyAsked = true;
+  renderFixParty(state);
+}
+
 function renderFixParty(view) {
-  fixPartyButton.hidden = !campFixOffered(view) && !partyFix;
+  const atCamp = enhanced && !view.stopped && !view.journal && /Camp: Save View Magic Rest Alter Exit$/.test(gameMenuText(view).trimEnd());
+  if (!campFixExplained(view)) fixWhyAsked = false;
+  const report = !atCamp ? "" : fixWhyAsked && view.fixReason ? `Fix: ${view.fixReason}` : view.fixReport ?? "";
+  if (fixReportLine.textContent !== report) fixReportLine.textContent = report;
+  fixPartyButton.hidden = !campFixOffered(view) && !campFixExplained(view) && !partyFix;
+  fixPartyButton.classList.toggle("unavailable", !campFixOffered(view) && !partyFix);
   if (fixPartyButton.hidden) return;
   // After Exit, with one text cell between, in the native menu and shortcut colors.
   const last = view.text.reduce((end, glyph) => glyph[0] >= 960 && glyph[1] > 32 && glyph[0] > end[0] ? glyph : end, [959]);
@@ -1823,7 +1842,7 @@ async function fixParty() {
     renderFixParty(state);
   }
 }
-fixPartyButton.addEventListener("click", () => void fixParty());
+fixPartyButton.addEventListener("click", () => { if (campFixOffered()) void fixParty(); else if (campFixExplained()) explainFix(); });
 
 async function saveGame() {
   if (document.querySelector("dialog[open]")) return;
@@ -4951,6 +4970,10 @@ window.addEventListener("keydown", (event) => {
   }
   if (key.toLowerCase() === "f" && campFixOffered()) {
     void fixParty();
+    return;
+  }
+  if (key.toLowerCase() === "f" && campFixExplained()) {
+    explainFix();
     return;
   }
   if (enhanced && (key === "up" || key === "down") && (arrowSelects() || menuChoices(state).length)) {

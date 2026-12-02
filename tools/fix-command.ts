@@ -73,6 +73,38 @@ const wounded = (cpu: Cpu, member: Character) => okay(cpu, member) &&
   byte(cpu, member, record.hitPoints) < byte(cpu, member, record.maximumHitPoints);
 const caster = (cpu: Cpu, member: Character) => okay(cpu, member) && byte(cpu, member, record.clericFirstLevel) > 0;
 
+const nameOf = (cpu: Cpu, member: Character) => Array.from({ length: Math.min(15, byte(cpu, member, 0)) },
+  (_, index) => String.fromCharCode(byte(cpu, member, index + 1))).join("").trim();
+
+/**
+ * Why a Fix would do nothing (#527), from the same tests `fixAvailable` makes: nobody who is well is
+ * hurt (saying who is down, whom a cure in camp cannot reach), or nobody who is well can cast a
+ * first-level cleric spell (no cleric, a cleric who is down, or one with no first-level place, as after
+ * a level drain). Undefined when Fix is offered. Nothing here is hidden: the party list and the sheets
+ * show all of it. Idea: Talonius / Brazen Crows (Fix explains itself); Amber Folio (Encamp Fix report).
+ */
+export function fixReason(cpu: Cpu): string | undefined {
+  if (pending) return;
+  const members = partyMembers(cpu);
+  if (!members.some(member => wounded(cpu, member))) {
+    const down = members.filter(member => !okay(cpu, member) && byte(cpu, member, record.status) !== 6 && byte(cpu, member, record.status) < 7);
+    return down.length ? `Nobody awake is hurt. Fix cannot reach ${down.map(member => nameOf(cpu, member)).join(", ")}.` : "Nobody is hurt.";
+  }
+  if (members.some(member => caster(cpu, member))) return;
+  const clerics = members.filter(member => byte(cpu, member, record.clericFirstLevel) > 0);
+  if (clerics.length) return `No cleric is well enough to cast: ${clerics.map(member => nameOf(cpu, member)).join(", ")}.`;
+  const drained = members.filter(member => okay(cpu, member) && isCleric(cpu, member));
+  return drained.length ? `${drained.map(member => nameOf(cpu, member)).join(", ")} has no first-level cleric spell to memorize.` : "Nobody in the party can cast cleric spells.";
+}
+
+/** A cleric by the record's levels (+0x96 onward, cleric first, as character-progress reads them). */
+const isCleric = (cpu: Cpu, member: Character) => { const level = byte(cpu, member, 0x96); return level > 0 && level < 128; };
+
+/** What the last Fix did, in words, for the report on the Camp menu (#527). */
+let report: string | undefined;
+export function fixReport(): string | undefined { return report; }
+export function clearFixReport(): void { report = undefined; }
+
 /** True when a Fix would do something: someone who is well is hurt, and someone who is well can cure. */
 export function fixAvailable(cpu: Cpu): boolean {
   if (pending) return false;
@@ -146,6 +178,7 @@ export function finishFix(cpu: Cpu): FixResult | undefined {
   // The casters must still be well when the cures are cast.
   const casters = saved.filter(member => member.cures.length && caster(cpu, member));
   let healed = 0;
+  const gains: string[] = [];
   if (rested && cures) {
     let pool = 0;
     for (const member of casters) for (const _ of member.cures) pool += callOriginal(cpu, code.rollDice, [1, 8]) & 0xff;
@@ -157,6 +190,7 @@ export function finishFix(cpu: Cpu): FixResult | undefined {
         const gained = byte(cpu, member, record.hitPoints) - before;
         pool -= gained;
         healed += gained;
+        if (gained) gains.push(`${nameOf(cpu, member)} +${gained}`);
       }
     }
   }
@@ -175,5 +209,9 @@ export function finishFix(cpu: Cpu): FixResult | undefined {
       scroll.spells.forEach((spell, index) => cpu.write8(scroll.segment, (scroll.offset + item.scrollSpells + index) & 0xffff, spell));
     }
   }
+  const names = casters.map(member => nameOf(cpu, member)).join(", ");
+  report = !cures ? undefined : !rested ? "Fix: the rest was interrupted, so no cures were cast." :
+    !casters.length ? "Fix: no cleric was well enough to cast when the rest ended." :
+    `Fix: ${names} cast ${cures} Cure Light Wounds, healing ${healed}: ${gains.join(", ") || "nobody needed it by then"}.`;
   return { cures, healed, rested };
 }

@@ -51,6 +51,11 @@
     }
     #fix-party span:first-child { color: var(--shortcut-color); }
     #fix-party:hover, #fix-party:focus-visible { outline: 1px solid currentColor; }
+    /* Fix that would do nothing (#527): the word stays, dimmed, and F says why. */
+    #fix-party.unavailable { opacity: .55; }
+    /* Why Fix would do nothing, or what the last Fix did (#527), under the Camp text. */
+    #fix-report { position: absolute; z-index: 2; top: 70%; left: 3.5%; right: 3.5%; margin: 0; }
+    #fix-report:empty { display: none; }
     #max-character:not([hidden]) {
       position: absolute; z-index: 1; top: 96%; width: 7.5%; height: 4%;
       display: grid; grid-template-columns: repeat(3, 1fr); align-items: center;
@@ -543,6 +548,7 @@
         <button id="paladin-cancel" type="button" hidden>Cancel</button>
         <p id="paladin-status" role="status"></p>
       </div>
+      <p class="enhanced-controls" id="fix-report" aria-live="polite"></p>
       <button id="fix-party" type="button" aria-keyshortcuts="F" aria-label="Fix: heal the party with the clerics' cures" hidden><span>F</span><span>i</span><span>x</span></button>
       <section id="code-wheel" aria-label="Translation wheel" hidden>
         <div id="wheel" role="img" aria-label="The translation wheel. The inner disc turns.">

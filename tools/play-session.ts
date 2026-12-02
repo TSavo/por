@@ -97,6 +97,9 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   /** Fix (#379) would heal the party from this Camp menu. */
   classPickerOpen?: boolean;
   fixAvailable?: boolean;
+  /** Why Fix would do nothing, and what the last Fix did (#527). */
+  fixReason?: string;
+  fixReport?: string;
   /** A paladin's Heal and Cure on the View menu (#380). */
   paladinPowers?: { heal: boolean; cure: boolean; curesLeft: number; party: string[] };
   /** The save slots beside the Save and Load prompts (#402). */
