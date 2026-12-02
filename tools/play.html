@@ -242,6 +242,9 @@
     /* The buyer at a shop's Buy list (#407), with the command that hands the purchase to the next character. */
     #shop-buyer { position: absolute; z-index: 2; top: 6.9%; right: 3.5%; margin: 0; text-align: right; }
     #shop-buyer[hidden] { display: none; }
+    /* Typed-answer reminders (#528): under the prompt, in the text area. */
+    #typed-answers { position: absolute; z-index: 2; top: 82%; left: 3.5%; right: 3.5%; margin: 0; }
+    #typed-answers:empty { display: none; }
     /* Temple Repair (#526): the party's needs and the command, under the temple's text. */
     #temple-repair { position: absolute; z-index: 2; top: 70%; left: 3.5%; right: 3.5%; margin: 0; white-space: pre-line; }
     #temple-repair[hidden] { display: none; }
@@ -610,6 +613,7 @@
             <p><label for="combat-log-setting">Combat log:</label> <input id="combat-log-setting" type="checkbox" checked></p>
             <p><label for="battlefield-setting">Whole battlefield:</label> <input id="battlefield-setting" type="checkbox"></p>
             <p><label for="aim-enemies-setting">Aim at enemies first:</label> <input id="aim-enemies-setting" type="checkbox" checked></p>
+            <p><label for="typed-answers-setting">Remind me of typed answers:</label> <input id="typed-answers-setting" type="checkbox"></p>
           </fieldset>
           <fieldset id="save-import" hidden>
             <legend>Saved games</legend>
@@ -721,6 +725,7 @@
       <!-- Saved games beside the game's Save and Load prompts (#402); the game still takes the letter. -->
       <button class="enhanced-controls" id="record-command" type="button" aria-keyshortcuts="R" hidden>Record</button>
       <p class="enhanced-controls" id="temple-repair" hidden><span id="temple-repair-text"></span> <button id="repair-command" type="button" aria-keyshortcuts="R" title="Buy what the party needs from this temple, one service at a time through Heal"><span class="command-key">R</span>epair</button></p>
+      <p class="enhanced-controls" id="typed-answers" aria-live="polite"></p>
       <p class="enhanced-controls" id="shop-buyer" hidden><span class="command-label">Buyer:</span> <span id="shop-buyer-name"></span> <button id="buyer-command" type="button" aria-keyshortcuts="U" title="The next character in the party buys, as choosing them at the shop menu does">next b<span class="command-key">U</span>yer</button><br><span class="command-label">Show:</span> <span id="shop-filter-shown">All</span> <button id="filter-command" type="button" aria-keyshortcuts="F" title="Show one kind of item: Melee, Ranged, Armor, Ammo, Misc, or all"><span class="command-key">F</span>ilter</button> <button id="usable-command" type="button" aria-keyshortcuts="S" title="Show only what the buyer's classes can ready, or everything"><span class="command-key">S</span>how Usable</button></p>
       <button class="enhanced-controls" id="sort-command" type="button" aria-keyshortcuts="O" title="Readied first, then weapons, ammunition, shields, armor and the rest" hidden>s<span class="command-key">O</span>rt</button>
       <!-- Quick load (#513): asked in a native line when the game has gone on since the last save. -->

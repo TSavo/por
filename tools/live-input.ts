@@ -14,6 +14,7 @@ import { setQuickBandage } from "./quick-bandage.js";
 import { setAiRouting } from "./ai-routing.js";
 import { setAimOrder } from "./aim-order.js";
 import { setSpellCounts } from "./spell-counts.js";
+import { typedAnswers, type TypedAnswer } from "./typed-answers.js";
 import { templeCare, type TempleCare } from "./temple-care.js";
 import { setShopFilter, shopFilterFrom, shopFilterState, type ShopFilterState } from "./shop-filter.js";
 import { characterStatistics, type CharacterRecord } from "./character-stats.js";
@@ -346,6 +347,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let developerVictoryAvailable = false;
   /** Fix (#379): offered on the Camp menu; `fixRestMenu` is set once its rest asked how long. */
   let fixOffered = false;
+  /** At a typed prompt, the words the party was told that the game checks there (#528). */
+  let answersTold: TypedAnswer[] | undefined;
   /** Why Fix would do nothing, and what the last Fix did, on the Camp menu in Enhanced (#527). */
   let fixWhy: string | undefined, fixDone: string | undefined;
   let pickingClass = false;
@@ -1260,6 +1263,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         classPickerOpen: !leads && pickingClass || undefined,
         creationInfo: !leads && creation || undefined,
         fixAvailable: !leads && fixOffered || undefined,
+        typedAnswers: !leads && answersTold?.length ? answersTold : undefined,
         fixReason: !leads && fixWhy || undefined,
         fixReport: !leads && fixDone || undefined,
         spellPreparation: !leads ? spellPreparation : undefined,
@@ -1550,6 +1554,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       pickingClass = classPickerOpen(cpu);
       creation = awaitsKey && toldPresentation === "enhanced" && env.POR_CREATION_INFO !== "off" ? creationInfo(cpu) : undefined;
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
+      // The Settings row "Remind me of typed answers" (off until chosen) rides in the options words as typed-answers.
+      answersTold = awaitsKey && toldPresentation === "enhanced" && optionsOff.has("typed-answers") &&
+        cpu.read8(unit.data, data.eclOpcode) === 0x10 ? typedAnswers(cpu, journal().map(({ id }) => id)) : undefined;
       const fixExplained = awaitsKey && menu === fixCampMenuText && toldPresentation === "enhanced" && env.POR_FIX_REPORT !== "off";
       fixWhy = fixExplained && !fixOffered ? fixReason(cpu) : undefined;
       fixDone = fixExplained ? fixReport() : undefined;

@@ -1438,6 +1438,15 @@ export function discoveredLeads(transcript: string): JournalLead[] {
     leads.push({ id: "castle-kitchen-slip", title: "A slip from the overseer's pouch",
       detail: "A freed captive handed the party a slip taken from the gnoll overseer." });
   }
+  // The giants' list and the boss's letter (#528): what typed-answer reminders may repeat.
+  if (text.includes("TODAY'S PASSWORD IS") && text.includes("THE GATE PASSWORD IS")) {
+    leads.push({ id: "valjevo-password-list", title: "The giants' password list",
+      detail: "The giants showed the party today's password and the gate password." });
+  }
+  if (text.includes("YOU SHALL KNOW ME BY MY FLAMING AURA") && text.includes("--TYRANTHRAXUS'")) {
+    leads.push({ id: "tyranthraxus-signature", title: "A letter signed Tyranthraxus",
+      detail: "The party read a letter signed by Tyranthraxus." });
+  }
   if (text.includes("IT IS TODAY'S PASSWORD AT THE MAIN GATE INTO THE HEDGE MAZE")) {
     leads.push({ id: "castle-hedge-gate-password", title: "Password for the hedge gate",
       detail: "A freed captive gave the party a slip from the overseer's pouch with today's password for the main gate into the hedge maze." });

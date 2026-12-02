@@ -1495,6 +1495,19 @@ window.addEventListener("keydown", (event) => {
 // (the game's own map and combatant table), and the Settings row remembers the choice.
 const battlefieldPanel = document.querySelector("#battlefield-overview");
 // Aim at enemies first (#518): on unless the Settings row is cleared; the runner is told with each key.
+// Typed-answer reminders (#528), off until chosen: the runner names, under a typed prompt, the words it
+// checks there that the party was told. Idea: wicanr2's Pool-of-Radiance-cht (password hints).
+const typedAnswersSetting = document.querySelector("#typed-answers-setting");
+try { typedAnswersSetting.checked = localStorage.getItem("por.typed-answers.v1") === "on"; } catch {}
+typedAnswersSetting.addEventListener("change", () => {
+  try { localStorage.setItem("por.typed-answers.v1", typedAnswersSetting.checked ? "on" : "off"); } catch {}
+});
+function renderTypedAnswers(view) {
+  const answers = enhanced && typedAnswersSetting.checked && !view.stopped && !view.journal ? view.typedAnswers : undefined;
+  const text = answers?.length ? `You were told: ${answers.map(({ word, told }) => `${word} (${told})`).join("; ")}` : "";
+  const line = document.querySelector("#typed-answers");
+  if (line.textContent !== text) line.textContent = text;
+}
 const aimEnemiesSetting = document.querySelector("#aim-enemies-setting");
 try { aimEnemiesSetting.checked = localStorage.getItem("por.aim-enemies.v1") !== "off"; } catch {}
 aimEnemiesSetting.addEventListener("input", () => {
@@ -3956,6 +3969,7 @@ async function showScreen(retryEnhanced = true) {
   renderSaveCatalog(view);
   renderRosterLibrary(view);
   renderShopBuyer(view);
+  renderTypedAnswers(view);
   renderTempleRepair(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;
@@ -4572,7 +4586,7 @@ async function send(key) {
     // is kept so the two approaches can be compared.
     const startWheel = false;
     const headers = { "X-POR-Frame": String(sequence), "X-POR-Page": pageId, "X-POR-Presentation": enhanced ? "enhanced" : "classic",
-      "X-POR-Autosave": autosaveControl.checked ? "on" : "off", "X-POR-Options-Off": [aimEnemiesSetting.checked ? "" : "aim-enemies", ...shopFilterWords()].filter(Boolean).join(",") };
+      "X-POR-Autosave": autosaveControl.checked ? "on" : "off", "X-POR-Options-Off": [aimEnemiesSetting.checked ? "" : "aim-enemies", typedAnswersSetting.checked ? "typed-answers" : "", ...shopFilterWords()].filter(Boolean).join(",") };
     if (startWheel) headers["X-POR-Code-Wheel"] = "enhanced";
     const result = await gameFetch("/key", {
       method: "POST", headers, body: startWheel ? "backspace" : key,
