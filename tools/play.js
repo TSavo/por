@@ -1403,6 +1403,16 @@ playArea.addEventListener("mousemove", (event) => {
   Object.assign(mouseWord.style, { left: `${word.start * 2.5}%`, width: `${(word.end - word.start) * 2.5}%` });
 });
 playArea.addEventListener("mouseleave", () => { mouseWord.hidden = true; });
+// Touch (#529), Enhanced: on a coarse pointer, a key strip under the game (tools/touch-keys.mjs) presses the
+// keys a tap cannot, as the gamepad does; a long press, the browser's context menu, is Escape above.
+let showTouchKeys = () => {};
+void import("/touch-keys.mjs").then(({ startTouchKeys }) => {
+  showTouchKeys = startTouchKeys({
+    strip: document.querySelector("#touch-keys"), field: document.querySelector("#touch-typing"),
+    enabled: () => enhanced,
+    press: ({ key, code }) => document.body.dispatchEvent(new KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true })),
+  });
+});
 // A gamepad (#515), Enhanced: its buttons press the keys the page already takes (tools/gamepad.mjs).
 const padCodes = { ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", Enter: "Enter", Escape: "Escape", Home: "Home", End: "End" };
 void import("/gamepad.mjs").then(({ startGamepad }) => startGamepad({
@@ -2438,6 +2448,7 @@ function togglePresentation() {
   mapToggle.hidden = !enhanced;
   renderTravelMap();
   journalToggle.hidden = !enhanced;
+  showTouchKeys();
   document.querySelector("#bestiary").hidden = !enhanced;
   if (!enhanced && !automap.hidden) toggleAutomap();
   if (!enhanced) stopVoice(true, "switched to Classic");

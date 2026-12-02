@@ -369,6 +369,14 @@
   color: var(--control-paper);
   border-color: var(--control-gold);
 }
+[data-presentation="enhanced"] #touch-keys {
+  position: relative; background: var(--control-dark); border: 1px solid var(--control-gold); border-top: 0;
+  font: 700 clamp(14px, 4vw, 20px) / 1.2 "Game Web Font", ui-monospace, monospace; letter-spacing: .08em;
+}
+[data-presentation="enhanced"] #touch-keys button {
+  color: var(--control-green); background: transparent; border: 1px solid var(--control-gold); border-radius: 0; font: inherit; padding: .1em .2em;
+}
+[data-presentation="enhanced"] #touch-keys button:active { color: var(--control-paper); }
 [data-presentation="enhanced"] main > header nav button:focus-visible {
   outline: 1px solid var(--control-paper);
   outline-offset: 1px;
