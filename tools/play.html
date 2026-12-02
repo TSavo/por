@@ -257,6 +257,9 @@
     #touch-typing { position: absolute; width: 1px; height: 1px; opacity: 0; font-size: 16px; border: 0; padding: 0; }
     #play { touch-action: manipulation; }
     /* Typed-answer reminders (#528): under the prompt, in the text area. */
+    #continue-line { position: absolute; z-index: 6; top: 76%; left: 3.5%; right: 3.5%; margin: 0; }
+    #continue-line[hidden] { display: none; }
+    #continue-line u { text-decoration: none; color: var(--control-paper, #f2e4ca); }
     #typed-answers { position: absolute; z-index: 2; top: 82%; left: 3.5%; right: 3.5%; margin: 0; }
     #typed-answers:empty { display: none; }
     /* Temple Repair (#526): the party's needs and the command, under the temple's text. */
@@ -750,6 +753,8 @@
       <button class="enhanced-controls" id="record-command" type="button" aria-keyshortcuts="R" hidden>Record</button>
       <p class="enhanced-controls" id="temple-repair" hidden><span id="temple-repair-text"></span> <button id="repair-command" type="button" aria-keyshortcuts="R" title="Buy what the party needs from this temple, one service at a time through Heal"><span class="command-key">R</span>epair</button></p>
       <p class="enhanced-controls" id="typed-answers" aria-live="polite"></p>
+      <!-- Continue (#533): the most recent save, at the menu after the title. -->
+      <p class="enhanced-controls" id="continue-line" hidden><button id="continue-button" type="button" aria-keyshortcuts="O">c<u>O</u>ntinue:</button> <span class="continue-save"></span></p>
       <p class="enhanced-controls" id="shop-buyer" hidden><span class="command-label">Buyer:</span> <span id="shop-buyer-name"></span> <button id="buyer-command" type="button" aria-keyshortcuts="U" title="The next character in the party buys, as choosing them at the shop menu does">next b<span class="command-key">U</span>yer</button><br><span class="command-label">Show:</span> <span id="shop-filter-shown">All</span> <button id="filter-command" type="button" aria-keyshortcuts="F" title="Show one kind of item: Melee, Ranged, Armor, Ammo, Misc, or all"><span class="command-key">F</span>ilter</button> <button id="usable-command" type="button" aria-keyshortcuts="S" title="Show only what the buyer's classes can ready, or everything"><span class="command-key">S</span>how Usable</button></p>
       <button class="enhanced-controls" id="sort-command" type="button" aria-keyshortcuts="O" title="Readied first, then weapons, ammunition, shields, armor and the rest" hidden>s<span class="command-key">O</span>rt</button>
       <!-- Quick load (#513): asked in a native line when the game has gone on since the last save. -->

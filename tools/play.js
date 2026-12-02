@@ -1676,6 +1676,50 @@ try { typedAnswersSetting.checked = localStorage.getItem("por.typed-answers.v1")
 typedAnswersSetting.addEventListener("change", () => {
   try { localStorage.setItem("por.typed-answers.v1", typedAnswersSetting.checked ? "on" : "off"); } catch {}
 });
+// Continue (#533), Enhanced: at the menu after the title, O (or the line) loads the most recent save (a
+// slot, an autosave or the quick save) with the game's own Load (tools/continue-save.ts).
+// Idea: tomtombombadil's APK Gold Box Game Engine (Continue from Last Save on the game chooser).
+const continueLine = document.querySelector("#continue-line");
+let continuing = false;
+function renderContinueLine(view) {
+  const save = enhanced && !view.stopped && !view.journal && saveCatalogView ? view.continueSave : undefined;
+  continueLine.hidden = !save || continuing;
+  if (!save) return;
+  const where = { slot: `Slot ${save.letter}`, autosave: `Autosave of slot ${save.letter}`, quick: "Quick save" }[save.kind];
+  const place = save.place ? geographyModel.areas?.find((entry) => entry.id === save.place.area)?.label ?? areaNames[save.place.area] : "";
+  const text = [where, save.description ? `"${save.description}"` : "", saveCatalogView.partyText(save.party), place, saveCatalogView.savedWhen(save.savedAt)]
+    .filter(Boolean).join("  ·  ");
+  const words = continueLine.querySelector(".continue-save");
+  if (words.textContent !== text) words.textContent = text;
+}
+async function continueGame() {
+  const save = state.continueSave;
+  if (!save || continuing || !enhanced) return;
+  continuing = true;
+  continueLine.hidden = true;
+  try {
+    if (save.kind === "quick") {
+      await sendToGameInTurn(":quick-load");
+      const letter = state.quickLoadLetter;
+      if (!letter) return;
+      await sendToGameInTurn("l");
+      await sendToGameInTurn(letter.toLowerCase());
+      playSinceSave = false;
+      return;
+    }
+    await sendToGameInTurn("l");
+    if (save.kind === "autosave") await sendToGameInTurn(`:restore-copy ${save.letter} ${save.index}`);
+    await sendToGameInTurn(save.letter.toLowerCase());
+  } finally { continuing = false; }
+}
+document.querySelector("#continue-button").addEventListener("click", () => void continueGame());
+window.addEventListener("keydown", (event) => {
+  if (event.key.toLowerCase() !== "o" || event.ctrlKey || event.altKey || event.metaKey || continueLine.hidden) return;
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  void continueGame();
+}, true);
 function renderTypedAnswers(view) {
   const answers = enhanced && typedAnswersSetting.checked && !view.stopped && !view.journal ? view.typedAnswers : undefined;
   const text = answers?.length ? `You were told: ${answers.map(({ word, told }) => `${word} (${told})`).join("; ")}` : "";
@@ -4155,6 +4199,7 @@ async function showScreen(retryEnhanced = true) {
   renderRosterLibrary(view);
   renderShopBuyer(view);
   renderTypedAnswers(view);
+  renderContinueLine(view);
   renderUpdateNotice();
   renderTempleRepair(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
