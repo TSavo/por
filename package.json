@@ -49,6 +49,7 @@
     "verify:aim-order": "npx tsx tools/verify-aim-order.ts && node tools/verify-aim-order-live.mjs",
     "verify:key-card": "node tools/verify-key-card.mjs && node tools/web/check-key-card.mjs",
     "verify:gamepad": "node tools/web/check-gamepad.mjs",
+    "verify:touch-typing": "node tools/web/check-touch-typing.mjs",
     "verify:mouse-play": "node tools/web/check-mouse-play.mjs",
     "verify:quick-save": "node tools/verify-quick-save.mjs",
     "verify:combat-log": "node tools/verify-combat-log.mjs && node tools/web/check-combat-log.mjs",

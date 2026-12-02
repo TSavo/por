@@ -38,12 +38,22 @@ export function startTouchKeys({ strip, field, enabled, press }) {
   type.setAttribute("aria-label", "Type with the device keyboard");
   type.addEventListener("click", () => { field.value = ""; field.focus(); });
   strip.append(type);
-  field.addEventListener("input", () => {
-    for (const event of typedKeys(field.value)) press(event);
-    field.value = "";
+  // A phone keyboard (Gboard, SwiftKey) composes a word before it commits it, and its Backspace on an empty
+  // field comes as an input event, not a key. So composed text is sent once, when it is committed, and an
+  // empty field's delete is Backspace; the field is emptied after each send.
+  let composing = false;
+  const send = () => { for (const event of typedKeys(field.value)) press(event); field.value = ""; };
+  field.addEventListener("compositionstart", () => { composing = true; });
+  field.addEventListener("compositionend", () => { composing = false; send(); });
+  field.addEventListener("beforeinput", (event) => {
+    if (composing || event.isComposing) return;
+    if (event.inputType === "deleteContentBackward") { event.preventDefault(); press({ key: "Backspace", code: "Backspace" }); }
+    else if (event.inputType === "insertLineBreak" || event.inputType === "insertParagraph") { event.preventDefault(); press({ key: "Enter", code: "Enter" }); field.blur(); }
   });
+  field.addEventListener("input", (event) => { if (!composing && !event.isComposing) send(); });
   field.addEventListener("keydown", (event) => {
-    // Enter and Backspace come as keys, not as text.
+    // Enter and Backspace come as keys, not as text, from a keyboard that sends them (keyCode 229 is an IME's).
+    if (event.isComposing || event.keyCode === 229) return;
     if (event.key === "Enter" || event.key === "Backspace") { event.preventDefault(); press({ key: event.key, code: event.key }); }
     if (event.key === "Enter") field.blur();
   });
