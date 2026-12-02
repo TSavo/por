@@ -16,4 +16,8 @@ two gaps, fixed in tools/mouse-play.mjs: "Press <enter>/<return> to continue" ha
 click on "Press" sent p); now the line is one word, Enter, and a click anywhere on the game sends Enter
 there. And "View:Items Trade Drop Exit" read "View:Items" as one word (key v); a word now ends at a colon.
 Screenshots docs/screenshots/mouse-play/mouse-fight-*.png.
-Next: character creation and a shop by mouse alone; packaged Electron.
+2026-12-02, a shop by mouse alone: tools/web/check-mouse-shop.mjs (npm verify:mouse-shop, in verify:mouse-play;
+helpers in tools/web/mouse-clicks.mjs): from slot A at New Phlan's silver shop door, Load, A, turns and a
+step, Yes to the greeting, Pool, Buy, a click on the Silver Dagger's row (End x5), Buy, Exit, View, Items
+(the dagger is there), Exit and No back out: 20 keys, all from clicks. Screenshots mouse-shop-*.png.
+Next: character creation by mouse alone; packaged Electron.
