@@ -35,11 +35,32 @@ export function phraseTable({ text = {}, menu = {} }) {
 }
 
 /**
+ * The original's stack names (#535): a count of two or more puts the plural "s" at the very end of the
+ * name, after a bonus or an "of" ("5 Dart +1s", "2 Potion of Healings"). Enhanced draws "5 Darts +1"
+ * and "2 Potions of Healing" over the same cells; the item and its count are the game's.
+ */
+export function stackNameRuns(row) {
+  const runs = [];
+  const patterns = [
+    [/\b([2-9]|[1-9]\d+) ([A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) ([+-]\d+)s\b/g, (count, name, bonus) => `${count} ${name}s ${bonus}`],
+    [/\b([2-9]|[1-9]\d+) ([A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) of ([A-Z][A-Za-z' -]*?[A-Za-z])s\b/g, (count, name, what) => `${count} ${name}s of ${what}`],
+  ];
+  for (const [pattern, fixed] of patterns) {
+    for (const match of row.matchAll(pattern)) {
+      if (runs.some((run) => match.index < run.end && match.index + match[0].length > run.start)) continue;
+      runs.push({ start: match.index, end: match.index + match[0].length, english: match[0], text: fixed(...match.slice(1)) });
+    }
+  }
+  return runs;
+}
+
+/**
  * The game's text cells ([cell, character, colour]) as drawn in a language: the cells left as they are and
  * the translated runs, each with its row, first cell, width in cells, colour, and the key letter's colour
- * when the run is a menu word whose first letter the game marks as its key.
+ * when the run is a menu word whose first letter the game marks as its key. With `stackNames`, the
+ * original's stack names are drawn right first (stackNameRuns).
  */
-export function translateScreen(cells, phrases) {
+export function translateScreen(cells, phrases = phraseTable({}), { stackNames = false } = {}) {
   const rows = Array.from({ length: 25 }, () => Array(40).fill(" "));
   const colours = new Map();
   for (const [cell, character, colour] of cells) {
@@ -51,8 +72,11 @@ export function translateScreen(cells, phrases) {
   const runs = [];
   rows.forEach((chars, row) => {
     const marked = (at) => colours.get(row * 40 + at) !== colours.get(row * 40 + at + 1);
-    const accept = (at, english) => !phrases.menu.has(english) || marked(at);
-    for (const run of translateRow(chars.join(""), phrases, accept)) {
+    const line = chars.join("");
+    const fixes = stackNames ? stackNameRuns(line) : [];
+    const accept = (at, english) => (!phrases.menu.has(english) || marked(at)) &&
+      !fixes.some((fix) => at < fix.end && at + english.length > fix.start);
+    for (const run of [...fixes, ...translateRow(line, phrases, accept)]) {
       const first = row * 40 + run.start;
       const second = colours.get(first + 1) ?? colours.get(first);
       const keyed = phrases.menu.has(run.english) && marked(run.start);

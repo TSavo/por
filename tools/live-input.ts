@@ -1824,8 +1824,12 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       }
       if (fix) { fixOffered = false; fixRestMenu = false; }
       const enableCodeWheel = command === ":enable-code-wheel";
+      // The original's slip (#535): Escape at an appraised gem's or jewel's "Sell Keep" sells it. Enhanced
+      // keeps it instead, the choice that loses nothing; Sell is still S. Idea: Talonius's Brazen Crows.
+      const keepAppraised = inputKey === "escape" && toldPresentation === "enhanced" && env.POR_SLIP_FIXES !== "off" &&
+        /SELLKEEP$/.test(menuText(visibleGameText()));
       const gameCommand = weaponResult === "aim" ? "a" : enableCodeWheel ? "backspace" : developerVictory ? "alt-q" : fix ? "m"
-        : inputKey;
+        : keepAppraised ? "k" : inputKey;
       const key = getKey(gameCommand);
       if (key === undefined) {
         print("Enter a letter, digit, arrow name, home, pageup, end, pagedown, enter, space, escape, tab, or backspace.");

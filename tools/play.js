@@ -1525,8 +1525,9 @@ async function chooseLanguage() {
 try { languageSetting.value = localStorage.getItem("por.language.v1") ?? "en"; } catch {}
 if (!languageSetting.value) languageSetting.value = "en";
 languageSetting.addEventListener("change", () => void chooseLanguage());
+// The original's stack names ("5 Dart +1s", #535) are drawn right in Enhanced, in English too.
 function translatedText(cells) {
-  return translation && enhanced ? translator.translateScreen(cells, translation) : { kept: cells, runs: [] };
+  return enhanced && translator ? translator.translateScreen(cells, translation, { stackNames: true }) : { kept: cells, runs: [] };
 }
 function translatedRun({ row, cell, width, text, colour, key, keyColour }) {
   const run = document.createElement("span");
