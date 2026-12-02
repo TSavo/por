@@ -37,8 +37,15 @@ function name(cpu: Cpu, who: Character): string {
   return Array.from({ length: Math.min(15, cpu.read8(who.segment, who.offset)) }, (_, i) => String.fromCharCode(cpu.read8(who.segment, (who.offset + 1 + i) & 0xffff))).join("").trim();
 }
 
-/** The members' single weapons, as a fight starts. */
+/**
+ * The members' single weapons, noted before a fight. Never throws: where the list is not the party's
+ * alone (a fight's list, with its monsters), nothing is noted and the feature stays out of the way.
+ */
 export function noteWeapons(cpu: Cpu): NotedWeapon[] {
+  try { return notedNow(cpu); } catch { return []; }
+}
+
+function notedNow(cpu: Cpu): NotedWeapon[] {
   return partyMembers(cpu).flatMap((who, member) => inventoryItems(cpu, who).map((item) => bytesOf(cpu, item))
     .filter((bytes) => bytes[quantity]! <= 1 && isWeapon(cpu, bytes)).map((bytes) => ({ member, bytes })));
 }
@@ -58,6 +65,10 @@ export function treasureItems(cpu: Cpu): Character[] {
  * member with no weapon ready. Undefined when there is nothing to do.
  */
 export function thrownReturns(cpu: Cpu, noted: NotedWeapon[]): ThrownReturns | undefined {
+  try { return returnsNow(cpu, noted); } catch { return undefined; }
+}
+
+function returnsNow(cpu: Cpu, noted: NotedWeapon[]): ThrownReturns | undefined {
   const party = partyMembers(cpu);
   const loot = treasureItems(cpu).map((item) => bytesOf(cpu, item));
   const carried = party.map((who) => inventoryItems(cpu, who));
