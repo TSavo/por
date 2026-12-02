@@ -6,4 +6,6 @@ combatLocations; status 2 and 8 not shown, 4-7 fallen; team 0 the party; data.ac
 in a fight, Enhanced (POR_BATTLEFIELD=off stops it). tools/battlefield-panel.mjs draws it; F6 toggles,
 Settings "Whole battlefield" remembers (localStorage por.battlefield.v1).
 Check: tools/web/check-battlefield.mjs (the turn's combatant is at the Move preview's square).
-Next: invisible monsters are not yet filtered by an effect test; PoR's fights rarely have them.
+Invisible monsters (2026-12-02): the game's own icon routine (slice 31 071a) draws a combatant only when
+its size is not 0 and has no invisibility test, so the overview now leaves out size 0 and nothing else
+(it used to draw size 0 as 1). Check: tools/verify-battlefield-drawn.ts.

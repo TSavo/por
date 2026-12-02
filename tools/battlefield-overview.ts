@@ -47,7 +47,11 @@ export function battlefieldOverview(cpu: Cpu): BattlefieldView | undefined {
     const location = data.combatLocations + row * 4;
     const x = cpu.read8(segment.data, location), y = cpu.read8(segment.data, location + 1);
     if (x >= arenaWidth || y >= arenaHeight) continue;
-    combatants.push([x, y, Math.max(1, cpu.read8(segment.data, location + 3)), cpu.read8(seg, (offset + team) & 0xffff) === 0 ? 1 : 0,
+    // The game draws a combatant only when its size is not 0 (slice 31 071a, the icon routine's test); it
+    // has no other test, so an invisible creature the game draws is drawn here too, and no more.
+    const size = cpu.read8(segment.data, location + 3);
+    if (!size) continue;
+    combatants.push([x, y, size, cpu.read8(seg, (offset + team) & 0xffff) === 0 ? 1 : 0,
       downStatuses.has(condition) ? 1 : 0, offset === actor.offset && seg === actor.segment ? 1 : 0]);
   }
   return { map, width: arenaWidth, height: arenaHeight, combatants,
