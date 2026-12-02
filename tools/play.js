@@ -1720,6 +1720,39 @@ window.addEventListener("keydown", (event) => {
   event.stopImmediatePropagation();
   void continueGame();
 }, true);
+// Return thrown weapons (#534), Enhanced: at the treasure after a won fight, each single weapon a member
+// threw is taken back with the game's own Take and readied with its Ready (tools/thrown-return.mjs).
+const returnThrownSetting = document.querySelector("#return-thrown-setting");
+try { returnThrownSetting.checked = localStorage.getItem("por.return-thrown.v1") !== "off"; } catch {}
+returnThrownSetting.addEventListener("change", () => {
+  try { localStorage.setItem("por.return-thrown.v1", returnThrownSetting.checked ? "on" : "off"); } catch {}
+  void sendToGameInTurn(":presentation");
+});
+// Once per treasure: a weapon the game would not take or ready is left as it is.
+let thrownReturn, returningThrown = false, thrownTried = false, thrownMessage = "";
+void import("/thrown-return.mjs").then((module) => { thrownReturn = module; });
+async function returnThrownWeapons() {
+  returningThrown = true;
+  thrownTried = true;
+  try {
+    const result = await thrownReturn.returnThrown({
+      press: (key) => sendToGameInTurn(key),
+      view: () => state.thrownReturns,
+      screen: () => gameMenuText(),
+    });
+    thrownMessage = thrownReturn.returnLine(result);
+  } finally {
+    returningThrown = false;
+    renderThrownLine(state);
+  }
+}
+function renderThrownLine(view) {
+  if (!enhanced || /Cast\s*View\s*Encamp/.test(gameMenuText(view))) { thrownMessage = ""; thrownTried = false; }
+  const line = document.querySelector("#thrown-line");
+  if (line.textContent !== thrownMessage) line.textContent = thrownMessage;
+  if (enhanced && view === state && view.thrownReturns && !returningThrown && !thrownTried && thrownReturn && view.ready &&
+      thrownReturn.treasureMenu.test(gameMenuText(view))) void returnThrownWeapons();
+}
 function renderTypedAnswers(view) {
   const answers = enhanced && typedAnswersSetting.checked && !view.stopped && !view.journal ? view.typedAnswers : undefined;
   const text = answers?.length ? `You were told: ${answers.map(({ word, told }) => `${word} (${told})`).join("; ")}` : "";
@@ -4200,6 +4233,7 @@ async function showScreen(retryEnhanced = true) {
   renderShopBuyer(view);
   renderTypedAnswers(view);
   renderContinueLine(view);
+  renderThrownLine(view);
   renderUpdateNotice();
   renderTempleRepair(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
@@ -4817,7 +4851,7 @@ async function send(key) {
     // is kept so the two approaches can be compared.
     const startWheel = false;
     const headers = { "X-POR-Frame": String(sequence), "X-POR-Page": pageId, "X-POR-Presentation": enhanced ? "enhanced" : "classic",
-      "X-POR-Autosave": autosaveControl.checked ? "on" : "off", "X-POR-Options-Off": [aimEnemiesSetting.checked ? "" : "aim-enemies", typedAnswersSetting.checked ? "typed-answers" : "", ...shopFilterWords()].filter(Boolean).join(",") };
+      "X-POR-Autosave": autosaveControl.checked ? "on" : "off", "X-POR-Options-Off": [aimEnemiesSetting.checked ? "" : "aim-enemies", typedAnswersSetting.checked ? "typed-answers" : "", returnThrownSetting.checked ? "" : "return-thrown", ...shopFilterWords()].filter(Boolean).join(",") };
     if (startWheel) headers["X-POR-Code-Wheel"] = "enhanced";
     const result = await gameFetch("/key", {
       method: "POST", headers, body: startWheel ? "backspace" : key,

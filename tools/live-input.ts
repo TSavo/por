@@ -1,4 +1,5 @@
 import { latestSave, type ContinueSave } from "./continue-save.js";
+import { noteWeapons, thrownReturns, type NotedWeapon, type ThrownReturns } from "./thrown-return.js";
 import type { RosterCharacter, SlotSummary } from "./save-slots.js";
 import { characterProgress, readyToTrain, type CharacterProgress } from "./character-progress.js";
 import { characterSaves } from "./character-saves.js";
@@ -397,6 +398,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     ? rosterLibrary?.() : undefined;
   let rosterShown: RosterCharacter[] | undefined;
   let continueOffer: ContinueSave | undefined;
+  let notedWeapons: NotedWeapon[] = [];
+  let foughtSinceNote = false;
+  let thrownBack: ThrownReturns | undefined;
   let restoreSave: ((letter: string) => boolean) | undefined;
   let describeSave: ((letter: string, text: string) => boolean) | undefined;
   /** Copies of a slot's saves (#402): `:copy-save X`, `:restore-copy X N`, `:forget-copy X N`. */
@@ -1276,6 +1280,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         itemSort: !leads && sortOffered || undefined,
         saveCatalog: !leads && slotCatalog || undefined,
         continueSave: !leads && continueOffer || undefined,
+        thrownReturns: !leads && thrownBack || undefined,
         rosterLibrary: !leads && rosterShown || undefined,
         paladinMessage: powersMessage,
         weaponControls: weaponState,
@@ -1549,6 +1554,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       if (awaitsKey) {
         const fighting = cpu.read8(unit.data, data.gameState) === 5;
         if (fighting && !wasFighting && autosaveOn && toldPresentation === "enhanced") autosaveFight?.();
+        // Return thrown weapons (#534): a fight since the weapons were last noted.
+        if (fighting) foughtSinceNote = true;
         wasFighting = fighting;
       }
       sortOffered = awaitsKey && toldPresentation === "enhanced" && menu.startsWith("VIEW:") &&
@@ -1571,6 +1578,15 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         cpu.read8(unit.data, data.gameState) !== 5 ? partyReadyToTrain(cpu) : undefined;
       sheetRecord = awaitsKey && menu.startsWith("VIEW:") ? viewedRecord(cpu) : undefined;
       slotCatalog = awaitsKey && /^(?:LOAD|SAVE) ?WHICH ?GAME/.test(menu) ? saveCatalog?.() : undefined;
+      // Return thrown weapons (#534): at the treasure after a fight, Enhanced, unless turned off.
+      // The members' single weapons are noted at each prompt outside a fight until a fight comes (the
+      // fight's own list holds the monsters too); the exploring prompt starts over.
+      if (awaitsKey && cpu.read8(unit.data, data.gameState) !== 5) {
+        if (/^(AREA)?CASTVIEWENCAMPSEARCHLOOK$/.test(menu)) foughtSinceNote = false;
+        if (!foughtSinceNote) notedWeapons = toldPresentation === "enhanced" ? noteWeapons(cpu) : [];
+      }
+      thrownBack = awaitsKey && foughtSinceNote && notedWeapons.length > 0 && toldPresentation === "enhanced" && !optionsOff.has("return-thrown") &&
+        /^VIEWTAKEPOOL(SHARE)?EXIT$/.test(menu) ? thrownReturns(cpu, notedWeapons) : undefined;
       // Continue (#533): at the menu that offers Load Saved Game, the most recent save, Enhanced only.
       continueOffer = awaitsKey && toldPresentation === "enhanced" && /^CHOOSE ?A ?FUNCTION/.test(menu) &&
         visibleGameText().map((glyph) => String.fromCharCode(glyph[1])).join("").toUpperCase().includes("LOADSAVEDGAME")
