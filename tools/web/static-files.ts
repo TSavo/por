@@ -24,6 +24,8 @@ export function pageFiles(): Map<string, string> {
     ["/battlefield-panel.mjs", fromPortRoot("tools", "battlefield-panel.mjs")],
     ["/alt-items.mjs", fromPortRoot("tools", "alt-items.mjs")],
     ["/touch-keys.mjs", fromPortRoot("tools", "touch-keys.mjs")],
+    ["/translate-text.mjs", fromPortRoot("tools", "translate-text.mjs")],
+    ["/translation-es.mjs", fromPortRoot("tools", "translations", "es.mjs")],
     ["/temple-repair.mjs", fromPortRoot("tools", "temple-repair.mjs")],
     ["/ready-mark.mjs", fromPortRoot("tools", "ready-mark.mjs")],
     ["/creation-panel.mjs", fromPortRoot("tools", "creation-panel.mjs")],
