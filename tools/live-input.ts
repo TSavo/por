@@ -14,6 +14,7 @@ import { setQuickBandage } from "./quick-bandage.js";
 import { setAiRouting } from "./ai-routing.js";
 import { setAimOrder } from "./aim-order.js";
 import { setSpellCounts } from "./spell-counts.js";
+import { templeCare, type TempleCare } from "./temple-care.js";
 import { setShopFilter, shopFilterFrom, shopFilterState, type ShopFilterState } from "./shop-filter.js";
 import { characterStatistics, type CharacterRecord } from "./character-stats.js";
 import { selectedEquipmentInformation, shopBuyState, type EquipmentInformation } from "./equipment-info.js";
@@ -357,6 +358,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let movePreview: MovePreviewView | undefined;
   let spellInformation: SpellInformationView | undefined;
   let equipmentInformation: EquipmentInformation | undefined;
+  let templeCareView: TempleCare | undefined;
   let shopBuy: { buyer: string; index: number; filter?: ShopFilterState } | undefined;
   /** The fight's reports by round (#512): Enhanced, while a fight is on. */
   const combatLog = new CombatLog();
@@ -1189,6 +1191,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         spellInformation,
         equipmentInformation,
         shopBuy,
+        templeCare: templeCareView,
         combatLog: combatLogView,
         battlefield: battlefieldView,
         quickSaveOffered: quickSaveOffered || undefined,
@@ -1584,6 +1587,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     equipmentInformation = spellInformation ? undefined : selectedEquipmentInformation(cpu, menuText(visibleGameText()));
     // The buyer at a shop's Buy list, for the Enhanced buyer command (#407).
     shopBuy = awaitsKey && toldPresentation === "enhanced" && /^ITEMS:BUY/.test(menuText(visibleGameText())) ? shopBuyState(cpu) : undefined;
+    // What the party needs from a temple, for the Enhanced Repair command (#526).
+    templeCareView = awaitsKey && toldPresentation === "enhanced" && env.POR_TEMPLE_REPAIR !== "off" && /^HEALVIEW(TAKE)?POOL(SHARE)?APPRAISEEXIT$/.test(menuText(visibleGameText())) ? templeCare(cpu) : undefined;
     if (shopBuy) { const filter = shopFilterState(); if (filter) shopBuy = { ...shopBuy, filter }; }
     // Quick save (#513): where the game's own Encamp > Save is, at the exploring prompt outside a fight.
     {

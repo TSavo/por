@@ -237,6 +237,9 @@
     /* The buyer at a shop's Buy list (#407), with the command that hands the purchase to the next character. */
     #shop-buyer { position: absolute; z-index: 2; top: 10%; right: 3.5%; margin: 0; }
     #shop-buyer[hidden] { display: none; }
+    /* Temple Repair (#526): the party's needs and the command, under the temple's text. */
+    #temple-repair { position: absolute; z-index: 2; top: 66%; left: 3.5%; right: 3.5%; margin: 0; white-space: pre-line; }
+    #temple-repair[hidden] { display: none; }
     #save-catalog h2 { margin: 0 0 .4em; font: inherit; font-size: 1.3em; color: #fff0cf; }
     #save-slots { list-style: none; margin: 0; padding: 0; display: grid; gap: .15em; }
     #save-slots button { width: 100%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -711,6 +714,7 @@
       </section>
       <!-- Saved games beside the game's Save and Load prompts (#402); the game still takes the letter. -->
       <button class="enhanced-controls" id="record-command" type="button" aria-keyshortcuts="R" hidden>Record</button>
+      <p class="enhanced-controls" id="temple-repair" hidden><span id="temple-repair-text"></span> <button id="repair-command" type="button" aria-keyshortcuts="R" title="Buy what the party needs from this temple, one service at a time through Heal"><span class="command-key">R</span>epair</button></p>
       <p class="enhanced-controls" id="shop-buyer" hidden><span class="command-label">Buyer:</span> <span id="shop-buyer-name"></span> <button id="buyer-command" type="button" aria-keyshortcuts="U" title="The next character in the party buys, as choosing them at the shop menu does">next b<span class="command-key">U</span>yer</button><br><span class="command-label">Show:</span> <span id="shop-filter-shown">All</span> <button id="filter-command" type="button" aria-keyshortcuts="F" title="Show one kind of item: Melee, Ranged, Armor, Ammo, Misc, or all"><span class="command-key">F</span>ilter</button> <button id="usable-command" type="button" aria-keyshortcuts="S" title="Show only what the buyer's classes can ready, or everything"><span class="command-key">S</span>how Usable</button></p>
       <button class="enhanced-controls" id="sort-command" type="button" aria-keyshortcuts="O" title="Readied first, then weapons, ammunition, shields, armor and the rest" hidden>s<span class="command-key">O</span>rt</button>
       <!-- Quick load (#513): asked in a native line when the game has gone on since the last save. -->
