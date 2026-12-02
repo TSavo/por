@@ -4,6 +4,9 @@ const gameFetch = window.porGameHost?.fetch ?? ((...request) => fetch(...request
 // Members ready to train (#522): tools/ready-mark.mjs picks their names' cells on the party list.
 let readyMark;
 void import("/ready-mark.mjs").then((module) => { readyMark = module; });
+// Races at creation (#524): tools/creation-panel.mjs words the frame's creationInfo.
+let creationPanel;
+void import("/creation-panel.mjs").then((module) => { creationPanel = module; });
 const screen = document.querySelector("#screen");
 const bootWheel = document.querySelector("#boot-wheel");
 let wheelStartup = false;
@@ -1189,6 +1192,16 @@ const saveNames = ["Paralyze", "Petrify", "Wand", "Breath", "Spell"];
 /** Attacks a round from the record's half attacks: 2 is "1", 3 is "3/2". */
 function attacksText(halves = 2) {
   return halves % 2 ? `${halves}/2` : `${halves / 2}`;
+}
+
+/** Races at creation (#524), Enhanced: the race's ability ranges and level limits under Pick Race or Pick Class. */
+function renderCreationInfo(view) {
+  const info = enhanced && !view.journal && !view.stopped ? view.creationInfo : undefined;
+  const race = info && creationPanel ? creationPanel.creationRace(info, view.text) : undefined;
+  const lines = race ? creationPanel.creationLines(race) : [];
+  const element = document.querySelector("#creation-info");
+  element.hidden = !lines.length;
+  if (element.textContent !== lines.join("\n")) element.textContent = lines.join("\n");
 }
 
 /** Game minutes as the sheet shows them: "6 min", "2 h 10 min", "3 days". */
@@ -3821,6 +3834,7 @@ async function showScreen(retryEnhanced = true) {
   renderSpellInformation(view);
   renderPaladinPowers(view);
   renderCharacterProgress(view);
+  renderCreationInfo(view);
   renderCharacterRecord(view);
   renderCombatLogPanel();
   renderBattlefield(view);

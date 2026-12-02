@@ -127,6 +127,7 @@ function installClassReads(cpu: Cpu, classes: AddedClass[]): void {
   onRead(count!, address => {
     pickers.delete(cpu);
     const race = (address - cpu.linear(unit.data, data.raceClasses)) / 12;
+    pickClassRaces.set(cpu, race);
     const added = classes.filter(kind => kind.races.includes(race)).map(kind => kind.id);
     if (!added.length) return;
     if (race === halfElf && added.includes(ranger.id)) added.push(clericRanger);
@@ -226,6 +227,9 @@ function extraAttacks(classes: AddedClass[]): void {
 
 /** The live class list can change under F10; other menus need no runner input. */
 export const classPickerOpen = (cpu: Cpu): boolean => pickers.get(cpu)?.open ?? false;
+/** The race whose classes Pick Class last listed (#524). */
+const pickClassRaces = new WeakMap<Cpu, number>();
+export const pickClassRace = (cpu: Cpu): number | undefined => pickClassRaces.get(cpu);
 
 export function offerEnhancedClasses(cpu: Cpu, offer: boolean): boolean {
   enhancedCreation.set(cpu, offer);
