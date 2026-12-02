@@ -185,6 +185,10 @@
     #menu-choices button { position: absolute; height: 4%; pointer-events: auto;
       border: 0; border-radius: 0; padding: 0; background: transparent; cursor: pointer; }
     #menu-choices button:hover { outline: 1px solid #a28658; }
+    /* Translated game text (#530): one run over the English text's cells, narrowed to fit. */
+    #game-text span.translated-run { display: flex; align-items: center; justify-content: flex-start; overflow: visible; letter-spacing: .04em; white-space: nowrap; }
+    #game-text span.translated-run > span { position: static; width: auto; height: auto; display: inline-block; transform-origin: left center; overflow: visible; font: inherit; }
+    #game-text span.translated-run b { font: inherit; }
     #game-text span { position: absolute; width: 2.5%; height: 4%; display: grid; place-items: center;
       overflow: hidden;
       font: 700 2.55cqw / 1 "Game Web Font", ui-monospace, monospace; }
@@ -619,6 +623,7 @@
             <p><label for="battlefield-setting">Whole battlefield:</label> <input id="battlefield-setting" type="checkbox"></p>
             <p><label for="aim-enemies-setting">Aim at enemies first:</label> <input id="aim-enemies-setting" type="checkbox" checked></p>
             <p><label for="typed-answers-setting">Remind me of typed answers:</label> <input id="typed-answers-setting" type="checkbox"></p>
+            <p><label for="language-setting">Language:</label> <select id="language-setting"><option value="en">English</option><option value="es">Español</option></select></p>
           </fieldset>
           <fieldset id="save-import" hidden>
             <legend>Saved games</legend>

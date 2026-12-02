@@ -1507,6 +1507,54 @@ const battlefieldPanel = document.querySelector("#battlefield-overview");
 // Aim at enemies first (#518): on unless the Settings row is cleared; the runner is told with each key.
 // Typed-answer reminders (#528), off until chosen: the runner names, under a typed prompt, the words it
 // checks there that the party was told. Idea: wicanr2's Pool-of-Radiance-cht (password hints).
+// Translated game text (#530), Enhanced: Settings' Language row draws the game's text in another language
+// where tools/translations/<language>.mjs knows it (tools/translate-text.mjs); English stays the default.
+const languageSetting = document.querySelector("#language-setting");
+let translation, translator;
+void import("/translate-text.mjs").then((module) => { translator = module; void chooseLanguage(); });
+async function chooseLanguage() {
+  const language = languageSetting.value;
+  try { localStorage.setItem("por.language.v1", language); } catch {}
+  translation = language === "en" || !translator ? undefined
+    : translator.phraseTable((await import(`/translation-${language}.mjs`)).default);
+  if (enhanced) void showScreen(false);
+}
+try { languageSetting.value = localStorage.getItem("por.language.v1") ?? "en"; } catch {}
+if (!languageSetting.value) languageSetting.value = "en";
+languageSetting.addEventListener("change", () => void chooseLanguage());
+function translatedText(cells) {
+  return translation && enhanced ? translator.translateScreen(cells, translation) : { kept: cells, runs: [] };
+}
+function translatedRun({ row, cell, width, text, colour, key, keyColour }) {
+  const run = document.createElement("span");
+  run.className = "translated-run";
+  run.style.left = `${(cell % 40) * 2.5}%`;
+  run.style.top = `${row * 4}%`;
+  run.style.width = `${width * 2.5}%`;
+  run.style.color = `rgb(${state.textColors[colour].join(",")})`;
+  const inner = document.createElement("span");
+  const parts = key ? translator.keyedWord(text, key) : [text];
+  inner.append(...parts.map((part, index) => {
+    if (index !== 1) return document.createTextNode(part);
+    const letter = document.createElement("b");
+    letter.textContent = part;
+    letter.style.color = `rgb(${state.textColors[keyColour].join(",")})`;
+    return letter;
+  }));
+  run.append(inner);
+  return run;
+}
+// A longer translation is narrowed to the English text's cells.
+function fitTranslatedRuns() {
+  requestAnimationFrame(() => {
+    for (const run of gameText.querySelectorAll(".translated-run")) {
+      const inner = run.firstElementChild;
+      inner.style.transform = "";
+      const scale = run.clientWidth / Math.max(1, inner.scrollWidth);
+      if (scale < 1) inner.style.transform = `scaleX(${scale})`;
+    }
+  });
+}
 const typedAnswersSetting = document.querySelector("#typed-answers-setting");
 try { typedAnswersSetting.checked = localStorage.getItem("por.typed-answers.v1") === "on"; } catch {}
 typedAnswersSetting.addEventListener("change", () => {
@@ -3956,14 +4004,16 @@ async function showScreen(retryEnhanced = true) {
   if (!gameText.hidden) {
     // Members ready to train (#522): their names on the party list in the game's light magenta.
     const ready = readyMark && view.readyToTrain ? readyMark.readyCells(view.text, view.readyToTrain) : undefined;
-    gameText.replaceChildren(...(view.text ?? []).map(([cell, character, color]) => {
+    const shown = translatedText(view.text ?? []);
+    gameText.replaceChildren(...shown.kept.map(([cell, character, color]) => {
       const glyph = document.createElement("span");
       glyph.textContent = String.fromCharCode(character);
       glyph.style.left = `${(cell % 40) * 2.5}%`;
       glyph.style.top = `${Math.floor(cell / 40) * 4}%`;
       glyph.style.color = `rgb(${state.textColors[ready?.has(cell) ? readyMark.readyColour : color].join(",")})`;
       return glyph;
-    }), ...gameRunes(view));
+    }), ...shown.runs.map(translatedRun), ...gameRunes(view));
+    if (shown.runs.length) fitTranslatedRuns();
   }
   renderMaxCharacter(view);
   renderFixParty(view);
