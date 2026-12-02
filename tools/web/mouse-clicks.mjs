@@ -19,7 +19,7 @@ export function mouseClicks(chrome, output) {
     await chrome.command("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
     await chrome.command("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
     await chrome.command("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
-    await chrome.until("the game's answer", `state.sequence > ${sequence} && state.ready && !mouseSending`, seconds).catch(() => {});
+    await chrome.until("the game's answer", `state.sequence > ${sequence} && state.ready && !mouseSending && !choosingMenuRow`, seconds).catch(() => {});
     await delay(200);
     const taken = keys().slice(before);
     assert.deepEqual(taken, want, `the click at ${column},${row} sends ${want}`);

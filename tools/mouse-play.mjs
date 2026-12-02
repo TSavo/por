@@ -41,9 +41,15 @@ export function menuWords(text) {
     let end = at + 1;
     // A prompt can run into its first choice ("View:Items Trade Drop Exit"): the word ends at the colon.
     while (end < columns && chars[end] !== " " && chars[end - 1] !== ":") end++;
-    // The game draws a word's key letter in the highlight colour where it marks one.
-    const marked = colours.slice(at, end).findIndex((colour) => colour === highlight);
-    const allMarked = colours.slice(at, end).every((colour) => colour === highlight);
+    // The game draws a word's key letter in a colour of its own: the highlight colour in most menus, or,
+    // where the rest of the word is in the highlight colour ("Body", "Keep" at the portrait), the plain one.
+    const shades = colours.slice(at, end);
+    // One letter in a colour of its own, the other three or more alike: that letter.
+    const odd = shades.length < 3 ? -1 : shades.findIndex((colour, index) =>
+      shades.filter((other, at2) => at2 !== index && other !== colour).length === shades.length - 1 &&
+      new Set(shades.filter((_, at2) => at2 !== index)).size === 1);
+    const marked = odd >= 0 ? odd : shades.findIndex((colour) => colour === highlight);
+    const allMarked = shades.every((colour) => colour === highlight);
     words.push({ word: chars.slice(at, end).join(""), start: at, end, mark: marked >= 0 && !allMarked ? chars[at + marked] : undefined });
     at = end;
   }

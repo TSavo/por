@@ -20,4 +20,11 @@ Screenshots docs/screenshots/mouse-play/mouse-fight-*.png.
 helpers in tools/web/mouse-clicks.mjs): from slot A at New Phlan's silver shop door, Load, A, turns and a
 step, Yes to the greeting, Pool, Buy, a click on the Silver Dagger's row (End x5), Buy, Exit, View, Items
 (the dagger is there), Exit and No back out: 20 keys, all from clicks. Screenshots mouse-shop-*.png.
-Next: character creation by mouse alone; packaged Electron.
+2026-12-02, character creation by mouse: tools/web/check-mouse-create.mjs (npm verify:mouse-create, in
+verify:mouse-play): Create New Character, then one click each on Elf, Female, Fighter/Magic-User and
+Chaotic Good (creation's own choice rows send Home/End to the row and Enter), Yes, the name typed, Keep,
+Exit, Yes: 20 keys from clicks. It found that the portrait's "Head Body Keep" draws a choice in the
+highlight colour with its key letter plain, so a click on Keep sent e; menuWords now takes a letter in a
+colour of its own (the rest of a 3+ letter word alike) as the key. The click helper also waits for
+choosingMenuRow.
+Next: packaged Electron.
