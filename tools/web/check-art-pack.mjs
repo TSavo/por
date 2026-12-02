@@ -60,7 +60,7 @@ const viewScreen = async () => {
   const seen = await chrome.evaluate(`(() => { const own = document.querySelector('#tile-art .pack-portrait');
     return { own: own ? own.naturalWidth : 0, parts: document.querySelectorAll('#tile-art .character-sheet-part').length }; })()`);
   const text = await page.text();
-  const name = await chrome.evaluate("state.text.filter(([cell]) => cell < 40).sort(([a], [b]) => a - b).map(([, c]) => String.fromCharCode(c)).join('').trim()");
+  const name = await chrome.evaluate("(() => { const cells = state.text.filter(([cell, c]) => cell < 960 && c > 32); const row = Math.min(...cells.map(([cell]) => Math.floor(cell / 40))); const line = Array(40).fill(' '); for (const [cell, c] of cells) if (Math.floor(cell / 40) === row) line[cell % 40] = String.fromCharCode(c); return line.join('').trim(); })()");
   if (process.env.DEBUG_PACK) console.log(await chrome.evaluate("JSON.stringify({ sheet: state.characterSheet, portrait: state.portrait, art: typeof state.art === 'string' ? state.art.slice(0, 80) : state.art, imgs: [...document.querySelectorAll('#tile-art img, img')].map((i) => i.className + ' ' + (i.getAttribute('src') ?? '').slice(0, 80)) })"));
   await page.press("escape", /Cast View Encamp Search Look/);
   return { ...seen, text, name };
@@ -83,9 +83,12 @@ try {
   writeFileSync(join(packFolder, "scene~publisher.png"), png(10, 300, [0, 0, 0]));
   writeFileSync(join(packFolder, "notes.txt"), "not a picture");
   await chrome.until("art pack ready", "!document.querySelector('#art-pack-load').disabled && /No pack/.test(document.querySelector('#art-pack-status').textContent)", 30);
+  // Chrome's test hook sets files, not a folder: the same files without the folder picker.
+  await chrome.evaluate("document.querySelector('#art-pack-folder').removeAttribute('webkitdirectory')");
   const { root } = await chrome.command("DOM.getDocument", {});
   const { nodeId } = await chrome.command("DOM.querySelector", { nodeId: root.nodeId, selector: "#art-pack-folder" });
   await chrome.command("DOM.setFileInputFiles", { nodeId, files: ["scene~title-edition.png", `character~${name}.png`, "scene~publisher.png", "notes.txt"].map((file) => join(packFolder, file)) });
+  if (process.env.DEBUG_PACK) console.log("files:", await chrome.evaluate("document.querySelector('#art-pack-folder').files.length"));
   const status = await chrome.until("pack loaded", "(() => { const t = document.querySelector('#art-pack-status').textContent; return /pictures loaded|Nothing loaded|could not/.test(t) && t; })()", 30).catch(async (error) => { console.log("status:", await chrome.evaluate("document.querySelector('#art-pack-status').textContent"), chrome.consoleLines.slice(-8)); throw error; });
   assert.match(status, /^2 pictures loaded/, status);
   assert.match(status, /scene:publisher: 10x300/, status);

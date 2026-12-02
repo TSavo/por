@@ -1595,8 +1595,12 @@ void import("/art-pack.mjs").then(async (pack) => {
 /** The pack's portrait for the character on the View screen, when there is one. */
 function packCharacterPortrait(view) {
   if (!artPack.enabled || !view.characterSheet) return undefined;
-  const name = (view.text ?? []).filter(([cell]) => cell < 40).sort(([a], [b]) => a - b)
-    .map(([, character]) => String.fromCharCode(character)).join("").trim();
+  // The name is the sheet's first line of text.
+  const cells = (view.text ?? []).filter(([cell, character]) => cell < 960 && character > 32);
+  const row = Math.min(...cells.map(([cell]) => Math.floor(cell / 40)));
+  const line = Array(40).fill(" ");
+  for (const [cell, character] of cells) if (Math.floor(cell / 40) === row) line[cell % 40] = String.fromCharCode(character);
+  const name = line.join("").trim();
   const key = `character:${name}`;
   return artPack.keys.includes(key) ? key : undefined;
 }
