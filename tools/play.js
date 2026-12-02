@@ -1555,6 +1555,51 @@ function fitTranslatedRuns() {
     }
   });
 }
+// Art packs (#531), Enhanced: Settings' Art pack loads a folder of PNG pictures by art key, kept in the
+// browser and served in place of the shipped art (tools/art-pack.mjs); a restart shows it everywhere.
+let artPack = { keys: [], enabled: false };
+const artPackSetting = document.querySelector("#art-pack-setting");
+const artPackStatus = document.querySelector("#art-pack-status");
+const artPackFolder = document.querySelector("#art-pack-folder");
+void import("/art-pack.mjs").then(async (pack) => {
+  const showPack = async (message) => {
+    artPack = await pack.packState().catch(() => ({ keys: [], enabled: false }));
+    artPackSetting.disabled = !artPack.keys.length;
+    artPackSetting.checked = artPack.enabled && artPack.keys.length > 0;
+    if (message !== undefined) artPackStatus.textContent = message;
+    else artPackStatus.textContent = artPack.keys.length ? `${artPack.keys.length} pictures${artPack.enabled ? ", in use" : ", not in use"}.` : "No pack loaded.";
+  };
+  if (!(await pack.startArtPack())) { artPackStatus.textContent = "Art packs need a browser with service workers."; return; }
+  await showPack();
+  document.querySelector("#art-pack-load").addEventListener("click", () => artPackFolder.click());
+  artPackFolder.addEventListener("change", async () => {
+    const files = [...artPackFolder.files];
+    artPackFolder.value = "";
+    if (!files.length) return;
+    artPackStatus.textContent = "Reading the pack...";
+    try {
+      const { count, problems } = await pack.loadPack(files);
+      const shown = problems.slice(0, 6).join("; ") + (problems.length > 6 ? `; and ${problems.length - 6} more` : "");
+      await showPack(`${count ? `${count} pictures loaded and in use; restart to see them everywhere.` : "Nothing loaded."}${problems.length ? ` Problems: ${shown}.` : ""}`);
+    } catch { await showPack("The pack could not be read."); }
+  });
+  artPackSetting.addEventListener("change", async () => {
+    await pack.setPackEnabled(artPackSetting.checked);
+    await showPack(artPackSetting.checked ? "Pack in use; restart to see it everywhere." : "Pack not in use; restart to see the shipped art everywhere.");
+  });
+  document.querySelector("#art-pack-remove").addEventListener("click", async () => {
+    await pack.removePack();
+    await showPack("Pack removed; restart to see the shipped art everywhere.");
+  });
+}).catch(() => {});
+/** The pack's portrait for the character on the View screen, when there is one. */
+function packCharacterPortrait(view) {
+  if (!artPack.enabled || !view.characterSheet) return undefined;
+  const name = (view.text ?? []).filter(([cell]) => cell < 40).sort(([a], [b]) => a - b)
+    .map(([, character]) => String.fromCharCode(character)).join("").trim();
+  const key = `character:${name}`;
+  return artPack.keys.includes(key) ? key : undefined;
+}
 const typedAnswersSetting = document.querySelector("#typed-answers-setting");
 try { typedAnswersSetting.checked = localStorage.getItem("por.typed-answers.v1") === "on"; } catch {}
 typedAnswersSetting.addEventListener("change", () => {
@@ -3786,7 +3831,14 @@ async function showScreen(retryEnhanced = true) {
     [x, y, id, undefined, manualAimOnCell, 24, 24]);
   const placements = [...(view.battleTiles ?? []), ...(view.battleProps ?? []), ...selectionArt, ...(view.combatArt ?? [])];
   if (view.combatEffect) placements.push([...view.combatEffect, undefined, undefined, 24, 24]);
-  if (view.characterSheet) {
+  const packPortrait = packCharacterPortrait(view);
+  if (view.characterSheet && packPortrait) {
+    // The player's own picture for this character (#531), over the sheet's portrait box.
+    const parts = view.characterSheet;
+    const left = Math.min(...parts.map(([x]) => x)), top = Math.min(...parts.map(([, y]) => y));
+    const right = Math.max(...parts.map(([x, , , width]) => x + width)), bottom = Math.max(...parts.map(([, y, , , height]) => y + height));
+    placements.push([left, top, packPortrait, undefined, undefined, right - left, bottom - top]);
+  } else if (view.characterSheet) {
     const [head, body] = view.characterSheet;
     placements.push([body[0], body[1], body[2], undefined, undefined, body[3], body[4]]);
     // Seat the transparent neck inside the collar rather than cutting the
@@ -3814,6 +3866,7 @@ async function showScreen(retryEnhanced = true) {
       if (terrainTile) tile.className = "terrain-tile";
       if (id === portraitId) tile.className = rewardIllustration ? "reward-illustration" : "encounter-portrait";
       if (id.startsWith("character-sheet:")) tile.className = "character-sheet-part";
+      if (id.startsWith("character:")) tile.className = "pack-portrait";
       if (id === view.encounter?.[2]) {
         tile.className = "encounter-sprite";
         width = view.encounter[3];
@@ -3900,7 +3953,7 @@ async function showScreen(retryEnhanced = true) {
         return layer;
       } catch (error) {
         if (layer.matches(".terrain-tile, .battle-tile, .combat-selection, .reward-illustration")) return null;
-        if (layer.matches(".character-sheet-part")) return null;
+        if (layer.matches(".character-sheet-part, .pack-portrait")) return null;
         if (layer.matches(".combat-effect")) return spriteBackdrop(layer);
         if (layer.matches(".encounter-portrait")) return pictureBackdrop();
         if (layer.matches(".combat-sprite")) return spriteBackdrop(layer);
