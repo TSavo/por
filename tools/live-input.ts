@@ -49,7 +49,7 @@ import { canWinDeveloperCombat, developerVictoryCommand, winDeveloperCombat } fr
 import { affectTypes, alignmentRefusal, classPickerOpen, keepClassAffects, offerEnhancedClasses, paladin } from "./class-rules.js";
 import { callOriginal, partyMembers } from "./original-call.js";
 import { cureDisease, layOnHands, memberName, paladinPowers, type PaladinPowers } from "./paladin-powers.js";
-import { finishFix, fixAvailable, fixCommand, fixPending, prepareFix } from "./fix-command.js";
+import { clearFixReport, finishFix, fixAvailable, fixCommand, fixPending, fixReason, fixReport, prepareFix } from "./fix-command.js";
 import type { Automap, ExploredPosition } from "./automap.js";
 import { authoredScriptPosition, code, data, eclGlobalOffset, isAt, isBattleEntryPoll, returnsTo, segment as unit } from "../src/runtime/bindings.js";
 import { standaloneTrace } from "./standalone-trace.js";
@@ -346,6 +346,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let developerVictoryAvailable = false;
   /** Fix (#379): offered on the Camp menu; `fixRestMenu` is set once its rest asked how long. */
   let fixOffered = false;
+  /** Why Fix would do nothing, and what the last Fix did, on the Camp menu in Enhanced (#527). */
+  let fixWhy: string | undefined, fixDone: string | undefined;
   let pickingClass = false;
   let offeredFor: string | undefined;
   let lastClassTrace: string | undefined;
@@ -1258,6 +1260,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         classPickerOpen: !leads && pickingClass || undefined,
         creationInfo: !leads && creation || undefined,
         fixAvailable: !leads && fixOffered || undefined,
+        fixReason: !leads && fixWhy || undefined,
+        fixReport: !leads && fixDone || undefined,
         spellPreparation: !leads ? spellPreparation : undefined,
         paladinPowers: !leads && powers || undefined,
         characterProgress: !leads && sheetProgress || undefined,
@@ -1546,6 +1550,11 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       pickingClass = classPickerOpen(cpu);
       creation = awaitsKey && toldPresentation === "enhanced" && env.POR_CREATION_INFO !== "off" ? creationInfo(cpu) : undefined;
       fixOffered = awaitsKey && menu === fixCampMenuText && fixAvailable(cpu);
+      const fixExplained = awaitsKey && menu === fixCampMenuText && toldPresentation === "enhanced" && env.POR_FIX_REPORT !== "off";
+      fixWhy = fixExplained && !fixOffered ? fixReason(cpu) : undefined;
+      fixDone = fixExplained ? fixReport() : undefined;
+      // The report stays until the party leaves camp.
+      if (awaitsKey && /^(AREA)?CASTVIEWENCAMPSEARCHLOOK$/.test(menu)) clearFixReport();
       powers = awaitsKey && menu.startsWith("VIEW:") ? paladinPowers(cpu) : undefined;
       sheetProgress = awaitsKey && menu.startsWith("VIEW:") ? viewedProgress(cpu) : undefined;
       trainingReady = awaitsKey && toldPresentation === "enhanced" && env.POR_READY_MARK !== "off" &&
