@@ -47,6 +47,7 @@
     "verify:ready-mark": "node tools/verify-ready-mark.mjs",
     "verify:character-saves": "npx tsx tools/verify-character-saves.ts",
     "verify:alt-items": "node tools/verify-alt-items.mjs && node tools/web/check-alt-items.mjs",
+    "verify:alt-items-loot": "node tools/verify-alt-items-loot.mjs",
     "verify:aim-order": "npx tsx tools/verify-aim-order.ts && node tools/verify-aim-order-live.mjs",
     "verify:key-card": "node tools/verify-key-card.mjs && node tools/web/check-key-card.mjs",
     "verify:gamepad": "node tools/web/check-gamepad.mjs",

@@ -1474,7 +1474,7 @@ function openKeyCard() {
 }
 document.querySelector("#key-card-exit").addEventListener("click", closeKeyCard);
 // Alt+1 to Alt+8 (Option on a Mac) open that member's Items (#520), Enhanced, with the game's own keys
-// (tools/alt-items.mjs): Home or End to the member, View, Items. Escape goes back with the game's own
+// (tools/alt-items.mjs): Home or End to the member, View, then Items where the game offers it. Escape goes back with the game's own
 // Escape until the screen it was opened from is back.
 let altItems, altItemsOrigin, altItemsBusy = false;
 const panelsClosed = () => !state.journal && !state.stopped && automap.hidden && !travelExpanded && combatLogPanel.hidden &&
@@ -1489,7 +1489,8 @@ window.addEventListener("keydown", (event) => {
     if (!keys) return;
     const origin = commandRow();
     altItemsBusy = true;
-    void sendMouseKeys(keys).then(() => { if (commandRow() !== origin) altItemsOrigin = origin; }).finally(() => { altItemsBusy = false; });
+    void sendMouseKeys(keys).then(() => sendMouseKeys(altItems.itemsKey(state.text)))
+      .then(() => { if (commandRow() !== origin) altItemsOrigin = origin; }).finally(() => { altItemsBusy = false; });
     return;
   }
   if (event.key !== "Escape" || !altItemsOrigin || altItemsBusy) return;
