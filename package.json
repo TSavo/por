@@ -38,6 +38,7 @@
     "verify:spell-counts": "node tools/verify-spell-counts.mjs",
     "verify:typed-answers": "node tools/verify-typed-answers.mjs",
     "verify:thrown-return": "node tools/verify-thrown-return.mjs",
+    "verify:thrown-return-page": "node tools/web/check-thrown-return.mjs",
     "verify:interface-slips": "node tools/verify-interface-slips.mjs && node tools/verify-amount-backspace.mjs && node tools/verify-scene-escape.mjs",
     "verify:fix-report": "node tools/verify-fix-report.mjs",
     "verify:temple-repair": "node tools/verify-temple-repair.mjs",
