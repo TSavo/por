@@ -1,5 +1,24 @@
 # Checkpoint
 
+## Current task: docs up to date and release candidate 1 (2026-12-02)
+
+Branch `claude/project-thread-ro9kgf` (docs PR, then the version PR from the same branch). Plan:
+
+1. CHANGELOG: inline credit (author, project, link) on every borrowed feature still missing one
+   (#385-#388, #396-#398, #402, the Curse transfer); the closing credits section mirrors
+   docs/FEATURE-CREDITS.md in full.
+2. README "Less busywork": credits with links for the older features that have none.
+3. docs/RELEASE-NOTES.md: framed as RC1, every author's project linked, missing older features added.
+Done in the docs PR (#568, merged): steps 1-3. Step 4 in the version PR (#569, merged at 82f7c84d).
+
+Blocked: cloud sessions cannot push tags or create releases (the proxy refuses both). Sir tags
+`v0.1.0-rc.1` on 82f7c84d (or publishes it from the GitHub Releases page); release.yml then builds
+the packages and writes the notes. Next: check the release run and its notes once the tag exists.
+
+4. Version 0.1.0-rc.1 (package.json + lockfile), the title shows "v0.1 RC 1", CHANGELOG
+   "Unreleased" becomes "0.1.0-rc.1". Merge, then tag v0.1.0-rc.1; release.yml publishes the
+   prerelease with RELEASE-NOTES.md and FEATURE-CREDITS.md appended.
+
 ## Current task: CI `checks` job hangs in verify:arrow-menus (2026-12-01)
 
 Branch `claude/project-thread-56pzl0`. Diagnosis from the GitHub job logs: on the self-hosted
