@@ -625,6 +625,14 @@
             <p><label for="typed-answers-setting">Remind me of typed answers:</label> <input id="typed-answers-setting" type="checkbox"></p>
             <p><label for="language-setting">Language:</label> <select id="language-setting"><option value="en">English</option><option value="es">Español</option></select></p>
           </fieldset>
+          <!-- Art packs (#531): the player's own PNG pictures by art key (tools/art-pack.mjs). -->
+          <fieldset id="art-pack-settings">
+            <legend>Art pack</legend>
+            <p><label for="art-pack-setting">Use art pack:</label> <input id="art-pack-setting" type="checkbox" disabled></p>
+            <p class="settings-command-line"><span>Pack:</span> <button id="art-pack-load" type="button">Load</button> <button id="art-pack-remove" type="button">Remove</button></p>
+            <input id="art-pack-folder" type="file" webkitdirectory multiple hidden>
+            <p id="art-pack-status" role="status"></p>
+          </fieldset>
           <fieldset id="save-import" hidden>
             <legend>Saved games</legend>
             <p class="settings-command-line"><span>Saves:</span> <button id="save-import-button" type="button">Import</button></p>
