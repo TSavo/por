@@ -14,5 +14,6 @@ Done 2026-12-01.
   square; a quick save made at once after is the same bytes (party files, and the game file before its
   text buffers at 0x32e0).
 
-Next: a Chrome / packaged Electron check of F5 and F8 (the node server keeps one game across a reload,
-so F8's restart needs the web build, tools/web/serve.ts).
+Chrome check (2026-12-02): tools/web/check-quick-load.mjs (`npm run verify:quick-load`) on the web build
+(tools/web/serve.ts): import slot H, load it, F5, turn, F8, Y; the page restarts and loads the quick save
+to the same square and facing. Next: a packaged Electron run of the same.
