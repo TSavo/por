@@ -429,3 +429,10 @@
 [data-presentation="enhanced"] #character-record .command-label { color: var(--control-paper); }
 [data-presentation="enhanced"] #record-exit { padding: 0 .2em; min-height: 0; border: 0; background: transparent; color: var(--control-green); font: inherit; }
 [data-presentation="enhanced"] #record-exit::first-letter { color: var(--control-paper); }
+
+/* Update notice (#532): a native panel at the title, in the game's font and frame colours. */
+[data-presentation="enhanced"] #update-notice { background: var(--control-dark); color: var(--control-green); border: 2px solid var(--control-gold);
+  font: 700 clamp(11px, 2.2cqw, 28px) / 1.45 "Game Web Font", ui-monospace, monospace; letter-spacing: .06em; }
+[data-presentation="enhanced"] #update-notice-title, [data-presentation="enhanced"] #update-notice .command-label { color: var(--control-paper); }
+[data-presentation="enhanced"] #update-notice button { letter-spacing: inherit; }
+[data-presentation="classic"] #update-notice { display: none; }

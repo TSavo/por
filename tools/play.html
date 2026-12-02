@@ -227,6 +227,11 @@
     #key-card dt { color: #fff0cf; }
     #key-card dd { margin: 0; }
     #key-card .log-commands { margin: .4em 0 0; }
+    #update-notice { position: absolute; left: 6%; right: 6%; top: 30%; z-index: 8; margin: 0; padding: .6em 1.2em; }
+    #update-notice[hidden] { display: none; }
+    #update-notice ul { margin: .3em 0; padding-left: 1.2em; }
+    #update-notice li { border: 0; padding: 0; margin: 0; display: list-item; list-style: square; }
+    #update-notice p { margin: .2em 0; }
     #combat-log[hidden], #quick-load-ask[hidden], #quick-save-line[hidden] { display: none; }
     #quick-load-ask { position: absolute; left: 2.5%; right: 2.5%; bottom: 1%; z-index: 7; margin: 0; padding: .3em 1em; }
     #quick-save-line { margin: 0 0 .4em; }
@@ -623,6 +628,7 @@
             <p><label for="battlefield-setting">Whole battlefield:</label> <input id="battlefield-setting" type="checkbox"></p>
             <p><label for="aim-enemies-setting">Aim at enemies first:</label> <input id="aim-enemies-setting" type="checkbox" checked></p>
             <p><label for="typed-answers-setting">Remind me of typed answers:</label> <input id="typed-answers-setting" type="checkbox"></p>
+            <p id="update-check-row" hidden><label for="update-check-setting">Tell me about updates:</label> <input id="update-check-setting" type="checkbox" checked></p>
             <p><label for="language-setting">Language:</label> <select id="language-setting"><option value="en">English</option><option value="es">Español</option></select></p>
           </fieldset>
           <!-- Art packs (#531): the player's own PNG pictures by art key (tools/art-pack.mjs). -->
@@ -747,6 +753,12 @@
       <p class="enhanced-controls" id="shop-buyer" hidden><span class="command-label">Buyer:</span> <span id="shop-buyer-name"></span> <button id="buyer-command" type="button" aria-keyshortcuts="U" title="The next character in the party buys, as choosing them at the shop menu does">next b<span class="command-key">U</span>yer</button><br><span class="command-label">Show:</span> <span id="shop-filter-shown">All</span> <button id="filter-command" type="button" aria-keyshortcuts="F" title="Show one kind of item: Melee, Ranged, Armor, Ammo, Misc, or all"><span class="command-key">F</span>ilter</button> <button id="usable-command" type="button" aria-keyshortcuts="S" title="Show only what the buyer's classes can ready, or everything"><span class="command-key">S</span>how Usable</button></p>
       <button class="enhanced-controls" id="sort-command" type="button" aria-keyshortcuts="O" title="Readied first, then weapons, ammunition, shields, armor and the rest" hidden>s<span class="command-key">O</span>rt</button>
       <!-- Quick load (#513): asked in a native line when the game has gone on since the last save. -->
+      <!-- Update notice (#532): the desktop app's newer release, at the title only. -->
+      <div id="update-notice" class="enhanced-controls" role="alertdialog" aria-labelledby="update-notice-title" hidden>
+        <p id="update-notice-title"></p>
+        <ul id="update-notice-notes"></ul>
+        <p class="update-command-line"><span class="command-label">Update:</span> <button id="update-open" type="button" aria-keyshortcuts="O">Open</button> <button id="update-later" type="button" aria-keyshortcuts="L Escape">Later</button> <button id="update-ignore" type="button" aria-keyshortcuts="I">Ignore</button></p>
+      </div>
       <p id="quick-load-ask" class="enhanced-controls" role="alertdialog" hidden><span class="command-label">Quick load: lose play since saving?</span> <button id="quick-load-yes" type="button">Yes</button> <button id="quick-load-no" type="button">No</button></p>
       <!-- The whole battlefield (#517): F6 in a fight, remembered. -->
       <section id="battlefield-overview" class="enhanced-controls" aria-label="The whole battlefield" hidden>
