@@ -36,6 +36,8 @@
     "verify:battlefield": "node tools/web/check-battlefield.mjs",
     "verify:creation-info": "node tools/verify-creation-info.mjs",
     "verify:spell-counts": "node tools/verify-spell-counts.mjs",
+    "verify:temple-repair": "node tools/verify-temple-repair.mjs",
+    "check:temple-repair": "node tools/web/check-temple-repair.mjs",
     "verify:shop-filter": "node tools/verify-shop-filter.mjs",
     "verify:ready-mark": "node tools/verify-ready-mark.mjs",
     "verify:character-saves": "npx tsx tools/verify-character-saves.ts",

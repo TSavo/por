@@ -1606,6 +1606,60 @@ function shopFilterText(filter) {
   if (filter.empty) return `No ${filter.usable ? "usable " : ""}${filter.kind === "all" ? "items" : name(filter.kind)} here`;
   return filter.kind === "all" && !filter.usable ? "All" : `${words} ${filter.shown} of ${filter.total}`;
 }
+// Temple Repair (#526, tools/temple-repair.mjs): the temple menu names what the party needs and what it
+// costs; R asks, Yes buys each service through the temple's own Heal with a player's keys.
+// Idea: Talonius / Brazen Crows (temple Repair).
+let templeRepair;
+void import("/temple-repair.mjs").then((module) => { templeRepair = module; });
+const templeRepairLine = document.querySelector("#temple-repair");
+let repairAsking = false, repairing = false, repairResult = "";
+async function runTempleRepair() {
+  if (!templeRepair || repairing) return;
+  repairAsking = false;
+  repairing = true;
+  repairResult = "";
+  renderTempleRepair(state);
+  try {
+    const result = await templeRepair.repair({
+      press: (key) => sendToGameInTurn(key),
+      care: () => state.templeCare,
+      screen: () => gameMenuText(),
+    });
+    const spent = result.bought.reduce((sum, { price }) => sum + price, 0);
+    const names = (steps) => steps.map(({ member, name }) => `${name} for ${state.templeCare?.members[member]?.name ?? "?"}`).join(", ");
+    repairResult = `Bought ${result.bought.length} for ${spent.toLocaleString("en-US")} gp.` +
+      (result.refused.length ? ` Not enough money for ${names(result.refused)}.` : "") + (result.stopped ? ` ${result.stopped}` : "");
+  } finally {
+    repairing = false;
+    renderTempleRepair(state);
+  }
+}
+document.querySelector("#repair-command").addEventListener("click", () => { repairAsking = true; renderTempleRepair(state); });
+window.addEventListener("keydown", (event) => {
+  if (!enhanced || templeRepairLine.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (repairing) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+  if (repairAsking && (key === "y" || key === "n" || key === "escape")) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (key === "y") void runTempleRepair(); else { repairAsking = false; renderTempleRepair(state); }
+    return;
+  }
+  // R, which the temple menu does not use (Heal View Take Pool Share Appraise Exit).
+  if (key === "r" && templeRepair?.nextRepair(state.templeCare)) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    repairAsking = true; repairResult = ""; renderTempleRepair(state);
+  }
+}, true);
+function renderTempleRepair(view) {
+  const care = enhanced && !state.journal && !view.stopped && !view.journal ? view.templeCare : undefined;
+  templeRepairLine.hidden = !care && !repairing;
+  if (templeRepairLine.hidden || !templeRepair) return;
+  const quote = care ? templeRepair.repairQuote(care) : "";
+  const text = repairing ? "Repairing..." : repairAsking ? `${quote}\nRepair? Yes No` : [repairResult, quote].filter(Boolean).join("\n");
+  document.querySelector("#temple-repair-text").textContent = text;
+  document.querySelector("#repair-command").hidden = repairing || repairAsking || !templeRepair.nextRepair(care);
+}
+
 function renderShopBuyer(view) {
   const shop = enhanced && !state.journal && !view.stopped && !view.journal ? view.shopBuy : undefined;
   shopBuyerLine.hidden = !shop;
@@ -3883,6 +3937,7 @@ async function showScreen(retryEnhanced = true) {
   renderSaveCatalog(view);
   renderRosterLibrary(view);
   renderShopBuyer(view);
+  renderTempleRepair(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;
   if (choices.length || choiceMenu.childElementCount) choiceMenu.replaceChildren(...choiceButtons(choices));

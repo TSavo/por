@@ -55,6 +55,10 @@ export const data = resolve({
   usingSpellItem: { "1.0": 0x6cb3, "1.3": 0x6dbf },
   /** The treasure left after a fight or found: the first item's far pointer, items linked at +0x2a. */
   treasureItems: { "1.0": 0x676e, "1.3": 0x6810 },
+  /** A temple's Heal list (#526): ten 0x29-byte rows of names, the first at +0x29 (slice 4 09d7 in 1.3). */
+  templeServices: { "1.0": 0xef, "1.3": 0xf1 },
+  /** The effect types Cure Disease at a temple takes off, at +1 to +6 (slice 4 02ed in 1.3). */
+  diseaseEffects: { "1.0": 0x111, "1.3": 0x113 },
   /** The spell being cast (#399): set by castingSpell right before it calls the spell's effect, cleared after. */
   castSpell: { "1.0": 0x6779, "1.3": 0x681b },
   /** The spells' effect procedures, a far pointer each by spell id; castingSpell calls entry 0 to aim. */

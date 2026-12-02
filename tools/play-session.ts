@@ -102,6 +102,8 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   /** The save slots beside the Save and Load prompts (#402). */
   saveCatalog?: import("./save-slots.js").SlotSummary[];
   rosterLibrary?: import("./save-slots.js").RosterCharacter[];
+  /** What the party needs at a temple (#526). */
+  templeCare?: import("./temple-care.js").TempleCare;
   shopBuy?: { buyer: string; index: number; filter?: import("./shop-filter.js").ShopFilterState };
   /** Each class's next level on the View sheet (#398). */
   characterProgress?: import("./character-progress.js").CharacterProgress;
