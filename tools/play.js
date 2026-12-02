@@ -1550,7 +1550,7 @@ async function nextBuyer() {
   if (!enhanced || !shop || switchingBuyer) return;
   switchingBuyer = true;
   try {
-    const atMenu = () => /Buy View Pool Appraise Exit\s*$/.test(gameMenuText());
+    const atMenu = () => shopMenuPattern.test(gameMenuText());
     if (!await sendToGameInTurn("e") || !atMenu()) return;
     if (!await sendToGameInTurn("end") || !atMenu()) return;
     if (!await sendToGameInTurn("b") || !state.shopBuy) return;
@@ -1567,10 +1567,52 @@ window.addEventListener("keydown", (event) => {
   // U, as the game marks a key inside a word: the Buy list's own keys are B, N, P and E.
   if (event.key.toLowerCase() === "u") { event.preventDefault(); event.stopImmediatePropagation(); void nextBuyer(); }
 }, true);
+// The Buy list filter (#525): Filter steps through the kinds and Show Usable keeps what the buyer's
+// classes can ready. The runner relinks the game's own stock as the list opens, so the list leaves and
+// opens again (Exit, Buy: the keys a player would press) to show the new choice; prices and the purchase
+// are the game's. Idea: Talonius / Brazen Crows (new Buy screen: tabs and Show Usable).
+const shopMenuPattern = /Buy View (?:Take )?Pool (?:Share )?Appraise Exit\s*$/;
+const shopKinds = ["all", "melee", "ranged", "armor", "ammo", "misc"];
+const shopFilter = { kind: "all", usable: false };
+function shopFilterWords() {
+  return enhanced ? [shopFilter.kind === "all" ? "" : `shop-${shopFilter.kind}`, shopFilter.usable ? "shop-usable" : ""].filter(Boolean) : [];
+}
+async function refilterShop(change) {
+  if (!enhanced || !state.shopBuy || switchingBuyer) return;
+  switchingBuyer = true;
+  try {
+    change();
+    if (!await sendToGameInTurn("e") || !shopMenuPattern.test(gameMenuText())) return;
+    await sendToGameInTurn("b");
+  } finally {
+    switchingBuyer = false;
+  }
+}
+const nextKind = () => { shopFilter.kind = shopKinds[(shopKinds.indexOf(shopFilter.kind) + 1) % shopKinds.length]; };
+const toggleUsable = () => { shopFilter.usable = !shopFilter.usable; };
+document.querySelector("#filter-command").addEventListener("click", () => void refilterShop(nextKind));
+document.querySelector("#usable-command").addEventListener("click", () => void refilterShop(toggleUsable));
+window.addEventListener("keydown", (event) => {
+  if (!enhanced || shopBuyerLine.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (key !== "f" && key !== "s") return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  void refilterShop(key === "f" ? nextKind : toggleUsable);
+}, true);
+function shopFilterText(filter) {
+  const name = (kind) => kind === "all" ? "All" : kind[0].toUpperCase() + kind.slice(1);
+  if (!filter) return "All";
+  const words = filter.usable ? `Usable ${filter.kind === "all" ? "items" : name(filter.kind)}` : name(filter.kind);
+  if (filter.empty) return `No ${filter.usable ? "usable " : ""}${filter.kind === "all" ? "items" : name(filter.kind)} here`;
+  return filter.kind === "all" && !filter.usable ? "All" : `${words} ${filter.shown} of ${filter.total}`;
+}
 function renderShopBuyer(view) {
   const shop = enhanced && !state.journal && !view.stopped && !view.journal ? view.shopBuy : undefined;
   shopBuyerLine.hidden = !shop;
-  if (shop) document.querySelector("#shop-buyer-name").textContent = shop.buyer;
+  if (!shop) return;
+  document.querySelector("#shop-buyer-name").textContent = shop.buyer;
+  document.querySelector("#shop-filter-shown").textContent = shopFilterText(shop.filter);
+  document.querySelector("#usable-command").lastChild.textContent = shopFilter.usable ? "how All" : "how Usable";
 }
 
 function renderCharacterRecord(view) {
@@ -4456,7 +4498,7 @@ async function send(key) {
     // is kept so the two approaches can be compared.
     const startWheel = false;
     const headers = { "X-POR-Frame": String(sequence), "X-POR-Page": pageId, "X-POR-Presentation": enhanced ? "enhanced" : "classic",
-      "X-POR-Autosave": autosaveControl.checked ? "on" : "off", "X-POR-Options-Off": aimEnemiesSetting.checked ? "" : "aim-enemies" };
+      "X-POR-Autosave": autosaveControl.checked ? "on" : "off", "X-POR-Options-Off": [aimEnemiesSetting.checked ? "" : "aim-enemies", ...shopFilterWords()].filter(Boolean).join(",") };
     if (startWheel) headers["X-POR-Code-Wheel"] = "enhanced";
     const result = await gameFetch("/key", {
       method: "POST", headers, body: startWheel ? "backspace" : key,
