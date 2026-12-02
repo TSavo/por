@@ -33,7 +33,7 @@
     "verify:ai-routing": "tsx tools/verify-ai-routing.ts && node tools/web/check-ai-routing-fight.mjs",
     "verify:save-snapshot": "node tools/verify-save-snapshot.mjs",
     "verify:autosave": "node tools/verify-autosave.mjs && node tools/web/check-autosave.mjs",
-    "verify:battlefield": "node tools/web/check-battlefield.mjs",
+    "verify:battlefield": "npx tsx tools/verify-battlefield-drawn.ts && node tools/web/check-battlefield.mjs",
     "verify:creation-info": "node tools/verify-creation-info.mjs",
     "verify:spell-counts": "node tools/verify-spell-counts.mjs",
     "verify:typed-answers": "node tools/verify-typed-answers.mjs",
