@@ -242,6 +242,11 @@
     /* The buyer at a shop's Buy list (#407), with the command that hands the purchase to the next character. */
     #shop-buyer { position: absolute; z-index: 2; top: 6.9%; right: 3.5%; margin: 0; text-align: right; }
     #shop-buyer[hidden] { display: none; }
+    /* Touch (#529): a key strip in the game's frame under the game, on a coarse pointer only. */
+    #touch-keys:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3em; padding: .35em .5em; }
+    #touch-keys button { flex: 1 1 0; min-width: 2.6em; min-height: 44px; touch-action: manipulation; }
+    #touch-typing { position: absolute; width: 1px; height: 1px; opacity: 0; font-size: 16px; border: 0; padding: 0; }
+    #play { touch-action: manipulation; }
     /* Typed-answer reminders (#528): under the prompt, in the text area. */
     #typed-answers { position: absolute; z-index: 2; top: 82%; left: 3.5%; right: 3.5%; margin: 0; }
     #typed-answers:empty { display: none; }
@@ -778,6 +783,7 @@
         </section>
       </section>
     </div>
+    <nav id="touch-keys" class="enhanced-controls" aria-label="Keys for touch" hidden><input id="touch-typing" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Typing for the game"></nav>
     <iframe id="boot-wheel" title="Code word translation wheel" style="width:100%;height:46rem;border:0" hidden></iframe>
     <p id="status" role="status">Starting the game…</p>
     <p id="storage-status" role="status" hidden></p>
