@@ -197,8 +197,10 @@
     #save-catalog { position: absolute; inset: 4% 2.5% 8%; z-index: 4; overflow: auto; padding: .6em 1em; }
     #save-catalog[hidden] { display: none; }
     /* The character library (#404): the roster beside the game's own Add list, which stays usable on the left. */
-    #roster-library { position: absolute; top: 4%; bottom: 12%; left: 40%; right: 2.5%; z-index: 4; overflow: hidden; padding: .4em .8em;
-      font: 700 2.55cqw / 3cqw "Game Web Font", ui-monospace, monospace; letter-spacing: .3em; }
+    /* Beside, not over, the game's own menu ("Add Character to Party" ends at column 26) and its two lines of
+       instructions (#535): from column 27, row 3, set tighter so a 15-letter name fits. */
+    #roster-library { position: absolute; top: 12%; bottom: 12%; left: 67.5%; right: 2.5%; z-index: 4; overflow: hidden; padding: .4em .5em;
+      font: 700 2.55cqw / 3cqw "Game Web Font", ui-monospace, monospace; letter-spacing: .08em; }
     #roster-library[hidden] { display: none; }
     #roster-library h2 { display: none; }
     #roster-characters { margin: 0; padding: 0; }
@@ -257,7 +259,7 @@
     #touch-typing { position: absolute; width: 1px; height: 1px; opacity: 0; font-size: 16px; border: 0; padding: 0; }
     #play { touch-action: manipulation; }
     /* Typed-answer reminders (#528): under the prompt, in the text area. */
-    #continue-line { position: absolute; z-index: 6; top: 76%; left: 3.5%; right: 3.5%; margin: 0; }
+    #continue-line { position: absolute; z-index: 6; top: 72%; left: 3.5%; right: 33%; margin: 0; }
     #continue-line[hidden] { display: none; }
     #continue-line u { text-decoration: none; color: var(--control-paper, #f2e4ca); }
     #thrown-line { position: absolute; z-index: 2; top: 76%; left: 3.5%; right: 3.5%; margin: 0; }
