@@ -175,6 +175,12 @@ export const data = resolve({
   randSeed: { "1.0": 0x438a, "1.3": 0x4428 },
   /** Each race's classes: a count, then class numbers, 12 bytes a race (human is race 7). Pick Class lists them. */
   raceClasses: { "1.0": 0x3d8f, "1.3": 0x3e17 },
+  /**
+   * Each race's ability range, 16 bytes a race (#524): STR minimum (male, female), maximum (male, female),
+   * exceptional maximum (male, female), then the minimum and maximum of INT, WIS, DEX, CON and CHA.
+   * Creation holds every roll inside it (slice 16 13c8 on).
+   */
+  raceAbilities: { "1.0": 0x3d1b, "1.3": 0x3da3 },
   /** Pascal-string names, 27 bytes per creation class. */
   classNames: { "1.0": 0xd4c, "1.3": 0xd38 },
   /** Each class's minimum STR, INT, WIS, DEX, CON, CHA, 6 bytes a class; creation raises rolls to them. */
@@ -562,6 +568,8 @@ export const code = resolve({
   rebuildEquipment: { "1.0": { slice: 25, at: 0xbbe }, "1.3": { segment: 0xba, at: 0x1758 } },
   /** True in AL when the item at the far pointer argument is a scroll (its type's class is 11 to 13). */
   isScroll: { "1.0": { slice: 0x16, at: 0x31f6 }, "1.3": { slice: 0x16, at: 0x323d } },
+  /** Making a character (slice 16 056c): Pick Race and Pick Class run inside it (#524). */
+  createCharacter: { "1.0": { slice: 16, at: 0x559, end: 0x1f1e }, "1.3": { slice: 16, at: 0x56c, end: 0x1f37 } },
   /** Pick Class reads a race's count, each label, then the selected ID. CX holds the one-based item index. */
   pickClassReads: {
     "1.0": [{ slice: 16, at: 0xa32 }, { slice: 16, at: 0xab9 }, { slice: 16, at: 0xb80 }],
