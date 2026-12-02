@@ -97,6 +97,8 @@ export interface FrameState extends ExplorationFrame, FrameNarrations {
   /** Fix (#379) would heal the party from this Camp menu. */
   classPickerOpen?: boolean;
   fixAvailable?: boolean;
+  /** At a typed prompt, words the party was told (#528). */
+  typedAnswers?: import("./typed-answers.js").TypedAnswer[];
   /** Why Fix would do nothing, and what the last Fix did (#527). */
   fixReason?: string;
   fixReport?: string;
