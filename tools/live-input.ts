@@ -1,3 +1,4 @@
+import { latestSave, type ContinueSave } from "./continue-save.js";
 import type { RosterCharacter, SlotSummary } from "./save-slots.js";
 import { characterProgress, readyToTrain, type CharacterProgress } from "./character-progress.js";
 import { characterSaves } from "./character-saves.js";
@@ -395,6 +396,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     /^CHOOSE ?A ?FUNCTION/.test(menu) && visibleGameText().map((glyph) => String.fromCharCode(glyph[1])).join("").toUpperCase().includes("ADDCHARACTERTOPARTY"))
     ? rosterLibrary?.() : undefined;
   let rosterShown: RosterCharacter[] | undefined;
+  let continueOffer: ContinueSave | undefined;
   let restoreSave: ((letter: string) => boolean) | undefined;
   let describeSave: ((letter: string, text: string) => boolean) | undefined;
   /** Copies of a slot's saves (#402): `:copy-save X`, `:restore-copy X N`, `:forget-copy X N`. */
@@ -1273,6 +1275,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         characterRecord: !leads && sheetRecord || undefined,
         itemSort: !leads && sortOffered || undefined,
         saveCatalog: !leads && slotCatalog || undefined,
+        continueSave: !leads && continueOffer || undefined,
         rosterLibrary: !leads && rosterShown || undefined,
         paladinMessage: powersMessage,
         weaponControls: weaponState,
@@ -1568,6 +1571,10 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         cpu.read8(unit.data, data.gameState) !== 5 ? partyReadyToTrain(cpu) : undefined;
       sheetRecord = awaitsKey && menu.startsWith("VIEW:") ? viewedRecord(cpu) : undefined;
       slotCatalog = awaitsKey && /^(?:LOAD|SAVE) ?WHICH ?GAME/.test(menu) ? saveCatalog?.() : undefined;
+      // Continue (#533): at the menu that offers Load Saved Game, the most recent save, Enhanced only.
+      continueOffer = awaitsKey && toldPresentation === "enhanced" && /^CHOOSE ?A ?FUNCTION/.test(menu) &&
+        visibleGameText().map((glyph) => String.fromCharCode(glyph[1])).join("").toUpperCase().includes("LOADSAVEDGAME")
+        ? latestSave(saveCatalog?.() ?? [], quickSummary?.()) : undefined;
       // The roster beside the game's own Add list and the party menu that offers Add (#404): Enhanced only.
       // Import is taken there too: with an empty roster the game's Add opens no list.
       rosterShown = awaitsKey ? rosterAt(menu) : undefined;
