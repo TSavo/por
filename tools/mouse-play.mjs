@@ -3,6 +3,7 @@
 // letter of a menu word, Home or End to move a list's highlight, Enter, Escape, or a turn or step.
 
 const columns = 40, rows = 25, commandLine = 24, highlight = 15;
+const pressEnter = /(?:press <enter>\/<return>|press button or <return>) to continue\s*$/i;
 
 /** The text cell under a point of `rect` (the game's 40 by 25 text grid laid over the screen). */
 export function cellAt(rect, x, y) {
@@ -30,11 +31,16 @@ function rowText(text, row) {
  */
 export function menuWords(text) {
   const { chars, colours } = rowText(text, commandLine);
+  // "Press <enter>/<return> to continue": the whole line is one choice, Enter.
+  const line = chars.join("");
+  const press = pressEnter.exec(line);
+  if (press) return [{ word: press[0].trim(), start: press.index, end: press.index + press[0].trimEnd().length, key: "enter" }];
   const words = [];
   for (let at = 0; at < columns;) {
     if (chars[at] === " ") { at++; continue; }
-    let end = at;
-    while (end < columns && chars[end] !== " ") end++;
+    let end = at + 1;
+    // A prompt can run into its first choice ("View:Items Trade Drop Exit"): the word ends at the colon.
+    while (end < columns && chars[end] !== " " && chars[end - 1] !== ":") end++;
     // The game draws a word's key letter in the highlight colour where it marks one.
     const marked = colours.slice(at, end).findIndex((colour) => colour === highlight);
     const allMarked = colours.slice(at, end).every((colour) => colour === highlight);
@@ -89,6 +95,8 @@ export function rowKey(text, row) {
  */
 export function clickKeys(text, cell, { exploring = false, up = "home", down = "end" } = {}) {
   if (!cell) return [];
+  // At "Press <enter>/<return> to continue" a click anywhere on the game goes on, as Enter does.
+  if (pressEnter.test(rowText(text, commandLine).chars.join(""))) return ["enter"];
   if (cell.row === commandLine) {
     const word = menuWords(text).find(({ start, end }) => cell.column >= start && cell.column < end);
     return word ? [word.key] : [];
