@@ -235,7 +235,8 @@
     #update-notice li { border: 0; padding: 0; margin: 0; display: list-item; list-style: square; }
     #update-notice p { margin: .2em 0; }
     #combat-log[hidden], #quick-load-ask[hidden], #quick-save-line[hidden] { display: none; }
-    #quick-load-ask { position: absolute; left: 2.5%; right: 2.5%; bottom: 1%; z-index: 7; margin: 0; padding: .3em 1em; }
+    /* The question takes the place of the game's command row (row 25 of 25), like the map's command line. */
+    #quick-load-ask { position: absolute; left: 0; right: 0; top: 96%; bottom: 0; z-index: 7; margin: 0; padding: 0 .4em; display: flex; align-items: center; gap: .6em; white-space: nowrap; overflow: hidden; }
     #quick-save-line { margin: 0 0 .4em; }
     #combat-log h2 { margin: 0 0 .4em; font: inherit; color: #fff0cf; }
     #combat-log-lines { flex: 1; overflow-y: auto; margin: 0; padding: 0; list-style: none; scrollbar-width: thin; scrollbar-color: #ad8545 #100e12; }
