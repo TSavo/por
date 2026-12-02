@@ -10,5 +10,5 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== location.origin || !url.pathname.startsWith("/art/") || event.request.headers.get("X-POR-Shipped")) return;
   const key = decodeURIComponent(url.pathname.slice(5));
   event.respondWith(packPicture(key).catch(() => undefined).then((blob) =>
-    blob ? new Response(blob, { headers: { "content-type": "image/png" } }) : fetch(event.request)));
+    blob instanceof Blob ? new Response(blob, { headers: { "content-type": "image/png" } }) : fetch(event.request)));
 });
