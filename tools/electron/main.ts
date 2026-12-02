@@ -12,13 +12,14 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol } from "electron";
+import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, shell } from "electron";
 import type { IpcMainInvokeEvent, MenuItemConstructorOptions } from "electron";
 import {
   inspectOriginalFiles, originalFilesSettingName, readOriginalFilesSetting, writeOriginalFilesSetting,
 } from "../release/original-files.js";
 import { looseResponse, openLooseFiles, type LooseFiles } from "../web/loose-files.js";
 import type { HostOriginalFiles } from "./preload.js";
+import { newerRelease } from "../update-check.mjs";
 
 const scheme = "por";
 const gameOrigin = `${scheme}://localhost`;
@@ -29,7 +30,8 @@ function isGamePage(url: string): boolean {
 
 protocol.registerSchemesAsPrivileged([{
   scheme,
-  privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
+  // allowServiceWorkers: art packs (#531) are served by a service worker (tools/art-pack-worker.mjs).
+  privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, allowServiceWorkers: true },
 }]);
 
 app.setName("Pool of Radiance");
@@ -163,6 +165,27 @@ ipcMain.handle("original-files:get", (event) => {
 ipcMain.handle("original-files:forget", (event) => {
   requireGameWindow(event);
   writeOriginalFilesSetting(originalSettingPath(), undefined);
+});
+
+// Update notice (#532): one request to GitHub's releases at start, from a packaged app only; no network,
+// a slow answer or a dev build means no notice. The page shows it at the title (tools/play.js).
+const releasesUrl = "https://api.github.com/repos/TSavo/por/releases?per_page=10";
+const releasePage = /^https:\/\/github\.com\/TSavo\/por\/releases(?:\/|$)/;
+let updateAnswer: Promise<unknown> | undefined;
+ipcMain.handle("update:check", (event) => {
+  requireGameWindow(event);
+  if (!app.isPackaged) return null;
+  updateAnswer ??= (async () => {
+    try {
+      const response = await net.fetch(releasesUrl, { headers: { accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(6000) });
+      return response.ok ? newerRelease(await response.json(), app.getVersion()) ?? null : null;
+    } catch { return null; }
+  })();
+  return updateAnswer;
+});
+ipcMain.handle("update:open", (event, url: unknown) => {
+  requireGameWindow(event);
+  if (typeof url === "string" && releasePage.test(url)) void shell.openExternal(url);
 });
 
 ipcMain.handle("game:quit", (event) => {

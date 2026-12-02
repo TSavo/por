@@ -12,6 +12,9 @@ export type HostOriginalFiles = {
 
 contextBridge.exposeInMainWorld("porElectron", {
   quitGame: (): Promise<void> => ipcRenderer.invoke("game:quit"),
+  // Update notice (#532): a newer release, or null (dev build, no network, up to date).
+  checkUpdate: (): Promise<{ version: string; notes: string[]; url: string } | null> => ipcRenderer.invoke("update:check"),
+  openUpdate: (url: string): Promise<void> => ipcRenderer.invoke("update:open", url),
   getOriginalFiles: (): Promise<HostOriginalFiles | { problem: string } | null> => ipcRenderer.invoke("original-files:get"),
   forgetOriginalFiles: (): Promise<void> => ipcRenderer.invoke("original-files:forget"),
   onOriginalFiles: (callback: (payload: HostOriginalFiles) => void) => {

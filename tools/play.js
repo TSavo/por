@@ -1,6 +1,9 @@
 // The game's own requests: the Node server answers them, or in the browser build the page beside the
 // engine's worker (tools/web/play-page.ts, #228).
 const gameFetch = window.porGameHost?.fetch ?? ((...request) => fetch(...request));
+// The update notice's keys come first (#532); set where the notice is made.
+let updateNoticeKeys;
+window.addEventListener("keydown", (event) => updateNoticeKeys?.(event), true);
 // Members ready to train (#522): tools/ready-mark.mjs picks their names' cells on the party list.
 let readyMark;
 void import("/ready-mark.mjs").then((module) => { readyMark = module; });
@@ -1604,6 +1607,70 @@ function packCharacterPortrait(view) {
   const key = `character:${name}`;
   return artPack.keys.includes(key) ? key : undefined;
 }
+// Update notice (#532), the desktop app, Enhanced: a newer release on GitHub is shown at the title only,
+// never during a game, with Open (the release page), Later and Ignore (this version). Settings turns the
+// check off. The request is the app's (tools/electron/main.ts); a dev build, no network or an up-to-date
+// app shows nothing. Idea: jjanow's OpenGoldBox (an update check at start, UPDATE NOW and LATER).
+const updateNotice = document.querySelector("#update-notice");
+const updateCheckSetting = document.querySelector("#update-check-setting");
+let updateRelease, updateDismissed = false, gameBegun = false;
+try { updateCheckSetting.checked = localStorage.getItem("por.update-check.v1") !== "off"; } catch {}
+updateCheckSetting.addEventListener("change", () => {
+  try { localStorage.setItem("por.update-check.v1", updateCheckSetting.checked ? "on" : "off"); } catch {}
+  if (!updateCheckSetting.checked) closeUpdateNotice();
+});
+if (window.porElectron?.checkUpdate) {
+  document.querySelector("#update-check-row").hidden = false;
+  if (updateCheckSetting.checked) void window.porElectron.checkUpdate().then((release) => {
+    let ignored;
+    try { ignored = localStorage.getItem("por.update-ignored.v1"); } catch {}
+    if (release && release.version !== ignored) { updateRelease = release; renderUpdateNotice(); }
+  }).catch(() => {});
+}
+const cellText = (view, from, to) => (view.text ?? []).filter(([cell]) => cell >= from && cell < to).sort(([a], [b]) => a - b)
+  .map(([, character]) => String.fromCharCode(character)).join("");
+const menuText = (view) => cellText(view, 960, 1000);
+const screenText = (view) => cellText(view, 0, 1000);
+function closeUpdateNotice() {
+  updateDismissed = true;
+  updateNotice.hidden = true;
+  screen.focus({ preventScroll: true });
+}
+function renderUpdateNotice() {
+  if (/Cast\s*View\s*Encamp|Camp:/.test(menuText(state))) gameBegun = true;
+  const atTitle = enhanced && !gameBegun && /Load\s*Saved\s*Game/.test(screenText(state));
+  const show = Boolean(updateRelease) && !updateDismissed && updateCheckSetting.checked && atTitle;
+  if (show && updateNotice.hidden) {
+    document.querySelector("#update-notice-title").textContent = `Version ${updateRelease.version} is out.`;
+    document.querySelector("#update-notice-notes").replaceChildren(...updateRelease.notes.map((note) => {
+      const item = document.createElement("li");
+      item.textContent = note;
+      return item;
+    }));
+    updateNotice.hidden = false;
+    document.querySelector("#update-open").focus({ preventScroll: true });
+  } else if (!show && !updateNotice.hidden) updateNotice.hidden = true;
+}
+document.querySelector("#update-open").addEventListener("click", () => {
+  void window.porElectron?.openUpdate?.(updateRelease.url);
+  closeUpdateNotice();
+});
+document.querySelector("#update-later").addEventListener("click", closeUpdateNotice);
+document.querySelector("#update-ignore").addEventListener("click", () => {
+  try { localStorage.setItem("por.update-ignored.v1", updateRelease.version); } catch {}
+  closeUpdateNotice();
+});
+// While it shows, its keys are its own wherever the focus is (the first key listener, near the top);
+// F10 still switches the presentation.
+updateNoticeKeys = (event) => {
+  if (updateNotice.hidden || event.key === "F10") return;
+  if (event.key === "Enter" || event.key === " ") {
+    if (event.target instanceof HTMLButtonElement && updateNotice.contains(event.target)) { event.stopImmediatePropagation(); return; }
+  }
+  const button = { o: "#update-open", l: "#update-later", escape: "#update-later", i: "#update-ignore" }[event.key.toLowerCase()];
+  if (button) { event.preventDefault(); document.querySelector(button).click(); }
+  event.stopImmediatePropagation();
+};
 const typedAnswersSetting = document.querySelector("#typed-answers-setting");
 try { typedAnswersSetting.checked = localStorage.getItem("por.typed-answers.v1") === "on"; } catch {}
 typedAnswersSetting.addEventListener("change", () => {
@@ -4088,6 +4155,7 @@ async function showScreen(retryEnhanced = true) {
   renderRosterLibrary(view);
   renderShopBuyer(view);
   renderTypedAnswers(view);
+  renderUpdateNotice();
   renderTempleRepair(view);
   const choices = !gameText.hidden && /^(?:Heal\s*)?Exit$/.test(menu.trim()) ? menuChoices(view) : [];
   choiceMenu.hidden = !choices.length;
