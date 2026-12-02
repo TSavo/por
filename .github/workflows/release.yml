@@ -4,6 +4,9 @@ name: release
 #   A tag push (v<package.json version>, e.g. v0.1.0) builds and publishes the release for that tag.
 #   Run workflow (workflow_dispatch) with dry_run on (the default) builds everything and keeps the
 #   packages and SHA256SUMS as workflow artifacts only; nothing is published.
+#   Run workflow with tag set (e.g. v0.1.0-rc.1) builds that existing tag's source with this
+#   workflow and, with dry_run off, republishes that tag's release (assets are replaced). Use it
+#   when a release run failed for a reason the tagged commit's own workflow cannot fix.
 on:
   push:
     tags: ['v*']
@@ -13,6 +16,10 @@ on:
         description: 'Dry run: build and keep the packages as workflow artifacts; publish nothing'
         type: boolean
         default: true
+      tag:
+        description: 'Existing tag to build and republish (e.g. v0.1.0-rc.1). Empty: build the selected branch.'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -33,27 +40,34 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 1
           lfs: false
       - name: Version matches the tag
         id: version
         env:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          TAG_INPUT: ${{ inputs.tag }}
         run: |
           version=$(node -p 'require("./package.json").version')
-          echo "package.json version: $version; ref: $GITHUB_REF ($GITHUB_REF_TYPE)"
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-              echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version: the tag must be v$version. Set the version in package.json, commit, and tag that commit."
+          ref_type="$GITHUB_REF_TYPE"; ref_name="$GITHUB_REF_NAME"
+          if [ -n "$TAG_INPUT" ]; then
+            git ls-remote --exit-code --tags origin "refs/tags/$TAG_INPUT" > /dev/null || { echo "::error::Tag $TAG_INPUT does not exist on origin."; exit 1; }
+            ref_type=tag; ref_name="$TAG_INPUT"
+          fi
+          echo "package.json version: $version; ref: $ref_name ($ref_type)"
+          if [ "$ref_type" = tag ]; then
+            if [ "$ref_name" != "v$version" ]; then
+              echo "::error::Tag $ref_name does not match package.json version $version: the tag must be v$version. Set the version in package.json, commit, and tag that commit."
               exit 1
             fi
-            tag="$GITHUB_REF_NAME"
+            tag="$ref_name"
           else
             tag="v$version"
           fi
           if [ "$DRY_RUN" = true ]; then
             publish=false
-          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+          elif [ "$ref_type" = tag ]; then
             publish=true
           else
             echo "::error::Publishing needs a tag: push v$version (git tag v$version && git push origin v$version), or run this with dry_run on."
@@ -83,6 +97,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 1
           lfs: false
       - run: npm ci --no-audit --no-fund
@@ -119,6 +134,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 1
           lfs: false
       - uses: actions/setup-node@v4
@@ -151,6 +167,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
           lfs: false
           path: src
@@ -159,26 +176,36 @@ jobs:
           pattern: package-*
           path: packages
           merge-multiple: true
-      - name: Repo zip (tagged checkout including .git; never a bundle)
+      - name: Repo zip (tagged checkout including .git; never a bundle; split under GitHub's 2 GiB asset limit)
         env:
           TAG: ${{ needs.app.outputs.tag }}
         run: |
           set -euo pipefail
           folder="Pool-of-Radiance-Special-Edition-${TAG}-repo"
-          git clone --branch "$TAG" --single-branch src "$folder"
+          # --no-local: copy only the objects the tag reaches, not every branch the fetch-depth 0 checkout holds.
+          git clone --no-local --branch "$TAG" --single-branch src "$folder"
           head=$(git -C "$folder" rev-parse HEAD)
           tag_commit=$(git -C "$folder" rev-parse "${TAG}^{commit}")
           if [ "$head" != "$tag_commit" ]; then
             echo "::error::repo zip HEAD $head is not tag commit $tag_commit"
             exit 1
           fi
-          zip -r -9 "packages/${folder}.zip" "$folder"
-          ls -l "packages/${folder}.zip"
+          # The repo (history plus checkout) is over 2 GiB, GitHub's per-asset limit. zip -s writes a
+          # split archive: ...-repo.z01 (and .z02...) plus ...-repo.zip, each at most 1900 MiB. 7-Zip and
+          # WinRAR open the .zip directly with the parts beside it; elsewhere `zip -s 0 X.zip --out whole.zip`.
+          zip -r -9 -s 1900m "packages/${folder}.zip" "$folder"
+          ls -l packages/"${folder}".z*
       - name: SHA256SUMS
         working-directory: packages
         run: |
+          set -euo pipefail
           ls -l
-          test "$(ls | wc -l)" -eq 6 || { echo "::error::expected 6 packages (2 dmgs, windows exe, windows zip, linux archive, repo zip), found $(ls | wc -l)"; exit 1; }
+          repo_parts=$(ls | grep -cE -- '-repo\.(zip|z[0-9][0-9])$' || true)
+          others=$(ls | grep -vcE -- '-repo\.(zip|z[0-9][0-9])$' || true)
+          test "$others" -eq 5 || { echo "::error::expected 5 packages (2 dmgs, windows exe, windows zip, linux archive) besides the repo zip, found $others"; exit 1; }
+          test "$repo_parts" -ge 1 || { echo "::error::repo zip missing"; exit 1; }
+          too_big=$(find . -maxdepth 1 -type f -size +2097151k -printf '%f\n')
+          test -z "$too_big" || { echo "::error::over GitHub's 2 GiB release asset limit: $too_big"; exit 1; }
           sha256sum * > SHA256SUMS
           cat SHA256SUMS
           { echo '```'; cat SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -187,21 +214,24 @@ jobs:
           name: SHA256SUMS
           path: packages/SHA256SUMS
           retention-days: 7
-      - name: Torrents for the five seed files
+      - name: Torrents for the seed files
         if: needs.app.outputs.publish == 'true'
         env:
           TAG: ${{ needs.app.outputs.tag }}
         working-directory: packages
         run: |
           set -euo pipefail
+          shopt -s nullglob
           sudo apt-get update -y
           sudo apt-get install -y mktorrent
-          # Five separate torrents, matching Beta 1: both Macs, the Windows zip (not the exe), Linux, and the repo zip.
+          # Separate single-file torrents, matching Beta 1: both Macs, the Windows zip (not the exe), Linux,
+          # and each piece of the split repo zip.
           for f in \
             Pool-of-Radiance-Special-Edition-*-mac-arm64.dmg \
             Pool-of-Radiance-Special-Edition-*-mac-x64.dmg \
             Pool-of-Radiance-Special-Edition-*-windows.zip \
             Pool-of-Radiance-Special-Edition-*-linux-x64.tar.gz \
+            Pool-of-Radiance-Special-Edition-*-repo.z[0-9][0-9] \
             Pool-of-Radiance-Special-Edition-*-repo.zip
           do
             test -f $f
@@ -233,9 +263,18 @@ jobs:
           win_zip=$(echo Pool-of-Radiance-Special-Edition-$VERSION-windows.zip)
           win_exe=$(echo Pool-of-Radiance-Special-Edition-$VERSION-windows-setup.exe)
           linux=$(echo Pool-of-Radiance-Special-Edition-$VERSION-linux-x64.tar.gz)
-          repo=$(echo Pool-of-Radiance-Special-Edition-$TAG-repo.zip)
+          commit=$(git -C "$GITHUB_WORKSPACE/src" rev-parse HEAD)
+          # The repo zip is split (see the Repo zip step): list every piece, the .zip last.
+          shopt -s nullglob
+          repo_pieces=(Pool-of-Radiance-Special-Edition-$TAG-repo.z[0-9][0-9] Pool-of-Radiance-Special-Edition-$TAG-repo.zip)
+          shopt -u nullglob
+          repo_md=""
+          for p in "${repo_pieces[@]}"; do
+            repo_md+=$(printf -- '- **Full repository** — `%s`\n\n  `%s`\n\n' "$p" "$(magnet "$p")")
+            repo_md+=$'\n\n'
+          done
           cat > "$notes" <<EOF
-          Pool of Radiance Special Edition $VERSION, built from $GITHUB_SHA by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID.
+          Pool of Radiance Special Edition $VERSION, built from $commit by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID.
           
           The packages ship unsigned.
           
@@ -253,6 +292,8 @@ jobs:
           **Linux.** Unpack \`$linux\` and run \`./pool-of-radiance\`. If the file is not executable, \`chmod +x pool-of-radiance\`.
           
           SHA256SUMS lists every file's sha256.
+          
+          **Full repository.** The tagged source with its git history, as a split zip (\`.z01\` and on, plus \`.zip\`) because GitHub caps each file at 2 GiB. Download every piece into one folder and open the \`.zip\` with 7-Zip or WinRAR, or join them with \`zip -s 0 Pool-of-Radiance-Special-Edition-$TAG-repo.zip --out repo.zip\` and unzip that.
           
           ## Torrents
           
@@ -274,9 +315,7 @@ jobs:
           
             \`$(magnet "$linux")\`
           
-          - **Full repository** — \`$repo\`
-          
-            \`$(magnet "$repo")\`
+          $repo_md
           EOF
           printf '\n' >> "$notes"
           cat "$GITHUB_WORKSPACE/src/docs/RELEASE-NOTES.md" >> "$notes"
@@ -292,3 +331,7 @@ jobs:
           fi
           # Upload packages, SHA256SUMS, and torrents. Do not upload a .bundle.
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber ./*
+          # On a republish, drop assets this run did not produce (e.g. an earlier unsplit repo zip's torrent).
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | while read -r a; do
+            [ -e "$a" ] || { echo "Removing stale asset $a"; gh release delete-asset "$TAG" "$a" -R "$GITHUB_REPOSITORY" --yes; }
+          done
