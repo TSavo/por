@@ -65,5 +65,12 @@ with its own definition.
   Bless in camp, is removed at the magic-users' trainer (roster.json keeps his Record), and in a new
   campaign with no save, Add at the opening menu brings his Spells cast 1 back to View's Record.
 
+## A real kill in Chrome (2026-12-02)
+- `tools/web/check-record-kill.mjs` (`npm run verify:record-kill`): the thrown-axe fixture's kobolds,
+  every turn Quick, so the game plays the whole fight (11 kills). At the treasure each member's View
+  (reached with tools/alt-items.mjs's Home/End and View) sends a Record whose Kills, Damage dealt and
+  Damage taken equal the game's own damage reports (POR_TRACE_STATISTICS), the Record panel shows them,
+  and the members' kills add up to the fight's. Screenshot docs/screenshots/character-record/record-kills.png.
+
 ## Next steps
-- A replay with a real kill in Chrome (this route's other fights are developer wins).
+- None open.
