@@ -19,7 +19,7 @@ function run(store, mode, work) {
   return open().then((db) => new Promise((done, failed) => {
     const transaction = db.transaction(store, mode);
     const result = work(transaction.objectStore(store));
-    transaction.oncomplete = () => { db.close(); done(result?.result ?? result); };
+    transaction.oncomplete = () => { db.close(); done(result instanceof IDBRequest ? result.result : undefined); };
     transaction.onerror = () => { db.close(); failed(transaction.error); };
   }));
 }

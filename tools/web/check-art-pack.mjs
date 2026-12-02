@@ -86,7 +86,7 @@ try {
   const { root } = await chrome.command("DOM.getDocument", {});
   const { nodeId } = await chrome.command("DOM.querySelector", { nodeId: root.nodeId, selector: "#art-pack-folder" });
   await chrome.command("DOM.setFileInputFiles", { nodeId, files: ["scene~title-edition.png", `character~${name}.png`, "scene~publisher.png", "notes.txt"].map((file) => join(packFolder, file)) });
-  const status = await chrome.until("pack loaded", "(() => { const t = document.querySelector('#art-pack-status').textContent; return /loaded|Nothing/.test(t) && t; })()", 30);
+  const status = await chrome.until("pack loaded", "(() => { const t = document.querySelector('#art-pack-status').textContent; return /pictures loaded|Nothing loaded|could not/.test(t) && t; })()", 30).catch(async (error) => { console.log("status:", await chrome.evaluate("document.querySelector('#art-pack-status').textContent"), chrome.consoleLines.slice(-8)); throw error; });
   assert.match(status, /^2 pictures loaded/, status);
   assert.match(status, /scene:publisher: 10x300/, status);
   assert.match(status, /notes\.txt: not a PNG/, status);
