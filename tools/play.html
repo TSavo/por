@@ -260,6 +260,8 @@
     #continue-line { position: absolute; z-index: 6; top: 76%; left: 3.5%; right: 3.5%; margin: 0; }
     #continue-line[hidden] { display: none; }
     #continue-line u { text-decoration: none; color: var(--control-paper, #f2e4ca); }
+    #thrown-line { position: absolute; z-index: 2; top: 76%; left: 3.5%; right: 3.5%; margin: 0; }
+    #thrown-line:empty { display: none; }
     #typed-answers { position: absolute; z-index: 2; top: 82%; left: 3.5%; right: 3.5%; margin: 0; }
     #typed-answers:empty { display: none; }
     /* Temple Repair (#526): the party's needs and the command, under the temple's text. */
@@ -631,6 +633,7 @@
             <p><label for="battlefield-setting">Whole battlefield:</label> <input id="battlefield-setting" type="checkbox"></p>
             <p><label for="aim-enemies-setting">Aim at enemies first:</label> <input id="aim-enemies-setting" type="checkbox" checked></p>
             <p><label for="typed-answers-setting">Remind me of typed answers:</label> <input id="typed-answers-setting" type="checkbox"></p>
+            <p><label for="return-thrown-setting">Return thrown weapons:</label> <input id="return-thrown-setting" type="checkbox" checked></p>
             <p id="update-check-row" hidden><label for="update-check-setting">Tell me about updates:</label> <input id="update-check-setting" type="checkbox" checked></p>
             <p><label for="language-setting">Language:</label> <select id="language-setting"><option value="en">English</option><option value="es">Español</option></select></p>
           </fieldset>
@@ -753,6 +756,8 @@
       <button class="enhanced-controls" id="record-command" type="button" aria-keyshortcuts="R" hidden>Record</button>
       <p class="enhanced-controls" id="temple-repair" hidden><span id="temple-repair-text"></span> <button id="repair-command" type="button" aria-keyshortcuts="R" title="Buy what the party needs from this temple, one service at a time through Heal"><span class="command-key">R</span>epair</button></p>
       <p class="enhanced-controls" id="typed-answers" aria-live="polite"></p>
+      <!-- Return thrown weapons (#534): what the party took back at the treasure. -->
+      <p class="enhanced-controls" id="thrown-line" aria-live="polite"></p>
       <!-- Continue (#533): the most recent save, at the menu after the title. -->
       <p class="enhanced-controls" id="continue-line" hidden><button id="continue-button" type="button" aria-keyshortcuts="O">c<u>O</u>ntinue:</button> <span class="continue-save"></span></p>
       <p class="enhanced-controls" id="shop-buyer" hidden><span class="command-label">Buyer:</span> <span id="shop-buyer-name"></span> <button id="buyer-command" type="button" aria-keyshortcuts="U" title="The next character in the party buys, as choosing them at the shop menu does">next b<span class="command-key">U</span>yer</button><br><span class="command-label">Show:</span> <span id="shop-filter-shown">All</span> <button id="filter-command" type="button" aria-keyshortcuts="F" title="Show one kind of item: Melee, Ranged, Armor, Ammo, Misc, or all"><span class="command-key">F</span>ilter</button> <button id="usable-command" type="button" aria-keyshortcuts="S" title="Show only what the buyer's classes can ready, or everything"><span class="command-key">S</span>how Usable</button></p>

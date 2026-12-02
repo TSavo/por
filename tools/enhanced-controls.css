@@ -282,7 +282,7 @@
 [data-presentation="enhanced"] #save-catalog { background: var(--control-dark); z-index: 6; }
 /* Pages over the game window set their text exactly as the game's own 40-column text grid: the character
    library (#404), the save lists (#402), a character's Record (#399) and the shop's buyer line (#407). */
-[data-presentation="enhanced"] :is(#roster-library, #save-catalog, #character-record, #shop-buyer, #typed-answers, #continue-line, #fix-report, #temple-repair, #combat-log, #key-card, #battlefield-overview) {
+[data-presentation="enhanced"] :is(#roster-library, #save-catalog, #character-record, #shop-buyer, #typed-answers, #continue-line, #thrown-line, #fix-report, #temple-repair, #combat-log, #key-card, #battlefield-overview) {
   font: 700 2.55cqw / 3cqw "Game Web Font", ui-monospace, monospace; letter-spacing: .3em;
 }
 [data-presentation="enhanced"] :is(#save-catalog, #character-record) h2 { font-size: 1em; letter-spacing: inherit; }
@@ -405,7 +405,7 @@
   font: 700 clamp(10px, 1.65cqw, 24px) / 1.4 "Game Web Font", ui-monospace, monospace;
 }
 [data-presentation="enhanced"] #sort-command .command-key { color: var(--control-paper); }
-[data-presentation="enhanced"] :is(#shop-buyer, #temple-repair, #typed-answers, #continue-line) { color: var(--control-green); }
+[data-presentation="enhanced"] :is(#shop-buyer, #temple-repair, #typed-answers, #continue-line, #thrown-line) { color: var(--control-green); }
 [data-presentation="enhanced"] #continue-line button { letter-spacing: inherit; }
 [data-presentation="enhanced"] #continue-line .continue-save { color: var(--control-paper); }
 [data-presentation="enhanced"] #fix-report { color: var(--control-paper); }

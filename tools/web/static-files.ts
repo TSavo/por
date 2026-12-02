@@ -30,6 +30,7 @@ export function pageFiles(): Map<string, string> {
     ["/translate-text.mjs", fromPortRoot("tools", "translate-text.mjs")],
     ["/translation-es.mjs", fromPortRoot("tools", "translations", "es.mjs")],
     ["/temple-repair.mjs", fromPortRoot("tools", "temple-repair.mjs")],
+    ["/thrown-return.mjs", fromPortRoot("tools", "thrown-return.mjs")],
     ["/ready-mark.mjs", fromPortRoot("tools", "ready-mark.mjs")],
     ["/creation-panel.mjs", fromPortRoot("tools", "creation-panel.mjs")],
     ["/renderer.js", fromPortRoot("tools", "renderer.js")],
