@@ -493,6 +493,8 @@ export const code = resolve({
   spellMenu: { "1.0": { slice: 19, at: 0x297b, end: 0x2af5 }, "1.3": { slice: 19, at: 0x299c, end: 0x2b0d } },
   /** A shop's Buy list: the stock at frame -0x13 (far), the highlighted row's index at frame -0x15 (#407). */
   shopBuy: { "1.0": { slice: 6, at: 0x34f, end: 0x460 }, "1.3": { slice: 6, at: 0x361, end: 0x474 } },
+  /** The Buy list's selector (#525): formats the stock in `data.treasureItems`, runs the list menu, returns the chosen item. */
+  shopStockMenu: { "1.0": { slice: 6, at: 0x30 }, "1.3": { slice: 6, at: 0x30 } },
   inventorySelector: { "1.0": { slice: 19, at: 0xefb, end: 0x14ca }, "1.3": { slice: 19, at: 0xef8, end: 0x14d0 } },
   /**
    * Treasure's Take Items (#399): picks items from `data.treasureItems` until Exit; each one Take gives

@@ -14,6 +14,7 @@ import { parseRosterImport, rosterImportFiles, rosterImportRefusal } from "./ros
 import { installAiRouting } from "./ai-routing.js";
 import { installAimOrder } from "./aim-order.js";
 import { installSpellCounts } from "./spell-counts.js";
+import { installShopFilter } from "./shop-filter.js";
 import "./enhanced-art-env.js";
 import { diagnosticFiles, engineHost } from "./engine-host.js";
 import { Cpu } from "../src/cpu/machine.js";
@@ -360,6 +361,7 @@ function fresh(requestKey?: (cpu: Cpu, keys: BiosKey[], blocking: boolean) => vo
   installAimOrder(cpu);
   // Enhanced: a spell listed again shows once, "Bless (x3)" (#523).
   installSpellCounts(cpu);
+  installShopFilter(cpu);
   cpu.ss = boot.ss;
   cpu.sp = boot.sp || 0xfffe;
   cpu.ds = 0x2000;

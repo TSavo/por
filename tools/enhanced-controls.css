@@ -399,7 +399,8 @@
 [data-presentation="enhanced"] #sort-command .command-key { color: var(--control-paper); }
 [data-presentation="enhanced"] #shop-buyer { color: var(--control-green); }
 [data-presentation="enhanced"] #shop-buyer .command-label, [data-presentation="enhanced"] #shop-buyer-name,
-[data-presentation="enhanced"] #buyer-command .command-key { color: var(--control-paper); }
+[data-presentation="enhanced"] #buyer-command .command-key,
+[data-presentation="enhanced"] :is(#shop-filter-shown, #filter-command .command-key, #usable-command .command-key) { color: var(--control-paper); }
 [data-presentation="enhanced"] #buyer-command {
   padding: 0 .1em; min-height: 0; border: 0; border-radius: 0; color: var(--control-green); background: transparent; font: inherit;
   letter-spacing: inherit;

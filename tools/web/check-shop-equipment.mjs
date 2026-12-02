@@ -146,6 +146,17 @@ try {
   assert.match(await chrome.evaluate("spellSummary.textContent"), new RegExp(`^${after.buyer} looks at `));
   log(`ok   next bUyer: ${before.buyer} to ${after.buyer} on row ${after.index} with ${keys.join(" ")}`);
   if (shots) await chrome.screenshot(join(shots, "shop-next-buyer.png"));
+  // The Buy list filter (#525): F steps to Melee, S keeps what the buyer can use; the list is the game's.
+  const total = (await chrome.evaluate("state.shopBuy.filter.total"));
+  await chrome.key("f");
+  await chrome.until("Melee", `!switchingBuyer && state.shopBuy?.filter?.kind === "melee"`, 60);
+  const melee = JSON.parse(await chrome.evaluate("JSON.stringify(state.shopBuy.filter)"));
+  assert.ok(melee.shown < total, `Melee shows fewer rows: ${JSON.stringify(melee)}`);
+  assert.match(await chrome.evaluate("document.querySelector('#shop-filter-shown').textContent"), new RegExp(`^Melee ${melee.shown} of ${total}$`));
+  await chrome.key("s");
+  await chrome.until("usable Melee", `!switchingBuyer && state.shopBuy?.filter?.usable === true`, 60);
+  log(`ok   Filter and Show Usable: ${await chrome.evaluate("document.querySelector('#shop-filter-shown').textContent")}`);
+  if (shots) await chrome.screenshot(join(shots, "shop-filter.png"));
 } catch (error) {
   log(`  runner: ${output.split("\n").filter((entry) => /POR_KEY|rror/.test(entry)).slice(-20).join("\n  runner: ")}`);
   throw error;
