@@ -16,4 +16,5 @@ Done 2026-12-01.
 
 Chrome check (2026-12-02): tools/web/check-quick-load.mjs (`npm run verify:quick-load`) on the web build
 (tools/web/serve.ts): import slot H, load it, F5, turn, F8, Y; the page restarts and loads the quick save
-to the same square and facing. Next: a packaged Electron run of the same.
+to the same square and facing. Packaged (2026-12-02): tools/web/check-packaged-quick-load.mjs passes in the
+staged Linux app; evidence in qa/electron-quick-load-*/.
