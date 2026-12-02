@@ -1409,11 +1409,23 @@ playArea.addEventListener("mouseleave", () => { mouseWord.hidden = true; });
 // Touch (#529), Enhanced: on a coarse pointer, a key strip under the game (tools/touch-keys.mjs) presses the
 // keys a tap cannot, as the gamepad does; a long press, the browser's context menu, is Escape above.
 let showTouchKeys = () => {};
+// A phone keyboard commits a whole word at once: its letters go one at a time, each once the game has taken
+// the one before, as typed keys would.
+let touchTyping = Promise.resolve();
+function touchPress({ key, code }) {
+  touchTyping = touchTyping.then(async () => {
+    const sequence = state.sequence;
+    const deadline = performance.now() + 5_000;
+    while (performance.now() < deadline && !state.stopped && (!state.ready || posting)) await waitForGamePoll();
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true }));
+    while (performance.now() < deadline && !state.stopped && state.sequence === sequence) await waitForGamePoll();
+  });
+}
 void import("/touch-keys.mjs").then(({ startTouchKeys }) => {
   showTouchKeys = startTouchKeys({
     strip: document.querySelector("#touch-keys"), field: document.querySelector("#touch-typing"),
     enabled: () => enhanced,
-    press: ({ key, code }) => document.body.dispatchEvent(new KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true })),
+    press: touchPress,
   });
 });
 // A gamepad (#515), Enhanced: its buttons press the keys the page already takes (tools/gamepad.mjs).
