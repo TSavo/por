@@ -55,6 +55,11 @@ export class CombatLog {
     else this.entries.push([round, line]);
     this.revision++;
   }
+  /** A line the host saw drawn once (Guarding): taken as it is, in the current round. */
+  addLine(text: string): void {
+    this.entries.push([Math.max(this.round, 1), text]);
+    this.revision++;
+  }
   view(): CombatLogEntry[] {
     return this.entries.map(([round, text]) => [round, text]);
   }
@@ -65,11 +70,29 @@ export class CombatLog {
  * rows 10 to 21, the cells the host takes as the report), left to right, rows joined by a space.
  */
 export function reportText(glyphs: readonly [cell: number, character: number, color: number][]): string {
-  const report = panelRows(glyphs, 423, 860) as string;
-  if (report) return report;
-  // A combatant that ends its turn on guard: the game prints Guarding under its name and stats.
+  // A combatant on guard is taken as the game draws the word (guardingText), not here.
+  return panelRows(glyphs, 423, 860) as string;
+}
+
+/**
+ * "NAME Guarding" when the game has printed "Guarding" on the bottom line under a combatant's stats. It
+ * prints it as the turn ends and goes straight on to the next combatant with no pause, so the host takes
+ * it as the word is drawn (`watchGuarding`), not at a prompt.
+ */
+export function guardingText(glyphs: readonly [cell: number, character: number, color: number][]): string {
+  const bottom = glyphs.filter(([cell]) => cell >= 960 && cell < 1000).sort(([a], [b]) => a - b)
+    .map(([, character]) => String.fromCharCode(character)).join("");
   const stats = panelRows(glyphs, 0, 423, true) as string[];
-  return stats.includes("Guarding") ? `${stats[0]} Guarding` : "";
+  return bottom === "Guarding" && stats[0] ? `${stats[0]} Guarding` : "";
+}
+
+/** Calls `seen` each time the game finishes drawing the word "Guarding" (one glyph at a time). */
+export function watchGuarding(seen: () => void): (character: number) => void {
+  let drawn = "";
+  return (character) => {
+    drawn = (drawn + String.fromCharCode(character)).slice(-8);
+    if (drawn === "Guarding") seen();
+  };
 }
 
 function panelRows(glyphs: readonly [number, number, number][], from: number, to: number, list = false): string | string[] {

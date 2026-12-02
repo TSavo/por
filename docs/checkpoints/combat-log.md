@@ -12,4 +12,6 @@ Done 2026-12-01.
 - Checks: tools/verify-combat-log.mjs (the same fight with and without the log ends identically),
   tools/web/check-combat-log.mjs (Chrome). npm run verify:combat-log.
 
-Next: Guarding is only logged when the panel shows it at a prompt; the game prints it with no pause.
+Guarding (2026-12-02): the game prints "Guarding" on the bottom line with no pause; the host now takes it
+as the word is drawn (glyph observer, watchGuarding/guardingText in tools/combat-log.ts). Before, it was
+never logged (the old test looked under the stats). Check: tools/verify-combat-log-guard.mjs.

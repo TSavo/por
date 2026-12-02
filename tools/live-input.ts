@@ -42,7 +42,7 @@ import type { RuntimeNarrationUnit } from "../src/runtime/narration.js";
 import { currentObjective, isOpenObjective, kovelJournalTransition, sokalReturnJournalArrival, trackedJournalObjective, type JournalLead } from "../src/runtime/adventure-log.js";
 import type { BiosKey } from "../src/runtime/dos.js";
 import { gameProgress } from "../src/runtime/far.js";
-import { blankTextCell, cellWriteMark, displayPalette, journalFrame, paletteObservers, paletteState, screen, visibleGameRunes, visibleGameText, visiblePanelFrame, type PanelFrameStamp } from "../src/runtime/video.js";
+import { blankTextCell, cellWriteMark, glyphObservers, displayPalette, journalFrame, paletteObservers, paletteState, screen, visibleGameRunes, visibleGameText, visiblePanelFrame, type PanelFrameStamp } from "../src/runtime/video.js";
 import { encodePng } from "./png.js";
 import { combatEffectFlightFamily, loadCombatEffects, combatHighlightPixel, loadCombatArtMatcher, monsterCombatKey, partyCombatKey, partyRecolorKey, randomCombatKey, type CombatArtPlacement } from "./combat-art.js";
 import { loadCharacterSheetArt, loadPortraitArt, matchScriptIllustration } from "./portrait-art.js";
@@ -58,7 +58,7 @@ import type { Automap, ExploredPosition } from "./automap.js";
 import { authoredScriptPosition, code, data, eclGlobalOffset, isAt, isBattleEntryPoll, returnsTo, segment as unit } from "../src/runtime/bindings.js";
 import { standaloneTrace } from "./standalone-trace.js";
 import { narrationLedger } from "./narration-ledger.js";
-import { CombatLog, reportShown, reportText, type CombatLogEntry } from "./combat-log.js";
+import { CombatLog, guardingText, reportShown, reportText, watchGuarding, type CombatLogEntry } from "./combat-log.js";
 import { battlefieldOverview, type BattlefieldView } from "./battlefield-overview.js";
 
 const env = engineHost().env;
@@ -370,6 +370,12 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let shopBuy: { buyer: string; index: number; filter?: ShopFilterState } | undefined;
   /** The fight's reports by round (#512): Enhanced, while a fight is on. */
   const combatLog = new CombatLog();
+  // Guarding is printed with no pause (#512): taken as the game draws the word.
+  glyphObservers.add(watchGuarding(() => {
+    if (toldPresentation !== "enhanced" || env.POR_COMBAT_LOG === "off") return;
+    const text = guardingText(visibleGameText());
+    if (text) combatLog.addLine(text);
+  }));
   let combatLogView: CombatLogEntry[] | undefined;
   /** The whole battlefield (#517), Enhanced, at a prompt in a fight. */
   let battlefieldView: BattlefieldView | undefined;
