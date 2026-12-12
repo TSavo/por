@@ -1,4 +1,4 @@
-import type { Cpu } from "../src/cpu/machine.js";
+import { StepBudgetExceeded, type Cpu } from "../src/cpu/machine.js";
 import { code, codeSegment, data, segment, type Where } from "../src/runtime/bindings.js";
 import { withFarStatePreserved } from "../src/runtime/far.js";
 import { loadedSlices } from "../src/runtime/overlay.js";
@@ -107,8 +107,20 @@ export interface Decision { direction?: number; wait?: boolean }
 /**
  * The way, as routeDirection gives it, or when allies alone close every way: the first step of the
  * cheapest way through them (each ally's square costs more) when that square is free, else wait.
+ * A search whose question to the game runs out of its step budget (stepQuery) finds no route: the game's
+ * own direction stands, as for a closed room, instead of the budget error stopping the game. The search
+ * runs on a copy, so the live game is untouched.
  */
 export function routeDecision(cpu: Cpu, actor: Combatant, target: Combatant): Decision | undefined {
+  try {
+    return searchedDecision(cpu, actor, target);
+  } catch (error) {
+    if (error instanceof StepBudgetExceeded) return;
+    throw error;
+  }
+}
+
+function searchedDecision(cpu: Cpu, actor: Combatant, target: Combatant): Decision | undefined {
   if (cpu.read8(segment.data, data.gameState) !== 5) return;
   const row = combatIndex(cpu, actor), goal = combatIndex(cpu, target);
   if (!row || !goal) return;

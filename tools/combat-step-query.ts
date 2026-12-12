@@ -5,6 +5,9 @@ import { callOriginal } from "./original-call.js";
 /** A far pointer to a combatant's character record. */
 export interface Combatant { segment: number; offset: number }
 
+/** Steps one question to the game's own code may take in a copy (`stepQuery`). */
+const questionBudget = 5_000_000;
+
 /** The combat arena's size in squares, as the move searches use it. */
 export const arenaWidth = 50, arenaHeight = 25;
 
@@ -32,7 +35,11 @@ export function stepQuery(cpu: Cpu, actor: Combatant, row: number) {
   const query = new Cpu();
   query.mem.set(cpu.mem);
   for (const key of ["ax", "bx", "cx", "dx", "si", "di", "bp", "sp", "cs", "ds", "ss", "es", "ip"] as const) query[key] = cpu[key];
-  query.stepBudget = 5_000_000;
+  // The budget is for one question: a tight loop in the copy trips it instead of hanging. A search asks
+  // thousands of questions (8 from every square it reaches), so each one gets the whole budget again;
+  // a shared budget ran out on a whole-arena search by a large creature and stopped the game.
+  const fresh = () => { query.stepBudget = query.steps + questionBudget; };
+  fresh();
   // Bytes the probe and the effect test fill, well below the live stack.
   const scratch = (query.sp - 0x400) & 0xffff;
   query.sp = (scratch - 0x10) & 0xffff;
@@ -42,9 +49,12 @@ export function stepQuery(cpu: Cpu, actor: Combatant, row: number) {
   return {
     query,
     place,
+    /** A whole budget for the next question asked of `query` directly. */
+    fresh,
     /** One step from (x, y): the combatant in the way (its row, or 0), the costliest terrain there (0: the edge), where it lands. */
     probe(x: number, y: number, direction: number) {
       place(x, y);
+      fresh();
       callOriginal(query, code.combatStepProbe, [actor.segment, actor.offset, direction, query.ss, scratch, query.ss, scratch + 1]);
       return {
         occupant: query.read8(query.ss, scratch),
@@ -53,7 +63,7 @@ export function stepQuery(cpu: Cpu, actor: Combatant, row: number) {
       };
     },
     /** Whether the combatant has `effect`, by the game's own test (the record it finds goes to scratch). */
-    hasEffect: (effect: number) => !!(callOriginal(query, code.hasEffect, [actor.segment, actor.offset, effect, query.ss, scratch + 2]) & 0xff),
+    hasEffect: (effect: number) => (fresh(), !!(callOriginal(query, code.hasEffect, [actor.segment, actor.offset, effect, query.ss, scratch + 2]) & 0xff)),
     /** What the terrain costs to enter, by the game's table (`data.terrainCost`). */
     cost: (terrain: number) => query.read8(segment.data, data.terrainCost + terrain * 4),
   };
