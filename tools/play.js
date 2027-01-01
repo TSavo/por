@@ -1367,7 +1367,7 @@ const mouseTargets = new Set([screen, gameText, tileArt, playArea]);
 let mouseSending = false;
 function mouseReady(event) {
   return enhanced && mousePlay && (mouseTargets.has(event.target) || tileArt.contains(event.target)) && state.ready && !state.journal && !state.stopped &&
-    automap.hidden && !travelExpanded && combatLogPanel.hidden && recordPanel.hidden && quickLoadAsk.hidden && keyCardPanel.hidden;
+    (automap.hidden || !exploringMenu()) && !travelExpanded && combatLogPanel.hidden && recordPanel.hidden && quickLoadAsk.hidden && keyCardPanel.hidden;
 }
 function mouseCell(event) {
   const rect = (gameText.hidden ? screen : gameText).getBoundingClientRect();
@@ -4947,6 +4947,11 @@ async function poll() {
     bootWheel.hidden = !showWheel;
     document.documentElement.classList.toggle("code-wheel-open", showWheel);
     if (restoreGameFocus) screen.focus({ preventScroll: true });
+    // Opening the map focuses Exit. An encounter with the map still open needs Enter and the
+    // menu letters on the game, not on that button (#588).
+    if (!automap.hidden && !exploringMenu() && document.activeElement instanceof HTMLElement && automap.contains(document.activeElement)) {
+      screen.focus({ preventScroll: true });
+    }
     closeJournal.disabled = !state.ready || Boolean(state.presentationPolling) || Boolean(state.stopped);
     autoTrack.disabled = closeJournal.disabled;
     mapToggle.disabled = !state.exploration && !(enhanced && state.travel && travelArtReady);
@@ -5025,6 +5030,10 @@ function commandRow() {
   const row = Array(40).fill(" ");
   for (const [cell, character] of state.text ?? []) if (cell >= 960) row[cell - 960] = String.fromCharCode(character);
   return row.join("").replace(/\s+/g, " ").trim();
+}
+/** The original exploration command line. The automap keeps its own keys only while this is up. */
+function exploringMenu(menu = commandRow()) {
+  return /(?:Area )?Cast View Encamp Search Look$/.test(menu);
 }
 /**
  * Enhanced Up and Down in the original's selection screens. There the original moves the highlight
@@ -5229,18 +5238,23 @@ window.addEventListener("keydown", (event) => {
       toggleAutomap();
       return;
     }
-    if (event.key.toLowerCase() === "p" && !event.shiftKey && !(event.target instanceof HTMLElement && event.target.closest("#map-note-editor"))) {
-      event.preventDefault();
-      void saveMapPicture();
+    // While exploring, the map keeps P and swallows keys that are not movement, so notes and
+    // walking stay on the map. An encounter, a fight, or any other prompt is the original game's:
+    // those keys (and Parlay's P) reach it with the map still open (#588).
+    if (exploringMenu()) {
+      if (event.key.toLowerCase() === "p" && !event.shiftKey && !(event.target instanceof HTMLElement && event.target.closest("#map-note-editor"))) {
+        event.preventDefault();
+        void saveMapPicture();
+        return;
+      }
+      // Movement still reaches the game so the party arrow can tween while the map is open.
+      const move = keypadDirections[event.code] ?? commands[event.key];
+      if (repeatingKeys.has(move)) {
+        event.preventDefault();
+        void send(move);
+      }
       return;
     }
-    // Movement still reaches the game so the party arrow can tween while the map is open.
-    const move = keypadDirections[event.code] ?? commands[event.key];
-    if (repeatingKeys.has(move)) {
-      event.preventDefault();
-      void send(move);
-    }
-    return;
   }
   if (event.target instanceof HTMLButtonElement && ["Enter", " "].includes(event.key)) return;
   // In Classic, J reaches the original game like any other key.

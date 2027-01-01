@@ -22,6 +22,7 @@
     "verify:map-journal": "node tools/verify-map-journal.mjs",
     "verify:map-notes": "node tools/web/check-map-notes.mjs",
     "verify:map-picture": "node tools/web/check-map-picture.mjs",
+    "verify:map-encounter": "node tools/web/check-map-encounter.mjs",
     "verify:journal-map": "node tools/web/check-journal-map.mjs",
     "verify:reclaimed-places": "tsx tools/verify-reclaimed-places.ts && node tools/web/check-reclaimed-places.mjs && node tools/web/check-restoration-art.mjs",
     "verify:character-progress": "node tools/web/check-character-progress.mjs",
