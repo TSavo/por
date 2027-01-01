@@ -1,6 +1,15 @@
-## Release candidate 1
+## Release candidate 2
 
-This is the first release candidate of Pool of Radiance Special Edition: the whole game, in Enhanced, from the port's own data, with every quality-of-life feature below. None of them changes the original game's rules. Please report anything that looks or plays wrong on the [issues page](https://github.com/TSavo/por/issues).
+This is the second release candidate of Pool of Radiance Special Edition: the whole game, in Enhanced, from the port's own data, with every quality-of-life feature below. None of them changes the original game's rules. Please report anything that looks or plays wrong on the [issues page](https://github.com/TSavo/por/issues).
+
+## Since release candidate 1
+
+- **Fights keep going.** A fight no longer stops the game when a large creature searches the whole battlefield for a way to its target. The orc fight at Sokal Keep is one place this happened.
+- **The map can stay open.** When you meet someone with the automap open, Combat, Wait, Flee, Parlay and the other choices work, and a click on those words works too. You no longer have to close the map first.
+- **The mouse.** A click at "Press Enter to continue" goes on. A choice printed right after its prompt, such as View:Items, is its own word. On the portrait, Head, Body and Keep take a click on the plain key letter.
+- **Touch typing.** On a phone, a keyboard that composes a word sends each letter once, when the word is committed, and Backspace on an empty field works.
+- **Original slips.** Backspace in an amount clears the digit from the screen. Escape in a scene's list of choices leaves the list up instead of picking the highlighted choice.
+- **Combat extras.** F6's whole battlefield shows only the combatants the game itself draws. F7's combat log records Guarding. Alt+1 to Alt+8 open Items only when the game offers Items. F8's quick-load question sits on the game's command row.
 
 ## What's new
 
@@ -27,4 +36,3 @@ Everything below is in Enhanced. It works through the original game's own menus 
 - **Saves.** The save list shows each party, its place and the date. **Name** a save, **Copy** it, and **Restore** a copy or the backup kept when a slot is overwritten. **Autosave** (off until chosen in Settings) keeps a save on entering a new area and before a fight (after jjanow's [OpenGoldBox](https://github.com/jjanow/OpenGoldBox) and Joonas's [Gold Box Companion](https://gbc.zorbus.net/)). **F5** quick saves and **F8** quick loads (after Talonius's [Brazen Crows](https://github.com/talonius/bc-pool-of-radiance) and DrEvil-TitaniumHelix's [Gold Box Plus](https://github.com/DrEvil-TitaniumHelix/pool-of-radiance-remake)). A full disk or a damaged save file no longer stops the game.
 - **The roster, the library and Curse of the Azure Bonds.** The roster doubles as the party's vault, showing what each stored character carries (after Talonius's [Brazen Crows](https://github.com/talonius/bc-pool-of-radiance)). The character library lists the roster (after jjanow's [OpenGoldBox](https://github.com/jjanow/OpenGoldBox)); **Export** and **Import** move characters byte for byte, never as duplicates. **cUrse** shows what *Curse of the Azure Bonds* will keep of a character and saves the files Curse's own **Add > Pool** reads. The import rules come from jjanow's [OpenGoldBox](https://github.com/jjanow/OpenGoldBox)'s study of Curse's own import, and the transfer was checked in Curse itself.
 - **The desktop app** is checked as shipped: its saves, save list and shops are exercised in the packaged app itself.
-
