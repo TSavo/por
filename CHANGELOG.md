@@ -12,6 +12,7 @@ Release candidate 2: the fixes below since release candidate 1. None of them cha
 - Touch Type: a phone keyboard that composes a word sends each letter once, and Backspace on an empty field works ([#529](https://github.com/TSavo/por/issues/529)).
 - Backspace in an amount clears the erased digit from the screen, and Escape in a scene's list of choices leaves the list up ([#535](https://github.com/TSavo/por/issues/535)).
 - F6's whole battlefield shows only the combatants the game draws ([#517](https://github.com/TSavo/por/issues/517)). F7's combat log records Guarding ([#512](https://github.com/TSavo/por/issues/512)). Alt+1 to Alt+8 open Items only where the game offers it ([#520](https://github.com/TSavo/por/issues/520)). F8's quick-load question sits on the game's command row ([#513](https://github.com/TSavo/por/issues/513)).
+- An uncaught error now shows a message and writes an error report instead of freezing the game. Slot saves are left as they were; a recovery save is written from the last safe exploring prompt. The desktop app writes the report to `crash-reports/` in its user data folder; the browser downloads `por-crash-….txt` ([#594](https://github.com/TSavo/por/pull/594)).
 
 ## 0.1.0-rc.1 (2026-12-02)
 
