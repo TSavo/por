@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0-rc.2 (2027-01-01)
+
+Release candidate 2: the fixes below since release candidate 1. None of them changes the original rules.
+
+### Fixes since release candidate 1
+
+- A fight no longer stops the game when a large creature's route search covers the whole battlefield ([#589](https://github.com/TSavo/por/issues/589), [#590](https://github.com/TSavo/por/pull/590)).
+- With the automap open, an encounter's choices and clicks reach the game ([#588](https://github.com/TSavo/por/issues/588), [#591](https://github.com/TSavo/por/pull/591)).
+- Mouse play: a click at Press Enter continues, a choice printed after its prompt is its own word, and the portrait's Head, Body and Keep take a click on the plain key letter ([#514](https://github.com/TSavo/por/issues/514)).
+- Touch Type: a phone keyboard that composes a word sends each letter once, and Backspace on an empty field works ([#529](https://github.com/TSavo/por/issues/529)).
+- Backspace in an amount clears the erased digit from the screen, and Escape in a scene's list of choices leaves the list up ([#535](https://github.com/TSavo/por/issues/535)).
+- F6's whole battlefield shows only the combatants the game draws ([#517](https://github.com/TSavo/por/issues/517)). F7's combat log records Guarding ([#512](https://github.com/TSavo/por/issues/512)). Alt+1 to Alt+8 open Items only where the game offers it ([#520](https://github.com/TSavo/por/issues/520)). F8's quick-load question sits on the game's command row ([#513](https://github.com/TSavo/por/issues/513)).
+
 ## 0.1.0-rc.1 (2026-12-02)
 
 Release candidate 1: every Enhanced feature below, none of which changes the original rules.
