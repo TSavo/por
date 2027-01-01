@@ -111,7 +111,7 @@ async function start() {
   });
   session = next;
   engine = running = startEngine({
-    entries: [...entries, ...provider.residentRecords()], root, env: { ...runnerEnv, ...index.engineEnv },
+    entries: [...entries, ...provider.residentRecords()], root, env: { ...runnerEnv, POR_BUILD_VERSION: String(index.buildVersion ?? ""), ...index.engineEnv },
     onLines(lines) { for (const line of lines) next.line(line); },
     onPut(id, data) {
       storageWrite = commitRecord(id, data).finally(() => { storageWrite = undefined; });
@@ -263,6 +263,7 @@ declare global {
       getOriginalFiles(): Promise<HostOriginalFiles | { problem: string } | null>;
       quitGame(): Promise<void>;
       forgetOriginalFiles(): Promise<void>;
+      writeCrashReport(name: string, report: string): Promise<string>;
       onOriginalFiles(callback: (payload: HostOriginalFiles) => void): void;
     };
   }

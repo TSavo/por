@@ -10,7 +10,7 @@
 import type { SlotSummary } from "./save-slots.js";
 
 export interface ContinueSave {
-  kind: "slot" | "autosave" | "quick";
+  kind: "slot" | "autosave" | "quick" | "crash";
   letter: string;
   /** The autosave's place in the slot's copies. */
   index?: number;
@@ -21,7 +21,7 @@ export interface ContinueSave {
   description?: string;
 }
 
-export function latestSave(slots: readonly SlotSummary[], quick?: SlotSummary): ContinueSave | undefined {
+export function latestSave(slots: readonly SlotSummary[], quick?: SlotSummary, crash?: SlotSummary): ContinueSave | undefined {
   const found: ContinueSave[] = [];
   for (const slot of slots) {
     if (slot.unreadable) continue;
@@ -35,5 +35,6 @@ export function latestSave(slots: readonly SlotSummary[], quick?: SlotSummary): 
     });
   }
   if (quick?.savedAt && quick.party.length) found.push({ kind: "quick", letter: quick.letter, savedAt: quick.savedAt, place: quick.place, party: quick.party });
+  if (crash?.savedAt && crash.party.length) found.push({ kind: "crash", letter: crash.letter, savedAt: crash.savedAt, place: crash.place, party: crash.party });
   return found.reduce<ContinueSave | undefined>((best, save) => !best || save.savedAt > best.savedAt ? save : best, undefined);
 }
