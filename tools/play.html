@@ -615,6 +615,14 @@
         <p class="command-line"><span id="storage-error-title">Save failed:</span>
           <button type="button" id="retry-storage" aria-keyshortcuts="R Enter">Retry</button></p>
       </section>
+      <section id="crash-error" class="message-box" role="alertdialog" aria-labelledby="crash-error-title" aria-describedby="crash-message" hidden>
+        <p id="crash-message"></p>
+        <p id="crash-path"></p>
+        <p class="command-line"><span id="crash-error-title">Game stopped:</span>
+          <button type="button" id="crash-save" aria-keyshortcuts="S">Save</button>
+          <button type="button" id="crash-download" aria-keyshortcuts="D">Download report</button>
+          <button type="button" id="crash-close" aria-keyshortcuts="Escape Enter">Close</button></p>
+      </section>
       <!-- Settings open inside the game's frame like the journal and the map, in the game's font (audit item 3). -->
       <section id="settings" aria-label="Settings" hidden>
         <h2>Settings</h2>

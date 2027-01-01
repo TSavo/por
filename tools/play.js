@@ -1699,7 +1699,7 @@ function renderContinueLine(view) {
   const save = enhanced && !view.stopped && !view.journal && saveCatalogView ? view.continueSave : undefined;
   continueLine.hidden = !save || continuing;
   if (!save) return;
-  const where = { slot: `Slot ${save.letter}`, autosave: `Autosave of slot ${save.letter}`, quick: "Quick save" }[save.kind];
+  const where = { slot: `Slot ${save.letter}`, autosave: `Autosave of slot ${save.letter}`, quick: "Quick save", crash: "Crash recovery save" }[save.kind];
   const place = save.place ? geographyModel.areas?.find((entry) => entry.id === save.place.area)?.label ?? areaNames[save.place.area] : "";
   const text = [where, save.description ? `"${save.description}"` : "", saveCatalogView.partyText(save.party), place, saveCatalogView.savedWhen(save.savedAt)]
     .filter(Boolean).join("  ·  ");
@@ -1712,8 +1712,8 @@ async function continueGame() {
   continuing = true;
   continueLine.hidden = true;
   try {
-    if (save.kind === "quick") {
-      await sendToGameInTurn(":quick-load");
+    if (save.kind === "quick" || save.kind === "crash") {
+      await sendToGameInTurn(save.kind === "crash" ? ":crash-load" : ":quick-load");
       const letter = state.quickLoadLetter;
       if (!letter) return;
       await sendToGameInTurn("l");
@@ -5003,7 +5003,8 @@ async function poll() {
     playPendingSounds();
     playTitleCue();
     playPendingVoice();
-    status.textContent = state.stopped ?? state.notice ??
+    if (state.crash) showCrash(state.crash);
+    status.textContent = state.crash?.notice ?? state.stopped ?? state.notice ??
       (codeWheel.ended ? "The game has ended. Reload the page to start again." : undefined) ??
       codeWheelStatus() ??
       (waitingForFerryPayer(activeTravel) ? "Choose who pays 1 platinum for Sokal Keep. Esc to stop travel." : undefined) ??
@@ -5298,4 +5299,57 @@ window.addEventListener("message", ({ source, origin, data }) => {
   const key = wheelKey(data?.codeWheelKey);
   if (key) void send(key);
 });
+const crashBox = document.querySelector("#crash-error");
+const crashMessage = document.querySelector("#crash-message");
+const crashPath = document.querySelector("#crash-path");
+const crashSaveButton = document.querySelector("#crash-save");
+let crashShown;
+function downloadCrashReport(crash) {
+  const blob = new Blob([crash.report], { type: "text/plain" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = crash.name || "por-crash.txt";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+async function keepCrashReport(crash) {
+  if (crash.reportPath) return crash.reportPath;
+  if (window.porElectron?.writeCrashReport) {
+    try { return await window.porElectron.writeCrashReport(crash.name, crash.report); }
+    catch (error) { console.error("Cannot write the crash report", error); }
+  }
+  try {
+    const key = "por.crash-report.v1";
+    localStorage.setItem(key, JSON.stringify({ name: crash.name, report: crash.report }));
+  } catch {}
+  downloadCrashReport(crash);
+  return crash.name ? `your download folder, as ${crash.name}` : "your download folder";
+}
+function showCrash(crash) {
+  if (!crashBox || crashShown === crash.report) return;
+  crashShown = crash.report;
+  crashMessage.textContent = crash.notice || "The game stopped because of an error.";
+  crashPath.textContent = crash.reportPath ? `Error report: ${crash.reportPath}` : "The error report is being saved.";
+  crashSaveButton.hidden = !/recovery save/i.test(crash.recovery || "");
+  crashBox.hidden = false;
+  crashSaveButton.hidden ? document.querySelector("#crash-download").focus({ preventScroll: true })
+    : crashSaveButton.focus({ preventScroll: true });
+  void keepCrashReport(crash).then((path) => {
+    if (path) crashPath.textContent = `Error report: ${path}. Attach that file to a GitHub issue.`;
+  });
+}
+document.querySelector("#crash-save")?.addEventListener("click", () => {
+  crashMessage.textContent = state.crash?.recovery || "The recovery save is ready. Restart the game and choose Continue.";
+});
+document.querySelector("#crash-download")?.addEventListener("click", () => {
+  if (state.crash) downloadCrashReport(state.crash);
+});
+document.querySelector("#crash-close")?.addEventListener("click", () => { crashBox.hidden = true; screen.focus({ preventScroll: true }); });
+window.addEventListener("keydown", (event) => {
+  if (crashBox?.hidden) return;
+  if (event.key === "Escape" || event.key === "Enter") {
+    event.preventDefault();
+    crashBox.hidden = true;
+  }
+}, true);
 void poll();

@@ -60,7 +60,7 @@ self.onmessage = async ({ data }: MessageEvent<EngineStart>) => {
     post({ type: "stopped", message: "Game stopped (exit 0)." });
   } catch (error) {
     flush();
-    post({ type: "stopped", message: error instanceof Error ? error.message : String(error),
+    post({ type: "stopped", message: error instanceof Error ? (error.stack || error.message) : String(error),
       dosExitCode: error instanceof DosExit ? error.code : undefined });
   }
 };

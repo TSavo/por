@@ -164,6 +164,10 @@ export class PlaySession {
   private saveSlotEvent = 0;
   private saveSlotAction: "load" | "save" | undefined;
   private lastDiagnostic = "";
+  crash: {
+    message: string; stack?: string; build?: string; report: string; reportPath?: string;
+    recovery?: string; notice: string; name: string;
+  } | undefined;
   private soundId = 0;
   private readonly sounds: Array<{ id: number; index: number; mode: number; step: number; enhancedOnly?: boolean }> = [];
   private textId = 0;
@@ -323,6 +327,9 @@ export class PlaySession {
       }
     } else if (line.startsWith("entry:")) {
       this.lastDiagnostic = line;
+    } else if (line.startsWith("POR_CRASH ")) {
+      this.crash = JSON.parse(line.slice("POR_CRASH ".length));
+      this.lastDiagnostic = this.crash?.notice ?? this.lastDiagnostic;
     }
   }
 
@@ -364,7 +371,7 @@ export class PlaySession {
       sequence: this.sequence, ready: this.ready, codeWheelAvailable: this.options.codeWheelAvailable,
       classicAvailable: this.options.classicAvailable, buildVersion: this.options.buildVersion,
       saveSlot: this.saveSlot ?? null, saveSlotEvent: this.saveSlotEvent, saveSlotAction: this.saveSlotAction ?? null,
-      stopped: this.stopped ?? null, notice: this.notice ?? null,
+      stopped: this.stopped ?? null, notice: this.notice ?? null, crash: this.crash ?? null,
     };
   }
 
@@ -416,7 +423,7 @@ export class PlaySession {
         : copying[3] !== undefined && Boolean(copied.copies?.[+copying[3]])));
     const validSort = command === ":sort-items" && expected === String(sequence) && Boolean(frame.itemSort);
     // Quick save and quick load (#513): the runner checks where each is allowed and says why not.
-    const validQuick = (command === ":quick-save" || command === ":quick-load") && expected === String(sequence);
+    const validQuick = (command === ":quick-save" || command === ":quick-load" || command === ":crash-load" || command === ":test-crash") && expected === String(sequence);
     const power = /^:(lay-on-hands|cure-disease) (\d)$/.exec(command);
     const validPower = Boolean(power && expected === String(sequence) && frame.paladinPowers &&
       (power[1] === "lay-on-hands" ? frame.paladinPowers.heal : frame.paladinPowers.cure) && +power[2] < frame.paladinPowers.party.length);

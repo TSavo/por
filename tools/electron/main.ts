@@ -9,7 +9,7 @@
  * A packaged app reads the files from `process.resourcesPath`. A checkout names them in
  * POR_LOOSE_DIR, or uses out/loose/ under the working directory.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, shell } from "electron";
@@ -191,6 +191,17 @@ ipcMain.handle("update:open", (event, url: unknown) => {
 ipcMain.handle("game:quit", (event) => {
   requireGameWindow(event);
   app.quit();
+});
+ipcMain.handle("crash:write", (event, name: unknown, report: unknown) => {
+  requireGameWindow(event);
+  if (typeof name !== "string" || !/^por-crash-[\w.-]+\.txt$/.test(name) || typeof report !== "string" || report.length > 2_000_000) {
+    throw new Error("Invalid crash report.");
+  }
+  const directory = join(app.getPath("userData"), "crash-reports");
+  mkdirSync(directory, { recursive: true });
+  const path = join(directory, name);
+  writeFileSync(path, report);
+  return path;
 });
 
 function runInPage(script: string): void {

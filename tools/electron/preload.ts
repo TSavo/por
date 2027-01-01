@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld("porElectron", {
   openUpdate: (url: string): Promise<void> => ipcRenderer.invoke("update:open", url),
   getOriginalFiles: (): Promise<HostOriginalFiles | { problem: string } | null> => ipcRenderer.invoke("original-files:get"),
   forgetOriginalFiles: (): Promise<void> => ipcRenderer.invoke("original-files:forget"),
+  writeCrashReport: (name: string, report: string): Promise<string> => ipcRenderer.invoke("crash:write", name, report),
   onOriginalFiles: (callback: (payload: HostOriginalFiles) => void) => {
     ipcRenderer.on("original-files:used", (_event, payload: HostOriginalFiles) => callback(payload));
   },

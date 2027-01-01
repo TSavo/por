@@ -29,7 +29,7 @@ import { arrivalArea, liveInput } from "./live-input.js";
 import { openJournalProfile } from "./journal-profile.js";
 import { stagePregenParty } from "./pregen-party.js";
 import { isPartyFile, openSaveSlots, saveSlotLetter, type SaveEnhancements } from "./save-slots.js";
-import { callTrace, exeByImage, farCall, farCallObservers, resetFarBudget, spMax, spMin } from "../src/runtime/far.js";
+import { callTrace, exeByImage, farCall, farCallObservers, resetFarBudget, spMax, spMin, type FarFn } from "../src/runtime/far.js";
 import { installImage, installProgram, loadedSlices, overlayCallObservers } from "../src/runtime/overlay.js";
 import { authoredScriptPosition, behaviour, code, codeSegment, data, eclGlobalOffset, far, gameVersion, previousRandomSeed, isAt, isFar, isTitleClockRead, loadTranslation, procedure, returnsTo, segment as unit, panelFrameDraw, startupInput } from "../src/runtime/bindings.js";
 import { OriginalSoundTraceRecorder } from "../src/runtime/sound-trace.js";
@@ -41,11 +41,17 @@ import { readJsonNow } from "../src/resources/provider.js";
 import { reclaimedAreas } from "./reclaimed-places.js";
 import { createHash } from "node:crypto";
 import { snapshotSave } from "./save-snapshot.js";
+import { crashNotice, crashReportName, engineStateFromCpu, formatCrashReport } from "./crash-report.js";
 
 // Where the engine runs (#225): this Node process, or a Web Worker in the page with its resources.
 const host = engineHost();
 const env = host.env;
-const print = (line: string) => host.print(line);
+const recentLines: string[] = [];
+const print = (line: string) => {
+  host.print(line);
+  recentLines.push(line);
+  if (recentLines.length > 40) recentLines.shift();
+};
 // Every file the game reads comes through the resource layer (#224): the directory's files become
 // `game:` or `original:` ids, the saves `save:` ids.
 const { root, resources: gameResources, directory: gameDirectory } = host.game
@@ -483,6 +489,13 @@ const input = liveAt === undefined ? undefined : liveInput(liveStep, () => {
   return leads;
 }, recording, automap, Boolean(port), port?.data.pictures, narrationManifest?.units);
 const saves = input && openSaveSlots(gameResources);
+/** Filled once the live save overlay is ready, so a crash can write a recovery save. */
+const crashHold: {
+  lastSafe?: Cpu;
+  nativeSave?: FarFn;
+  saves?: NonNullable<typeof saves>;
+} = {};
+let crashSafeReady = false;
 for (const { letter, reason } of saves ? saves.unreadable() : []) console.error(`POR_SAVE_UNREADABLE ${letter} ${reason}`);
 input?.setJournalStamp(() => adventureMessages);
 input?.setReclaimed(() => reclaimedAreas(cpu, unit.data));
@@ -704,6 +717,16 @@ if (input && saves) {
       return "The quick save could not be written, so the earlier one is kept.";
     }
   }, () => saves.armQuickLoad(mountedFiles), () => saves.quickSummary());
+  input.setRememberSafe(() => {
+    lastSafe.mem.set(cpu.mem);
+    for (const key of registers) lastSafe[key] = cpu[key];
+    lastSafeBlock = cpu.read8(unit.data, data.eclBlock);
+    crashSafeReady = true;
+  });
+  if (nativeSave) input.setCrashSave(() => saves.armCrashLoad(mountedFiles), () => saves.crashSummary());
+  crashHold.lastSafe = lastSafe;
+  crashHold.nativeSave = nativeSave;
+  crashHold.saves = saves;
   // Load, save, and save-and-exit entry points in the original disk overlay.
   for (const entry of [code.loadGame, code.saveGame, code.saveAndLeave]) {
     const offset = entry.at;
@@ -740,6 +763,7 @@ if (input && saves) {
           weaponSets(m).restore(saved?.enhancements?.weapons);
           characterStatistics(m).restore(saved?.enhancements?.statistics);
           saves.quickLoaded();
+          saves.crashLoaded();
         } else {
           committed = true;
           // A save the store cannot write (a full or read-only disk) leaves the slot's earlier save as it
@@ -894,11 +918,64 @@ try {
   const rows = text.join("");
   print(String(rows.replace(/ +$/gm, "").split(" ").length ? rows.match(/.{80}/g)?.filter((r) => r.trim()).join("\n") : "(blank text)"));
 } catch (error) {
-  if (host.game && error instanceof DosExit) throw error;
+  if (error instanceof DosExit) throw error;
+  if (error instanceof Error && error.message === "Live session closed") throw error;
   report("entry", error);
   print(
     `  regs bx:cx ${cpu.bx.toString(16)}:${cpu.cx.toString(16)} dx:ax ${cpu.dx.toString(16)}:${cpu.ax.toString(16)} es:di ${cpu.es.toString(16)}:${cpu.di.toString(16)}`,
   );
+  if (liveAt !== undefined) writeLiveCrash(error);
+}
+
+/** Write the crash report and, when the last safe exploring moment is known, a recovery save. */
+function writeLiveCrash(error: unknown): void {
+  const build = env.POR_BUILD_VERSION || "unknown";
+  let recovery: string | undefined;
+  const saves = crashHold.saves;
+  const nativeSave = crashHold.nativeSave;
+  const lastSafe = crashHold.lastSafe;
+  if (crashSafeReady && lastSafe && nativeSave && saves && input) {
+    try {
+      const letter = homeSlot ?? "A";
+      const files = snapshotSave(lastSafe, nativeSave, letter);
+      const game = files.find((file) => saveSlotLetter(file.name) === letter);
+      if (!game) throw new Error("no game file");
+      saves.crashSave(game.name, game.data, journal(), input.tracked(), files.filter((file) => file !== game),
+        automap?.snapshot(), enhancementsNow(lastSafe), savedPlaceFrom(lastSafe));
+      recovery = "A recovery save of the last safe moment was written. After restart, Continue or Load can open it. Your slot saves were not changed.";
+    } catch (saveError) {
+      recovery = `The recovery save could not be written (${saveError instanceof Error ? saveError.message : saveError}). Your slot saves were not changed.`;
+    }
+  } else {
+    recovery = "Your last completed save was not changed.";
+  }
+  const name = crashReportName();
+  let reportPath: string | undefined;
+  const report = formatCrashReport({
+    error, build, recentLines, trail: callTrace.slice(-12),
+    engine: engineStateFromCpu(cpu), recovery,
+  });
+  if (host.files) {
+    const directory = env.POR_CRASH_DIR
+      || (env.POR_SAVE_DIR ? host.files.join(host.files.dirname(env.POR_SAVE_DIR), "crash-reports") : "out/crash-reports");
+    try {
+      host.files.mkdir(directory);
+      reportPath = host.files.join(directory, name);
+      host.files.write(reportPath, report);
+    } catch (writeError) {
+      console.error(`POR_CRASH_WRITE failed ${writeError instanceof Error ? writeError.message : writeError}`);
+    }
+  }
+  const notice = crashNotice({ reportPath, recovery, canSave: crashSafeReady });
+  print(`POR_CRASH ${JSON.stringify({ message: error instanceof Error ? error.message : String(error),
+    stack: error instanceof Error ? error.stack : undefined, build, report, reportPath, recovery, notice, name })}`);
+}
+
+function savedPlaceFrom(from: Cpu): { area: number } | undefined {
+  const segment = from.read16(unit.data, data.eclGlobals + 2);
+  const offset = from.read16(unit.data, data.eclGlobals);
+  if (!segment && !offset) return;
+  return { area: arrivalArea(from.read16(segment, offset + eclGlobalOffset(0x49f2)), from.read8(unit.data, data.eclBlock)) };
 }
 
 if (adventureLog && host.files) {
@@ -910,7 +987,7 @@ if (adventureLog && host.files) {
   write(join("out", "adventure-journal.json"), JSON.stringify({ objective: currentObjective(leads), leads }, null, 2) + "\n");
   write(join("out", "adventure-journal.png"), encodePng(journalFrame(leads)));
 }
-if (liveAt !== undefined) host.exit(0);
+if (liveAt !== undefined) host.exit(recentLines.some((line) => line.startsWith("POR_CRASH ")) ? 1 : 0);
 // Without a live session, also run the script loader on a fresh machine.
 const loaderSegment = codeSegment(code.eclLoad);
 if (loaderSegment === undefined) throw new Error("the script overlay was not loaded");

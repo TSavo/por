@@ -130,6 +130,7 @@ const runner = spawn(process.execPath, runnerArguments, {
     // The page plays the castle ending's animation as the game draws it (#121).
     POR_PICTURE_LOOP_FRAMES: process.env.POR_PICTURE_LOOP_FRAMES ?? "1",
     POR_BOOT_STEPS: process.env.POR_BOOT_STEPS ?? "100000000",
+    POR_BUILD_VERSION: process.env.POR_BUILD_VERSION ?? buildVersion,
   },
   stdio: ["pipe", "pipe", "inherit"],
   windowsHide: true,

@@ -168,7 +168,17 @@ export function openSaveSlots(directory: string | ResidentResources) {
     if (parsed?.version === 1 && saveSlotLetter(parsed.name) && typeof parsed.data === "string") quick = parsed;
   } catch { /* A damaged quick save is not offered. */ }
   let quickArmed = false;
-  const slotFor = (name: string) => quickArmed && quick && saveSlotLetter(quick.name) === saveSlotLetter(name) ? quick
+  // The crash recovery save: the last safe exploring moment, written when the engine stops on an error.
+  // It never touches A-J or the quick save.
+  let crash: Slot | undefined;
+  try {
+    const raw = readRecord(store, "crash");
+    const parsed = raw === undefined ? undefined : JSON.parse(raw) as Slot;
+    if (parsed?.version === 1 && saveSlotLetter(parsed.name) && typeof parsed.data === "string") crash = parsed;
+  } catch { /* A damaged crash save is not offered. */ }
+  let crashArmed = false;
+  const slotFor = (name: string) => crashArmed && crash && saveSlotLetter(crash.name) === saveSlotLetter(name) ? crash
+    : quickArmed && quick && saveSlotLetter(quick.name) === saveSlotLetter(name) ? quick
     : slots.get(saveSlotLetter(name) ?? "");
   const roster = new Map<string, string | null>();
   /** When the game wrote each roster character file, and which release wrote it (#404). */
@@ -307,6 +317,25 @@ export function openSaveSlots(directory: string | ResidentResources) {
       return saveSlotLetter(quick.name);
     },
     quickLoaded() { quickArmed = false; },
+    /** Keep a crash recovery save beside the slots; a failed write throws and leaves the earlier one. */
+    crashSave(name: string, data: Uint8Array, leads: JournalLead[], tracked: string | undefined, party: DosFile[],
+      automap?: AutomapData, enhancements?: SaveEnhancements, place?: { area: number; mapId?: number }) {
+      const letter = saveSlotLetter(name);
+      if (!letter) throw new Error(`Invalid Pool of Radiance save filename ${name}`);
+      const made = record(name, letter, data, leads, tracked, party, automap, enhancements, place, Date.now());
+      writeRecord(store, "crash", made);
+      crash = made;
+    },
+    crashSummary: () => crash && { letter: saveSlotLetter(crash.name)!, party: partyNames(crash.party),
+      ...(crash.savedAt ? { savedAt: crash.savedAt } : {}), ...(crash.place ? { place: crash.place } : {}) },
+    armCrashLoad(files: DosFile[]): string | undefined {
+      if (!crash) return;
+      crashArmed = true;
+      const path = savePath(crash.name);
+      if (!files.some((file) => canonicalName(file.name) === path)) files.push({ name: path, data: Buffer.from(crash.data, "base64") });
+      return saveSlotLetter(crash.name);
+    },
+    crashLoaded() { crashArmed = false; },
     /**
      * What a Load reads with the slot's game file: the slot's own game file (so a restored backup is
      * what loads, never the game's older copy in memory) and its party files.

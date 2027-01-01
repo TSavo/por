@@ -383,6 +383,10 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
   let quickSave: (() => string) | undefined;
   let armQuickLoad: (() => string | undefined) | undefined;
   let quickSummary: (() => SlotSummary | undefined) | undefined;
+  let crashSummary: (() => SlotSummary | undefined) | undefined;
+  let armCrashLoad: (() => string | undefined) | undefined;
+  let rememberSafe: (() => void) | undefined;
+  let crashTestReady = false;
   let quickSaveOffered = false;
   let quickLoadLetter: string | undefined;
   let powers: PaladinPowers | undefined;
@@ -1217,6 +1221,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         battlefield: battlefieldView,
         quickSaveOffered: quickSaveOffered || undefined,
         quickSave: toldPresentation === "enhanced" ? quickSummary?.() : undefined,
+        crashSave: toldPresentation === "enhanced" ? crashSummary?.() : undefined,
         quickLoadLetter,
         spellPreview,
         movePreview,
@@ -1563,6 +1568,8 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       }
       // Enhanced autosaves at the exploring prompt, the one place the player could Encamp and Save,
       // outside combat (#402 stage 3). The hook decides whether the place is new.
+      if (awaitsKey && (menu === "AREACASTVIEWENCAMPSEARCHLOOK" || menu === "CASTVIEWENCAMPSEARCHLOOK") &&
+          cpu.read8(unit.data, data.gameState) !== 5) { rememberSafe?.(); crashTestReady = true; }
       if (awaitsKey && autosaveOn && toldPresentation === "enhanced" &&
           (menu === "AREACASTVIEWENCAMPSEARCHLOOK" || menu === "CASTVIEWENCAMPSEARCHLOOK") &&
           cpu.read8(unit.data, data.gameState) !== 5) autosaveHere?.();
@@ -1606,7 +1613,7 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       // Continue (#533): at the menu that offers Load Saved Game, the most recent save, Enhanced only.
       continueOffer = awaitsKey && toldPresentation === "enhanced" && /^CHOOSE ?A ?FUNCTION/.test(menu) &&
         visibleGameText().map((glyph) => String.fromCharCode(glyph[1])).join("").toUpperCase().includes("LOADSAVEDGAME")
-        ? latestSave(saveCatalog?.() ?? [], quickSummary?.()) : undefined;
+        ? latestSave(saveCatalog?.() ?? [], quickSummary?.(), crashSummary?.()) : undefined;
       // The roster beside the game's own Add list and the party menu that offers Add (#404): Enhanced only.
       // Import is taken there too: with an empty roster the game's Add opens no list.
       rosterShown = awaitsKey ? rosterAt(menu) : undefined;
@@ -1663,6 +1670,9 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
       if (!browser) engineHost().write("Game [J journal, :quit, key]> ");
       let command = readCommand();
       if (command === undefined || command === ":quit") throw new Error("Live session closed");
+      if (command === ":test-crash" || (env.POR_TEST_CRASH === "1" && crashTestReady)) {
+        throw new Error("Test crash: the engine stopped on purpose.");
+      }
       if (command === ":poll" && (automaticCombat || battleEntryPolling) || command === ":travel-poll" && nonblockingPoll) {
         // A native battle can present many turns without receiving a player key.
         if (battlePoll) cpu.stepBudget = Math.max(cpu.stepBudget, cpu.steps + liveIdleBudget);
@@ -1737,6 +1747,13 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
         // The game's own Load, at its Load Which Game prompt, then reads the quick save under its letter.
         quickLoadLetter = toldPresentation === "enhanced" ? armQuickLoad?.() : undefined;
         if (!quickLoadLetter) print("POR_NOTICE There is no quick save yet.");
+        showFrame(undefined, undefined, false, automaticCombat);
+        quickLoadLetter = undefined;
+        continue;
+      }
+      if (command === ":crash-load") {
+        quickLoadLetter = toldPresentation === "enhanced" ? armCrashLoad?.() : undefined;
+        if (!quickLoadLetter) print("POR_NOTICE There is no crash recovery save.");
         showFrame(undefined, undefined, false, automaticCombat);
         quickLoadLetter = undefined;
         continue;
@@ -2371,6 +2388,10 @@ export function liveInput(startAt: number, journal: () => JournalLead[], recordi
     setQuickSave: (save: () => string, arm: () => string | undefined, summary: () => SlotSummary | undefined) => {
       quickSave = save; armQuickLoad = arm; quickSummary = summary;
     },
+    setCrashSave: (arm: () => string | undefined, summary: () => SlotSummary | undefined) => {
+      armCrashLoad = arm; crashSummary = summary;
+    },
+    setRememberSafe: (remember: () => void) => { rememberSafe = remember; },
     setSaveCatalog: (read: () => SlotSummary[], restore: (letter: string) => boolean,
       describe?: (letter: string, text: string) => boolean) => {
       saveCatalog = read;
