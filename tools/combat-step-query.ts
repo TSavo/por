@@ -8,6 +8,20 @@ export interface Combatant { segment: number; offset: number }
 /** Steps one question to the game's own code may take in a copy (`stepQuery`). */
 const questionBudget = 5_000_000;
 
+/** Steps the last `stepQuery` copy ran, for the campaign sweep. */
+export let lastQuerySteps = 0;
+/** The most steps any one `stepQuery` copy has run since the last reset. */
+export let peakQuerySteps = 0;
+/** The most steps any one question to the game ran since the last reset. */
+export let peakQuestionSteps = 0;
+export function resetQuerySteps(): void { lastQuerySteps = 0; peakQuerySteps = 0; peakQuestionSteps = 0; }
+function noteQuestion(query: Cpu, before: number): void {
+  const spent = query.steps - before;
+  lastQuerySteps = query.steps;
+  if (query.steps > peakQuerySteps) peakQuerySteps = query.steps;
+  if (spent > peakQuestionSteps) peakQuestionSteps = spent;
+}
+
 /** The combat arena's size in squares, as the move searches use it. */
 export const arenaWidth = 50, arenaHeight = 25;
 
@@ -33,6 +47,7 @@ export function combatSquare(cpu: Cpu, row: number): [number, number] {
  */
 export function stepQuery(cpu: Cpu, actor: Combatant, row: number) {
   const query = new Cpu();
+  lastQuerySteps = 0;
   query.mem.set(cpu.mem);
   for (const key of ["ax", "bx", "cx", "dx", "si", "di", "bp", "sp", "cs", "ds", "ss", "es", "ip"] as const) query[key] = cpu[key];
   // The budget is for one question: a tight loop in the copy trips it instead of hanging. A search asks
@@ -55,7 +70,9 @@ export function stepQuery(cpu: Cpu, actor: Combatant, row: number) {
     probe(x: number, y: number, direction: number) {
       place(x, y);
       fresh();
+      const before = query.steps;
       callOriginal(query, code.combatStepProbe, [actor.segment, actor.offset, direction, query.ss, scratch, query.ss, scratch + 1]);
+      noteQuestion(query, before);
       return {
         occupant: query.read8(query.ss, scratch),
         terrain: query.read8(query.ss, scratch + 1),
@@ -63,7 +80,13 @@ export function stepQuery(cpu: Cpu, actor: Combatant, row: number) {
       };
     },
     /** Whether the combatant has `effect`, by the game's own test (the record it finds goes to scratch). */
-    hasEffect: (effect: number) => (fresh(), !!(callOriginal(query, code.hasEffect, [actor.segment, actor.offset, effect, query.ss, scratch + 2]) & 0xff)),
+    hasEffect: (effect: number) => {
+      fresh();
+      const before = query.steps;
+      const held = !!(callOriginal(query, code.hasEffect, [actor.segment, actor.offset, effect, query.ss, scratch + 2]) & 0xff);
+      noteQuestion(query, before);
+      return held;
+    },
     /** What the terrain costs to enter, by the game's table (`data.terrainCost`). */
     cost: (terrain: number) => query.read8(segment.data, data.terrainCost + terrain * 4),
   };
