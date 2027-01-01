@@ -10,6 +10,7 @@ This is the second release candidate of Pool of Radiance Special Edition: the wh
 - **Touch typing.** On a phone, a keyboard that composes a word sends each letter once, when the word is committed, and Backspace on an empty field works.
 - **Original slips.** Backspace in an amount clears the digit from the screen. Escape in a scene's list of choices leaves the list up instead of picking the highlighted choice.
 - **Combat extras.** F6's whole battlefield shows only the combatants the game itself draws. F7's combat log records Guarding. Alt+1 to Alt+8 open Items only when the game offers Items. F8's quick-load question sits on the game's command row.
+- **A crash shows a message.** If the game stops because of an error, it now shows a message and writes an error report instead of freezing. Slot saves are left as they were. If the party had reached a safe exploring prompt, a recovery save is written, and Continue can load it after a restart. The message names the report file so you can attach it to an issue. In the desktop app the report is in `crash-reports/` in the game's data folder: Mac `~/Library/Application Support/Pool of Radiance/crash-reports/`, Windows `%APPDATA%\Pool of Radiance\crash-reports\`, Linux `~/.local/share/pool-of-radiance/crash-reports/` (or `$XDG_DATA_HOME/pool-of-radiance/crash-reports/`). In the browser the report downloads as `por-crash-….txt`.
 
 ## What's new
 
