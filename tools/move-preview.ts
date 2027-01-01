@@ -1,4 +1,4 @@
-import type { Cpu } from "../src/cpu/machine.js";
+import { StepBudgetExceeded, type Cpu } from "../src/cpu/machine.js";
 import { code, data, segment } from "../src/runtime/bindings.js";
 import { withFarStatePreserved } from "../src/runtime/far.js";
 import { nativeFrame } from "./native-stack.js";
@@ -45,13 +45,20 @@ export function currentMovePreview(cpu: Cpu): MovePreviewView | undefined {
   if (!index || (!arenaOffset && !arenaSegment)) return;
   const viewportOrigin: [number, number] = [cpu.read8(arenaSegment, arenaOffset + 2), cpu.read8(arenaSegment, arenaOffset + 3)];
   const start = combatSquare(cpu, index);
-  return { ...reachable(cpu, actor, index, start, moves), viewportOrigin, moves, from: start };
+  // A question that runs out of its step budget leaves the Move without a preview rather than stopping
+  // the game: the preview only shows what the game's own Move allows, and the copy leaves it untouched.
+  try {
+    return { ...reachable(cpu, actor, index, start, moves), viewportOrigin, moves, from: start };
+  } catch (error) {
+    if (error instanceof StepBudgetExceeded) return;
+    throw error;
+  }
 }
 
 type Reach = { cells: [number, number][]; via: [number, number][]; clouds: [number, number][] };
 /** The search behind the preview, from the combatant in `row` standing on `start` with `moves` half-moves. */
 export function reachable(cpu: Cpu, actor: Combatant, row: number, start: [number, number], moves: number): Reach {
-  const { query, place, probe, cost, hasEffect } = stepQuery(cpu, actor, row);
+  const { query, place, fresh, probe, cost, hasEffect } = stepQuery(cpu, actor, row);
   const width = arenaWidth, height = arenaHeight;
   // The enemies next to the combatant standing on (x, y), by the game's own list.
   const adjacent = new Map<number, number[]>();
@@ -60,6 +67,7 @@ export function reachable(cpu: Cpu, actor: Combatant, row: number, start: [numbe
     let found = adjacent.get(key);
     if (!found) {
       place(x, y);
+      fresh();
       const count = callOriginal(query, code.adjacentEnemies, [actor.segment, actor.offset, 1]) & 0xff;
       found = Array.from({ length: Math.min(count, 32) }, (_, index) => query.read8(segment.data, data.adjacentEnemies + index + 1));
       adjacent.set(key, found);
