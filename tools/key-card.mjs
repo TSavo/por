@@ -22,7 +22,7 @@ export const keyCard = [
     ["A C V E S L", "The game's Area, Cast, View, Encamp, Search, Look"],
     ["Alt+M", "The game's own Alt+M"],
   ] },
-  { title: "The map", when: ({ mapOpen }) => mapOpen, keys: [
+  { title: "The map", when: ({ mapOpen, menu }) => mapOpen && /(?:Area )?Cast View Encamp Search Look$/.test(menu), keys: [
     ["P", "Save the map as a picture"],
     ["Escape", "Close the map"],
   ] },
