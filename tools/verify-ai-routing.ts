@@ -156,6 +156,22 @@ const retarget = walk();
 const [ex, ey] = at(sealed.E!), [ax, ay] = at(1);
 assert.equal(Math.max(Math.abs(ax! - ex!), Math.abs(ay! - ey!)), 1, `the route reaches the enemy E instead: ${retarget}`);
 console.log(`${version}: locked target sealed off: the route goes to the reachable enemy in ${retarget.length} steps, not to the nearer ally`);
+// A large actor whose locked target is sealed off searches the whole arena. That used to exhaust the
+// shared step budget and stop the game (#589). The search must finish and still find the reachable enemy.
+scene([
+  "#####.......",
+  "#.T.#.......",
+  "#####.......",
+  ".......b....",
+  "..A.........",
+  "............",
+  "...........E",
+], { A: 4 });
+const beforeLarge = cpu.mem.slice();
+const largeDirection = routeDirection(cpu, who(1), who(2));
+assert.deepEqual(cpu.mem, beforeLarge, "a large actor's whole-arena search leaves the game's memory untouched");
+assert.notEqual(largeDirection, undefined, "a large actor still finds a route when the locked target is sealed off");
+console.log(`${version}: large actor, locked target sealed off: the whole-arena search finishes`);
 // A Stinking Cloud between them (terrain 0x1e): the route goes around it, unless the combatant has an
 // effect the game's own step lets through clouds (0x20, the first the AI step tests).
 const clouded = [
